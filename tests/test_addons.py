@@ -7,6 +7,7 @@ Tests des addons diff, lint, validate_selectors, dashboard, api.
 
 import importlib.util
 import json
+import os
 import threading
 import unittest
 import urllib.error
@@ -319,6 +320,63 @@ class TestAddonDashboard(unittest.TestCase):
         finally:
             server.shutdown()
             server.server_close()
+
+
+class TestAddonQueue(unittest.TestCase):
+    def test_queue_module_has_push_pop_register(self):
+        mod = _load_addon("addon-queue", "addon_queue")
+        self.assertIsNotNone(mod)
+        self.assertTrue(hasattr(mod, "push"))
+        self.assertTrue(callable(mod.push))
+        self.assertTrue(hasattr(mod, "pop_next"))
+        self.assertTrue(callable(mod.pop_next))
+        self.assertTrue(hasattr(mod, "register"))
+        self.assertTrue(callable(mod.register))
+
+    def test_pop_next_empty_returns_none(self):
+        mod = _load_addon("addon-queue", "addon_queue")
+        self.assertIsNotNone(mod)
+        # Sans fichier queue ou avec items vide, pop_next retourne None
+        result = mod.pop_next()
+        self.assertIsNone(result)
+
+    def test_push_then_pop_returns_item(self):
+        mod = _load_addon("addon-queue", "addon_queue")
+        self.assertIsNotNone(mod)
+        import tempfile
+        fd, path = tempfile.mkstemp(suffix=".json")
+        os.close(fd)
+        try:
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump({"items": [], "results": []}, f)
+            mod._QUEUE_PATH = Path(path)
+            mod.push("test_profile", ["https://example.com/product"])
+            result = mod.pop_next()
+            self.assertEqual(result, ("test_profile", ["https://example.com/product"]))
+        finally:
+            if os.path.exists(path):
+                os.unlink(path)
+
+
+class TestAddonScheduler(unittest.TestCase):
+    def test_scheduler_module_has_register(self):
+        mod = _load_addon("addon-scheduler", "addon_scheduler")
+        self.assertIsNotNone(mod)
+        self.assertTrue(hasattr(mod, "register"))
+        self.assertTrue(callable(mod.register))
+
+    def test_scheduler_load_schedule_missing_returns_none(self):
+        mod = _load_addon("addon-scheduler", "addon_scheduler")
+        self.assertIsNotNone(mod)
+        self.assertTrue(hasattr(mod, "_load_schedule"))
+        # Sans fichier schedule, _load_schedule retourne None
+        orig = getattr(mod, "_SCHEDULE_PATH", None)
+        mod._SCHEDULE_PATH = ROOT / "data" / "nonexistent_schedule_12345.json"
+        self.assertFalse(mod._SCHEDULE_PATH.exists())
+        result = mod._load_schedule()
+        self.assertIsNone(result)
+        if orig is not None:
+            mod._SCHEDULE_PATH = orig
 
 
 class TestAddonApi(unittest.TestCase):
