@@ -39,7 +39,7 @@ Voir **Démarrage rapide**, **Scripts** et **Dépannage** dans [docs/guide.md](d
 | `scripts/` | Scripts CLI (dashboard, API, validation, migration, etc.) ; voir [scripts/README.md](scripts/README.md) |
 | `docs/` | Documentation (guide, plan_suite, optimisations) ; voir [docs/README.md](docs/README.md) |
 | `tests/` | Tests unitaires (`test_addons.py`, `test_migration.py`) ; voir [tests/README.md](tests/README.md) |
-| `profiles/` | Profils créés via Launcher [1] (identité, carte, fingerprint) |
+| `profiles/` | Profils créés via Launcher [1] (identité, carte, fingerprint) ; voir [profiles/README.md](profiles/README.md) |
 | `Launcher.bat` | Point d’entrée principal (menu interactif) |
 
 ## Prérequis
