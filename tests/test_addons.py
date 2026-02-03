@@ -396,6 +396,54 @@ class TestAddonAudit(unittest.TestCase):
                 os.unlink(path)
 
 
+class TestAddonNotifications(unittest.TestCase):
+    def test_notifications_module_has_register_and_hooks(self):
+        mod = _load_addon("addon-notifications", "addon_notifications")
+        self.assertIsNotNone(mod)
+        self.assertTrue(hasattr(mod, "register"))
+        self.assertTrue(callable(mod.register))
+        self.assertTrue(hasattr(mod, "_on_success"))
+        self.assertTrue(callable(mod._on_success))
+        self.assertTrue(hasattr(mod, "_on_failure"))
+        self.assertTrue(callable(mod._on_failure))
+
+    def test_notifications_load_config_missing_uses_defaults(self):
+        mod = _load_addon("addon-notifications", "addon_notifications")
+        self.assertIsNotNone(mod)
+        orig = getattr(mod, "_CONFIG_PATH", None)
+        mod._CONFIG_PATH = ROOT / "data" / "nonexistent_notifications_12345.json"
+        self.assertFalse(mod._CONFIG_PATH.exists())
+        mod._load_config()
+        self.assertIn("webhook_url", mod._config)
+        self.assertIn("discord_webhook", mod._config)
+        if orig is not None:
+            mod._CONFIG_PATH = orig
+
+
+class TestAddonProxy(unittest.TestCase):
+    def test_proxy_module_has_register_and_get_next_proxy(self):
+        mod = _load_addon("addon-proxy", "addon_proxy")
+        self.assertIsNotNone(mod)
+        self.assertTrue(hasattr(mod, "register"))
+        self.assertTrue(callable(mod.register))
+        self.assertTrue(hasattr(mod, "get_next_proxy"))
+        self.assertTrue(callable(mod.get_next_proxy))
+        self.assertTrue(hasattr(mod, "_before_run"))
+        self.assertTrue(callable(mod._before_run))
+
+    def test_proxy_load_proxies_missing_returns_empty(self):
+        mod = _load_addon("addon-proxy", "addon_proxy")
+        self.assertIsNotNone(mod)
+        orig = getattr(mod, "_PROXY_LIST_PATH", None)
+        mod._PROXY_LIST_PATH = ROOT / "data" / "nonexistent_proxy_list_12345.json"
+        self.assertFalse(mod._PROXY_LIST_PATH.exists())
+        proxies = mod._load_proxies()
+        self.assertEqual(proxies, [])
+        self.assertEqual(mod.get_next_proxy(), "")
+        if orig is not None:
+            mod._PROXY_LIST_PATH = orig
+
+
 class TestAddonQueue(unittest.TestCase):
     def test_queue_module_has_push_pop_register(self):
         mod = _load_addon("addon-queue", "addon_queue")
