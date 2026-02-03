@@ -101,7 +101,7 @@ Non bloquant ; à traiter selon besoin.
 
 | Priorité | Item | Description |
 |----------|------|-------------|
-| P2 | Tests | Tests unitaires ou d'intégration. **Fait** : tests/test_migration.py, tests/test_addons.py (diff, lint, validate_selectors, dashboard, api, i18n, captcha). |
+| P2 | Tests | Tests unitaires ou d'intégration. **Fait** : tests/test_migration.py, tests/test_addons.py (diff, lint, validate_selectors, dashboard, api, addon-queue, addon-scheduler, i18n, captcha). |
 | P2 | addon-test-selectors (live) | Mode avec navigateur pour vérifier les sélecteurs. **Fait** : `validate_config_live()`, CLI `--live [URL]`. |
 | P3 | addon-captcha | Support reCAPTCHA v3 ou Anti-Captcha. **Fait** : v3 via 2Captcha ; v2/v3 via Anti-Captcha (anticaptcha) ; v2/v3 via CapMonster Cloud (capmonster). |
 | P3 | addon-dashboard | Page plus riche (graphiques, historique). **Fait** : cartes succès/échec/en cours, graphique 7 jours, tableau 30 derniers runs, filtre par profil. |
@@ -134,7 +134,7 @@ Liste des améliorations ajoutées après la livraison du plan initial.
 |---------|-----------|
 | **addon-captcha** | Support Anti-Captcha (reCAPTCHA v2/v3) ; support CapMonster Cloud (reCAPTCHA v2/v3) ; paramètres `anticaptcha_min_score`, `capmonster_min_score`. |
 | **addon-dashboard** | Filtres par profil et par statut ; bouton Rafraîchir ; rafraîchissement automatique (30 s) ; i18n fr/en (`?locale=en`) ; export CSV `/api/export/csv` et JSON `/api/export/json` ; indicateur « Dernière mise à jour » (heure du dernier chargement des données). |
-| **Tests** | Suite de tests addon-dashboard (api/status, api/export/csv, index HTML, 404) ; suite de tests addon-api (/health, /status, 404). |
+| **Tests** | Suite de tests addon-dashboard (api/status, api/export/csv, api/export/json, index HTML, 404) ; addon-api (/health, /status, 404) ; addon-queue (push, pop_next, register, push/pop avec fichier temporaire) ; addon-scheduler (register, _load_schedule sans fichier). |
 | **Documentation** | Add-on API, Add-on Dashboard et Add-on CAPTCHA dans guide.md ; Sommaire et section Voir aussi dans guide.md ; README **docs/**, **src/**, **site_configs/**, **scripts/**, **tests/** et **profiles/** ; section Voir aussi dans README racine ; addons/README, data/README, guide.md, site_configs/README ; Structure du projet et évolutions récentes (changelog) dans README ; Dépannage, Launcher [16], CHANGELOG.md, VERSION, Publication (tag). |
 | **addon-dashboard** (suite) | Indicateur « Total : N run(s) » ; aria-label (accessibilité) pour bouton et filtres ; filtre par période (7 / 30 derniers jours) ; filtre par site/URL ; paramètres d’URL pour pré-appliquer les filtres (?profile=…&status=…&period=7|30&url=…). |
 | **Divers** | README racine ; .gitignore ; section Scripts et Dépannage dans guide.md. |
