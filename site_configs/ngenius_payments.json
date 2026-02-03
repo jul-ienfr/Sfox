@@ -1,0 +1,6 @@
+{
+    "domains": ["browserscan"],
+    "selectors": {
+        "email": "input[type='text']" 
+    }
+}

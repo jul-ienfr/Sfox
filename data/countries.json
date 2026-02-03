@@ -1,0 +1,1242 @@
+{
+    "AF": {
+        "name": "Afghanistan",
+        "dial": "93",
+        "alpha3": "AFG"
+    },
+    "AL": {
+        "name": "Albania",
+        "dial": "355",
+        "alpha3": "ALB"
+    },
+    "DZ": {
+        "name": "Algeria",
+        "dial": "213",
+        "alpha3": "DZA"
+    },
+    "AD": {
+        "name": "Andorra",
+        "dial": "376",
+        "alpha3": "AND"
+    },
+    "AO": {
+        "name": "Angola",
+        "dial": "244",
+        "alpha3": "AGO"
+    },
+    "AI": {
+        "name": "Anguilla",
+        "dial": "1264",
+        "alpha3": "AIA"
+    },
+    "AG": {
+        "name": "Antigua & Barbuda",
+        "dial": "1268",
+        "alpha3": "ATG"
+    },
+    "AR": {
+        "name": "Argentina",
+        "dial": "54",
+        "alpha3": "ARG"
+    },
+    "AM": {
+        "name": "Armenia",
+        "dial": "374",
+        "alpha3": "ARM"
+    },
+    "AW": {
+        "name": "Aruba",
+        "dial": "297",
+        "alpha3": "ABW"
+    },
+    "AU": {
+        "name": "Australia",
+        "dial": "61",
+        "alpha3": "AUS"
+    },
+    "AT": {
+        "name": "Austria",
+        "dial": "43",
+        "alpha3": "AUT"
+    },
+    "AZ": {
+        "name": "Azerbaijan",
+        "dial": "994",
+        "alpha3": "AZE"
+    },
+    "BS": {
+        "name": "Bahamas",
+        "dial": "1242",
+        "alpha3": "BHS"
+    },
+    "BH": {
+        "name": "Bahrain",
+        "dial": "973",
+        "alpha3": "BHR"
+    },
+    "BD": {
+        "name": "Bangladesh",
+        "dial": "880",
+        "alpha3": "BGD"
+    },
+    "BB": {
+        "name": "Barbados",
+        "dial": "1246",
+        "alpha3": "BRB"
+    },
+    "BY": {
+        "name": "Belarus",
+        "dial": "375",
+        "alpha3": "BLR"
+    },
+    "BE": {
+        "name": "Belgium",
+        "dial": "32",
+        "alpha3": "BEL"
+    },
+    "BZ": {
+        "name": "Belize",
+        "dial": "501",
+        "alpha3": "BLZ"
+    },
+    "BJ": {
+        "name": "Benin",
+        "dial": "229",
+        "alpha3": "BEN"
+    },
+    "BM": {
+        "name": "Bermuda",
+        "dial": "1441",
+        "alpha3": "BMU"
+    },
+    "BT": {
+        "name": "Bhutan",
+        "dial": "975",
+        "alpha3": "BTN"
+    },
+    "BO": {
+        "name": "Bolivia",
+        "dial": "591",
+        "alpha3": "BOL"
+    },
+    "BA": {
+        "name": "Bosnia & Herzegovina",
+        "dial": "387",
+        "alpha3": "BIH"
+    },
+    "BW": {
+        "name": "Botswana",
+        "dial": "267",
+        "alpha3": "BWA"
+    },
+    "BR": {
+        "name": "Brazil",
+        "dial": "55",
+        "alpha3": "BRA"
+    },
+    "VG": {
+        "name": "British Virgin Islands",
+        "dial": "1284",
+        "alpha3": "VGB"
+    },
+    "BN": {
+        "name": "Brunei",
+        "dial": "673",
+        "alpha3": "BRN"
+    },
+    "BG": {
+        "name": "Bulgaria",
+        "dial": "359",
+        "alpha3": "BGR"
+    },
+    "BF": {
+        "name": "Burkina Faso",
+        "dial": "226",
+        "alpha3": "BFA"
+    },
+    "BI": {
+        "name": "Burundi",
+        "dial": "257",
+        "alpha3": "BDI"
+    },
+    "KH": {
+        "name": "Cambodia",
+        "dial": "855",
+        "alpha3": "KHM"
+    },
+    "CM": {
+        "name": "Cameroon",
+        "dial": "237",
+        "alpha3": "CMR"
+    },
+    "CA": {
+        "name": "Canada",
+        "dial": "1",
+        "alpha3": "CAN"
+    },
+    "CV": {
+        "name": "Cape Verde",
+        "dial": "238",
+        "alpha3": "CPV"
+    },
+    "KY": {
+        "name": "Cayman Islands",
+        "dial": "1345",
+        "alpha3": "CYM"
+    },
+    "TD": {
+        "name": "Chad",
+        "dial": "235",
+        "alpha3": "TCD"
+    },
+    "CL": {
+        "name": "Chile",
+        "dial": "56",
+        "alpha3": "CHL"
+    },
+    "CN": {
+        "name": "China",
+        "dial": "86",
+        "alpha3": "CHN"
+    },
+    "CO": {
+        "name": "Colombia",
+        "dial": "57",
+        "alpha3": "COL"
+    },
+    "KM": {
+        "name": "Comoros",
+        "dial": "269",
+        "alpha3": "COM"
+    },
+    "CG": {
+        "name": "Congo - Brazzaville",
+        "dial": "242",
+        "alpha3": "COG"
+    },
+    "CD": {
+        "name": "Congo - Kinshasa",
+        "dial": "243",
+        "alpha3": "COD"
+    },
+    "CK": {
+        "name": "Cook Islands",
+        "dial": "682",
+        "alpha3": "COK"
+    },
+    "CR": {
+        "name": "Costa Rica",
+        "dial": "506",
+        "alpha3": "CRI"
+    },
+    "CI": {
+        "name": "Côte d'Ivoire",
+        "dial": "225",
+        "alpha3": "CIV"
+    },
+    "HR": {
+        "name": "Croatia",
+        "dial": "385",
+        "alpha3": "HRV"
+    },
+    "CY": {
+        "name": "Cyprus",
+        "dial": "357",
+        "alpha3": "CYP"
+    },
+    "CZ": {
+        "name": "Czechia",
+        "dial": "420",
+        "alpha3": "CZE"
+    },
+    "DK": {
+        "name": "Denmark",
+        "dial": "45",
+        "alpha3": "DNK"
+    },
+    "DJ": {
+        "name": "Djibouti",
+        "dial": "253",
+        "alpha3": "DJI"
+    },
+    "DM": {
+        "name": "Dominica",
+        "dial": "1767",
+        "alpha3": "DMA"
+    },
+    "DO": {
+        "name": "Dominican Republic",
+        "dial": "1809",
+        "alpha3": "DOM"
+    },
+    "EC": {
+        "name": "Ecuador",
+        "dial": "593",
+        "alpha3": "ECU"
+    },
+    "EG": {
+        "name": "Egypt",
+        "dial": "20",
+        "alpha3": "EGY"
+    },
+    "SV": {
+        "name": "El Salvador",
+        "dial": "503",
+        "alpha3": "SLV"
+    },
+    "ER": {
+        "name": "Eritrea",
+        "dial": "291",
+        "alpha3": "ERI"
+    },
+    "EE": {
+        "name": "Estonia",
+        "dial": "372",
+        "alpha3": "EST"
+    },
+    "SZ": {
+        "name": "Eswatini",
+        "dial": "268",
+        "alpha3": "SWZ"
+    },
+    "ET": {
+        "name": "Ethiopia",
+        "dial": "251",
+        "alpha3": "ETH"
+    },
+    "FK": {
+        "name": "Falkland Islands",
+        "dial": "500",
+        "alpha3": "FLK"
+    },
+    "FO": {
+        "name": "Faroe Islands",
+        "dial": "298",
+        "alpha3": "FRO"
+    },
+    "FJ": {
+        "name": "Fiji",
+        "dial": "679",
+        "alpha3": "FJI"
+    },
+    "FI": {
+        "name": "Finland",
+        "dial": "358",
+        "alpha3": "FIN"
+    },
+    "FR": {
+        "name": "France",
+        "dial": "33",
+        "alpha3": "FRA"
+    },
+    "GF": {
+        "name": "French Guiana",
+        "dial": "594",
+        "alpha3": "GUF"
+    },
+    "PF": {
+        "name": "French Polynesia",
+        "dial": "689",
+        "alpha3": "PYF"
+    },
+    "GA": {
+        "name": "Gabon",
+        "dial": "241",
+        "alpha3": "GAB"
+    },
+    "GM": {
+        "name": "Gambia",
+        "dial": "220",
+        "alpha3": "GMB"
+    },
+    "GE": {
+        "name": "Georgia",
+        "dial": "995",
+        "alpha3": "GEO"
+    },
+    "DE": {
+        "name": "Germany",
+        "dial": "49",
+        "alpha3": "DEU"
+    },
+    "GI": {
+        "name": "Gibraltar",
+        "dial": "350",
+        "alpha3": "GIB"
+    },
+    "GR": {
+        "name": "Greece",
+        "dial": "30",
+        "alpha3": "GRC"
+    },
+    "GL": {
+        "name": "Greenland",
+        "dial": "299",
+        "alpha3": "GRL"
+    },
+    "GD": {
+        "name": "Grenada",
+        "dial": "1473",
+        "alpha3": "GRD"
+    },
+    "GP": {
+        "name": "Guadeloupe",
+        "dial": "590",
+        "alpha3": "GLP"
+    },
+    "GT": {
+        "name": "Guatemala",
+        "dial": "502",
+        "alpha3": "GTM"
+    },
+    "GN": {
+        "name": "Guinea",
+        "dial": "224",
+        "alpha3": "GIN"
+    },
+    "GW": {
+        "name": "Guinea-Bissau",
+        "dial": "245",
+        "alpha3": "GNB"
+    },
+    "GY": {
+        "name": "Guyana",
+        "dial": "592",
+        "alpha3": "GUY"
+    },
+    "HN": {
+        "name": "Honduras",
+        "dial": "504",
+        "alpha3": "HND"
+    },
+    "HK": {
+        "name": "Hong Kong SAR China",
+        "dial": "852",
+        "alpha3": "HKG"
+    },
+    "HU": {
+        "name": "Hungary",
+        "dial": "36",
+        "alpha3": "HUN"
+    },
+    "IS": {
+        "name": "Iceland",
+        "dial": "354",
+        "alpha3": "ISL"
+    },
+    "IN": {
+        "name": "India",
+        "dial": "91",
+        "alpha3": "IND"
+    },
+    "ID": {
+        "name": "Indonesia",
+        "dial": "62",
+        "alpha3": "IDN"
+    },
+    "IE": {
+        "name": "Ireland",
+        "dial": "353",
+        "alpha3": "IRL"
+    },
+    "IL": {
+        "name": "Israel",
+        "dial": "972",
+        "alpha3": "ISR"
+    },
+    "IT": {
+        "name": "Italy",
+        "dial": "39",
+        "alpha3": "ITA"
+    },
+    "JM": {
+        "name": "Jamaica",
+        "dial": "1876",
+        "alpha3": "JAM"
+    },
+    "JP": {
+        "name": "Japan",
+        "dial": "81",
+        "alpha3": "JPN"
+    },
+    "JO": {
+        "name": "Jordan",
+        "dial": "962",
+        "alpha3": "JOR"
+    },
+    "KZ": {
+        "name": "Kazakhstan",
+        "dial": "7",
+        "alpha3": "KAZ"
+    },
+    "KE": {
+        "name": "Kenya",
+        "dial": "254",
+        "alpha3": "KEN"
+    },
+    "KI": {
+        "name": "Kiribati",
+        "dial": "686",
+        "alpha3": "KIR"
+    },
+    "KW": {
+        "name": "Kuwait",
+        "dial": "965",
+        "alpha3": "KWT"
+    },
+    "KG": {
+        "name": "Kyrgyzstan",
+        "dial": "996",
+        "alpha3": "KGZ"
+    },
+    "LA": {
+        "name": "Laos",
+        "dial": "856",
+        "alpha3": "LAO"
+    },
+    "LV": {
+        "name": "Latvia",
+        "dial": "371",
+        "alpha3": "LVA"
+    },
+    "LS": {
+        "name": "Lesotho",
+        "dial": "266",
+        "alpha3": "LSO"
+    },
+    "LI": {
+        "name": "Liechtenstein",
+        "dial": "423",
+        "alpha3": "LIE"
+    },
+    "LT": {
+        "name": "Lithuania",
+        "dial": "370",
+        "alpha3": "LTU"
+    },
+    "LU": {
+        "name": "Luxembourg",
+        "dial": "352",
+        "alpha3": "LUX"
+    },
+    "MG": {
+        "name": "Madagascar",
+        "dial": "261",
+        "alpha3": "MDG"
+    },
+    "MW": {
+        "name": "Malawi",
+        "dial": "265",
+        "alpha3": "MWI"
+    },
+    "MY": {
+        "name": "Malaysia",
+        "dial": "60",
+        "alpha3": "MYS"
+    },
+    "MV": {
+        "name": "Maldives",
+        "dial": "960",
+        "alpha3": "MDV"
+    },
+    "ML": {
+        "name": "Mali",
+        "dial": "223",
+        "alpha3": "MLI"
+    },
+    "MT": {
+        "name": "Malta",
+        "dial": "356",
+        "alpha3": "MLT"
+    },
+    "MH": {
+        "name": "Marshall Islands",
+        "dial": "692",
+        "alpha3": "MHL"
+    },
+    "MQ": {
+        "name": "Martinique",
+        "dial": "596",
+        "alpha3": "MTQ"
+    },
+    "MR": {
+        "name": "Mauritania",
+        "dial": "222",
+        "alpha3": "MRT"
+    },
+    "MU": {
+        "name": "Mauritius",
+        "dial": "230",
+        "alpha3": "MUS"
+    },
+    "YT": {
+        "name": "Mayotte",
+        "dial": "262",
+        "alpha3": "MYT"
+    },
+    "MX": {
+        "name": "Mexico",
+        "dial": "52",
+        "alpha3": "MEX"
+    },
+    "FM": {
+        "name": "Micronesia",
+        "dial": "691",
+        "alpha3": "FSM"
+    },
+    "MD": {
+        "name": "Moldova",
+        "dial": "373",
+        "alpha3": "MDA"
+    },
+    "MC": {
+        "name": "Monaco",
+        "dial": "377",
+        "alpha3": "MCO"
+    },
+    "MN": {
+        "name": "Mongolia",
+        "dial": "976",
+        "alpha3": "MNG"
+    },
+    "ME": {
+        "name": "Montenegro",
+        "dial": "382",
+        "alpha3": "MNE"
+    },
+    "MS": {
+        "name": "Montserrat",
+        "dial": "1664",
+        "alpha3": "MSR"
+    },
+    "MA": {
+        "name": "Morocco",
+        "dial": "212",
+        "alpha3": "MAR"
+    },
+    "MZ": {
+        "name": "Mozambique",
+        "dial": "258",
+        "alpha3": "MOZ"
+    },
+    "NA": {
+        "name": "Namibia",
+        "dial": "264",
+        "alpha3": "NAM"
+    },
+    "NR": {
+        "name": "Nauru",
+        "dial": "674",
+        "alpha3": "NRU"
+    },
+    "NP": {
+        "name": "Nepal",
+        "dial": "977",
+        "alpha3": "NPL"
+    },
+    "NL": {
+        "name": "Netherlands",
+        "dial": "31",
+        "alpha3": "NLD"
+    },
+    "AN": {
+        "name": "Netherlands Antilles",
+        "dial": "599",
+        "alpha3": "ANT"
+    },
+    "NC": {
+        "name": "New Caledonia",
+        "dial": "687",
+        "alpha3": "NCL"
+    },
+    "NZ": {
+        "name": "New Zealand",
+        "dial": "64",
+        "alpha3": "NZL"
+    },
+    "NI": {
+        "name": "Nicaragua",
+        "dial": "505",
+        "alpha3": "NIC"
+    },
+    "NE": {
+        "name": "Niger",
+        "dial": "227",
+        "alpha3": "NER"
+    },
+    "NG": {
+        "name": "Nigeria",
+        "dial": "234",
+        "alpha3": "NGA"
+    },
+    "NU": {
+        "name": "Niue",
+        "dial": "683",
+        "alpha3": "NIU"
+    },
+    "NF": {
+        "name": "Norfolk Island",
+        "dial": "672",
+        "alpha3": "NFK"
+    },
+    "MK": {
+        "name": "North Macedonia",
+        "dial": "389",
+        "alpha3": "MKD"
+    },
+    "NO": {
+        "name": "Norway",
+        "dial": "47",
+        "alpha3": "NOR"
+    },
+    "OM": {
+        "name": "Oman",
+        "dial": "968",
+        "alpha3": "OMN"
+    },
+    "PW": {
+        "name": "Palau",
+        "dial": "680",
+        "alpha3": "PLW"
+    },
+    "PA": {
+        "name": "Panama",
+        "dial": "507",
+        "alpha3": "PAN"
+    },
+    "PG": {
+        "name": "Papua New Guinea",
+        "dial": "675",
+        "alpha3": "PNG"
+    },
+    "PY": {
+        "name": "Paraguay",
+        "dial": "595",
+        "alpha3": "PRY"
+    },
+    "PE": {
+        "name": "Peru",
+        "dial": "51",
+        "alpha3": "PER"
+    },
+    "PH": {
+        "name": "Philippines",
+        "dial": "63",
+        "alpha3": "PHL"
+    },
+    "PN": {
+        "name": "Pitcairn Islands",
+        "dial": "64",
+        "alpha3": "PCN"
+    },
+    "PL": {
+        "name": "Poland",
+        "dial": "48",
+        "alpha3": "POL"
+    },
+    "PT": {
+        "name": "Portugal",
+        "dial": "351",
+        "alpha3": "PRT"
+    },
+    "QA": {
+        "name": "Qatar",
+        "dial": "974",
+        "alpha3": "QAT"
+    },
+    "RE": {
+        "name": "Réunion",
+        "dial": "262",
+        "alpha3": "REU"
+    },
+    "RO": {
+        "name": "Romania",
+        "dial": "40",
+        "alpha3": "ROU"
+    },
+    "RU": {
+        "name": "Russia",
+        "dial": "7",
+        "alpha3": "RUS"
+    },
+    "RW": {
+        "name": "Rwanda",
+        "dial": "250",
+        "alpha3": "RWA"
+    },
+    "WS": {
+        "name": "Samoa",
+        "dial": "685",
+        "alpha3": "WSM"
+    },
+    "SM": {
+        "name": "San Marino",
+        "dial": "378",
+        "alpha3": "SMR"
+    },
+    "ST": {
+        "name": "São Tomé & Príncipe",
+        "dial": "239",
+        "alpha3": "STP"
+    },
+    "SA": {
+        "name": "Saudi Arabia",
+        "dial": "966",
+        "alpha3": "SAU"
+    },
+    "SN": {
+        "name": "Senegal",
+        "dial": "221",
+        "alpha3": "SEN"
+    },
+    "RS": {
+        "name": "Serbia",
+        "dial": "381",
+        "alpha3": "SRB"
+    },
+    "SC": {
+        "name": "Seychelles",
+        "dial": "248",
+        "alpha3": "SYC"
+    },
+    "SL": {
+        "name": "Sierra Leone",
+        "dial": "232",
+        "alpha3": "SLE"
+    },
+    "SG": {
+        "name": "Singapore",
+        "dial": "65",
+        "alpha3": "SGP"
+    },
+    "SK": {
+        "name": "Slovakia",
+        "dial": "421",
+        "alpha3": "SVK"
+    },
+    "SI": {
+        "name": "Slovenia",
+        "dial": "386",
+        "alpha3": "SVN"
+    },
+    "SB": {
+        "name": "Solomon Islands",
+        "dial": "677",
+        "alpha3": "SLB"
+    },
+    "SO": {
+        "name": "Somalia",
+        "dial": "252",
+        "alpha3": "SOM"
+    },
+    "ZA": {
+        "name": "South Africa",
+        "dial": "27",
+        "alpha3": "ZAF"
+    },
+    "KR": {
+        "name": "South Korea",
+        "dial": "82",
+        "alpha3": "KOR"
+    },
+    "ES": {
+        "name": "Spain",
+        "dial": "34",
+        "alpha3": "ESP"
+    },
+    "LK": {
+        "name": "Sri Lanka",
+        "dial": "94",
+        "alpha3": "LKA"
+    },
+    "SH": {
+        "name": "St. Helena",
+        "dial": "290",
+        "alpha3": "SHN"
+    },
+    "KN": {
+        "name": "St. Kitts & Nevis",
+        "dial": "1869",
+        "alpha3": "KNA"
+    },
+    "LC": {
+        "name": "St. Lucia",
+        "dial": "1758",
+        "alpha3": "LCA"
+    },
+    "PM": {
+        "name": "St. Pierre & Miquelon",
+        "dial": "508",
+        "alpha3": "SPM"
+    },
+    "VC": {
+        "name": "St. Vincent & Grenadines",
+        "dial": "1784",
+        "alpha3": "VCT"
+    },
+    "SR": {
+        "name": "Suriname",
+        "dial": "597",
+        "alpha3": "SUR"
+    },
+    "SJ": {
+        "name": "Svalbard & Jan Mayen",
+        "dial": "47",
+        "alpha3": "SJM"
+    },
+    "SE": {
+        "name": "Sweden",
+        "dial": "46",
+        "alpha3": "SWE"
+    },
+    "CH": {
+        "name": "Switzerland",
+        "dial": "41",
+        "alpha3": "CHE"
+    },
+    "TW": {
+        "name": "Taiwan",
+        "dial": "886",
+        "alpha3": "TWN"
+    },
+    "TJ": {
+        "name": "Tajikistan",
+        "dial": "992",
+        "alpha3": "TJK"
+    },
+    "TZ": {
+        "name": "Tanzania",
+        "dial": "255",
+        "alpha3": "TZA"
+    },
+    "TH": {
+        "name": "Thailand",
+        "dial": "66",
+        "alpha3": "THA"
+    },
+    "TG": {
+        "name": "Togo",
+        "dial": "228",
+        "alpha3": "TGO"
+    },
+    "TO": {
+        "name": "Tonga",
+        "dial": "676",
+        "alpha3": "TON"
+    },
+    "TT": {
+        "name": "Trinidad & Tobago",
+        "dial": "1868",
+        "alpha3": "TTO"
+    },
+    "TN": {
+        "name": "Tunisia",
+        "dial": "216",
+        "alpha3": "TUN"
+    },
+    "TR": {
+        "name": "Turkey",
+        "dial": "90",
+        "alpha3": "TUR"
+    },
+    "TM": {
+        "name": "Turkmenistan",
+        "dial": "993",
+        "alpha3": "TKM"
+    },
+    "TC": {
+        "name": "Turks & Caicos Islands",
+        "dial": "1649",
+        "alpha3": "TCA"
+    },
+    "TV": {
+        "name": "Tuvalu",
+        "dial": "688",
+        "alpha3": "TUV"
+    },
+    "UG": {
+        "name": "Uganda",
+        "dial": "256",
+        "alpha3": "UGA"
+    },
+    "UA": {
+        "name": "Ukraine",
+        "dial": "380",
+        "alpha3": "UKR"
+    },
+    "AE": {
+        "name": "United Arab Emirates",
+        "dial": "971",
+        "alpha3": "ARE"
+    },
+    "GB": {
+        "name": "United Kingdom",
+        "dial": "44",
+        "alpha3": "GBR"
+    },
+    "UK": {
+        "name": "United Kingdom",
+        "dial": "44",
+        "alpha3": "GBR"
+    },
+    "US": {
+        "name": "United States",
+        "dial": "1",
+        "alpha3": "USA"
+    },
+    "UY": {
+        "name": "Uruguay",
+        "dial": "598",
+        "alpha3": "URY"
+    },
+    "VU": {
+        "name": "Vanuatu",
+        "dial": "678",
+        "alpha3": "VUT"
+    },
+    "VA": {
+        "name": "Vatican City",
+        "dial": "379",
+        "alpha3": "VAT"
+    },
+    "VE": {
+        "name": "Venezuela",
+        "dial": "58",
+        "alpha3": "VEN"
+    },
+    "VN": {
+        "name": "Vietnam",
+        "dial": "84",
+        "alpha3": "VNM"
+    },
+    "WF": {
+        "name": "Wallis & Futuna",
+        "dial": "681",
+        "alpha3": "WLF"
+    },
+    "YE": {
+        "name": "Yemen",
+        "dial": "967",
+        "alpha3": "YEM"
+    },
+    "ZM": {
+        "name": "Zambia",
+        "dial": "260",
+        "alpha3": "ZMB"
+    },
+    "ZW": {
+        "name": "Zimbabwe",
+        "dial": "263",
+        "alpha3": "ZWE"
+    },
+    "CF": {
+        "name": "Central African Republic",
+        "dial": "236",
+        "alpha3": "CAF"
+    },
+    "GQ": {
+        "name": "Equatorial Guinea",
+        "dial": "240",
+        "alpha3": "GNQ"
+    },
+    "SS": {
+        "name": "South Sudan",
+        "dial": "211",
+        "alpha3": "SSD"
+    },
+    "SD": {
+        "name": "Sudan",
+        "dial": "249",
+        "alpha3": "SDN"
+    },
+    "LY": {
+        "name": "Libya",
+        "dial": "218",
+        "alpha3": "LBY"
+    },
+    "GH": {
+        "name": "Ghana",
+        "dial": "233",
+        "alpha3": "GHA"
+    },
+    "LR": {
+        "name": "Liberia",
+        "dial": "231",
+        "alpha3": "LBR"
+    },
+    "TL": {
+        "name": "Timor-Leste",
+        "dial": "670",
+        "alpha3": "TLS"
+    },
+    "IR": {
+        "name": "Iran",
+        "dial": "98",
+        "alpha3": "IRN"
+    },
+    "IQ": {
+        "name": "Iraq",
+        "dial": "964",
+        "alpha3": "IRQ"
+    },
+    "SY": {
+        "name": "Syria",
+        "dial": "963",
+        "alpha3": "SYR"
+    },
+    "LB": {
+        "name": "Lebanon",
+        "dial": "961",
+        "alpha3": "LBN"
+    },
+    "MM": {
+        "name": "Myanmar",
+        "dial": "95",
+        "alpha3": "MMR"
+    },
+    "PK": {
+        "name": "Pakistan",
+        "dial": "92",
+        "alpha3": "PAK"
+    },
+    "KP": {
+        "name": "North Korea",
+        "dial": "850",
+        "alpha3": "PRK"
+    },
+    "PR": {
+        "name": "Puerto Rico",
+        "dial": "1787",
+        "alpha3": "PRI"
+    },
+    "PS": {
+        "name": "Palestine",
+        "dial": "970",
+        "alpha3": "PSE"
+    },
+    "CU": {
+        "name": "Cuba",
+        "dial": "53",
+        "alpha3": "CUB"
+    },
+    "CW": {
+        "name": "Curacao",
+        "dial": "599",
+        "alpha3": "CUW"
+    },
+    "BQ": {
+        "name": "Caribbean Netherlands",
+        "dial": "599",
+        "alpha3": "BES"
+    },
+    "GU": {
+        "name": "Guam",
+        "dial": "1671",
+        "alpha3": "GUM"
+    },
+    "VI": {
+        "name": "U.S. Virgin Islands",
+        "dial": "1340",
+        "alpha3": "VIR"
+    },
+    "MP": {
+        "name": "Northern Mariana Islands",
+        "dial": "1670",
+        "alpha3": "MNP"
+    },
+    "AS": {
+        "name": "American Samoa",
+        "dial": "1684",
+        "alpha3": "ASM"
+    },
+    "GG": {
+        "name": "Guernsey",
+        "dial": "44",
+        "alpha3": "GGY"
+    },
+    "JE": {
+        "name": "Jersey",
+        "dial": "44",
+        "alpha3": "JEY"
+    },
+    "IM": {
+        "name": "Isle of Man",
+        "dial": "44",
+        "alpha3": "IMN"
+    },
+    "MO": {
+        "name": "Macau",
+        "dial": "853",
+        "alpha3": "MAC"
+    },
+    "UZ": {
+        "name": "Uzbekistan",
+        "dial": "998",
+        "alpha3": "UZB"
+    },
+    "EH": {
+        "name": "Western Sahara",
+        "dial": "212",
+        "alpha3": "ESH"
+    },
+    "BL": {
+        "name": "Saint Barthelemy",
+        "dial": "590",
+        "alpha3": "BLM"
+    },
+    "MF": {
+        "name": "Saint Martin",
+        "dial": "590",
+        "alpha3": "MAF"
+    },
+    "GS": {
+        "name": "South Georgia and the South Sandwich Islands",
+        "dial": "500",
+        "alpha3": "SGS"
+    },
+    "HT": {
+        "name": "Haiti",
+        "dial": "509",
+        "alpha3": "HTI"
+    },
+    "AX": {
+        "name": "Aland Islands",
+        "dial": "358",
+        "alpha3": "ALA"
+    },
+    "CX": {
+        "name": "Christmas Island",
+        "dial": "61",
+        "alpha3": "CXR"
+    },
+    "CC": {
+        "name": "Cocos Islands",
+        "dial": "61",
+        "alpha3": "CCK"
+    },
+    "IO": {
+        "name": "British Indian Ocean Territory",
+        "dial": "246",
+        "alpha3": "IOT"
+    },
+    "TF": {
+        "name": "French Southern Territories",
+        "dial": "262",
+        "alpha3": "ATF"
+    },
+    "UM": {
+        "name": "U.S. Minor Outlying Islands",
+        "dial": "1",
+        "alpha3": "UMI"
+    },
+    "TK": {
+        "name": "Tokelau",
+        "dial": "690",
+        "alpha3": "TKL"
+    },
+    "SX": {
+        "name": "Sint Maarten",
+        "dial": "1721",
+        "alpha3": "SXM"
+    }
+}

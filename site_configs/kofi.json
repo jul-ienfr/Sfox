@@ -1,0 +1,426 @@
+{
+  "config_version": "10.3",
+  "domains": [
+    "ko-fi.com"
+  ],
+  "speed_profile": "rapide",
+  "_speed_profile_comment": "Profils disponibles: rapide (geek), moyen (lambda), lent (debutant)",
+  "human_behavior": {
+    "mouse_steps": 3,
+    "click_duration": 0.1,
+    "typing_delay": [28, 85],
+    "after_step_delay": [0.2, 0.55],
+    "scroll_before_click": true
+  },
+  "engine_settings": {
+    "scroll_into_view_center": true,
+    "scroll_iframes_into_view": true,
+    "scroll_into_view_timeout_ms": 5000
+  },
+  "execution_settings": {
+    "max_retries": 3,
+    "max_field_retries": 5,
+    "wait_between_phases": 1.5,
+    "wait_after_verify": 1.5,
+    "phase_ready_timeout_ms": 15000,
+    "log_mode": "ALL",
+    "check_errors_per_field": false,
+    "check_errors_after_verify": true,
+    "digit_keywords": ["phone", "card", "cvv", "expiry", "zip", "mobile", "postcode"],
+    "final_phase_wait": {
+      "enabled": true,
+      "wait_seconds": 8,
+      "network_idle_timeout_ms": 15000,
+      "confirmation_timeout_ms": 12000,
+      "confirmation_selectors": [
+        "[class*='confirmation']",
+        "[class*='thank-you']",
+        "[class*='success']",
+        "h1:has-text('Thank')",
+        "[class*='order-confirmation']"
+      ]
+    },
+    "checkbox_verification_method": "visual",
+    "start_condition": {
+      "selector": "#t-customAmountInput",
+      "wait_after_visible": 1,
+      "nth_if_multiple": 1,
+      "click_before_start": [
+        "button:has-text('Donate')",
+        "a:has-text('Donate')",
+        "button:has-text('Support')",
+        "[data-testid='donate-button']"
+      ]
+    },
+    "phase_detection": {
+      "phase_2": {
+        "enabled": true,
+        "wait_max_seconds": 20,
+        "check_interval_seconds": 2,
+        "stability_wait_seconds": 2,
+        "max_retries": 10,
+        "selectors": [
+          ".paypal-button-card",
+          "[data-funding-source='card']",
+          "button:has-text('Debit or Credit Card')",
+          ".paypal-button",
+          "iframe[title*='PayPal']"
+        ],
+        "on_timeout": "warn_and_continue"
+      },
+      "phase_3": {
+        "enabled": true,
+        "wait_max_seconds": 15,
+        "check_interval_seconds": 1.5,
+        "stability_wait_seconds": 1,
+        "max_retries": 10,
+        "selectors": [
+          "input[name='cardnumber']",
+          "#credit-card-number",
+          "input[autocomplete='cc-number']"
+        ],
+        "on_timeout": "warn"
+      }
+    },
+    "post_field_actions": {
+      "cvv": {
+        "wait_seconds": 5,
+        "detect_billing_fields": true,
+        "billing_wait_retries": 5,
+        "billing_retry_interval": 2,
+        "billing_selectors": [
+          "input[name='givenName']",
+          "input[placeholder='First name']",
+          "#billingAddress\\.givenName",
+          "input[name='line1']",
+          "input[placeholder*='Address line 1']"
+        ],
+        "on_billing_not_found": "warn"
+      }
+    },
+    "error_handlers": [
+      {
+        "trigger_text": "Your card was declined",
+        "target_field": null,
+        "fatal_if_match": true,
+        "check_timing": "after_verify"
+      },
+      {
+        "trigger_text": "carte a été refusée",
+        "target_field": null,
+        "fatal_if_match": true,
+        "check_timing": "after_verify"
+      }
+    ]
+  },
+  "settings": {
+    "use_full_country_name": false,
+    "quantity_to_inject": 10000,
+    "base_quantity": 10000,
+    "is_monthly_donation": false,
+    "enable_message": true,
+    "make_message_private": true
+  },
+  "phases_order": [
+    "phase_1",
+    "phase_2",
+    "phase_3"
+  ],
+  "logic_rules": {
+    "should_change_quantity": {
+      "condition": "settings_differ",
+      "value": ["quantity_to_inject", "base_quantity"]
+    },
+    "activate_monthly": {
+      "condition": "setting_is",
+      "value": "is_monthly_donation"
+    },
+    "write_message": {
+      "condition": "setting_is",
+      "value": "enable_message"
+    },
+    "activate_private": {
+      "condition": "setting_is",
+      "value": "make_message_private"
+    }
+  },
+  "checkboxes": {
+    "activate_monthly": {
+      "selector": "label:has-text('Monthly')",
+      "wait_after": 0.5,
+      "recheck_clears_fields": false,
+      "verify_by_fields": false,
+      "linked_fields": [],
+      "verification_method": "visual"
+    },
+    "activate_private": {
+      "selector": "label:has-text('Private message')",
+      "wait_after": 0.2,
+      "recheck_clears_fields": false,
+      "verify_by_fields": false,
+      "linked_fields": [],
+      "verification_method": "visual"
+    }
+  },
+  "injection_phases": {
+    "phase_1": [
+      "activate_monthly",
+      "should_change_quantity",
+      "quantity_input",
+      "reveal_guest_form",
+      "first_name",
+      "donation_message",
+      "activate_private",
+      "screenshot_after_phase_1",
+      "submit_button"
+    ],
+    "phase_2": [
+      "email",
+      "screenshot_after_phase_2",
+      "paypal_card_button"
+    ],
+    "phase_3": [
+      "card_number",
+      "expiry",
+      "cvv",
+      "country_paypal",
+      "first_name_paypal",
+      "last_name_paypal",
+      "address_line_1_paypal",
+      "address_line_2_paypal",
+      "zip_code_paypal",
+      "city_paypal",
+      "phone_paypal",
+      "email_paypal",
+      "screenshot_final",
+      "final_pay_button"
+    ]
+  },
+  "selectors": {
+    "should_change_quantity": {
+      "selector": "body",
+      "interaction": "none"
+    },
+    "quantity_input": {
+      "selector": "#t-customAmountInput",
+      "nth": 1,
+      "interaction": "fill",
+      "linked_to_rule": "should_change_quantity",
+      "wait_after": 0.5,
+      "verify_as": "digits_only"
+    },
+    "reveal_guest_form": {
+      "selector": "button:has-text('Donate')",
+      "selector_alt": [
+        "a:has-text('Donate')",
+        "button:has-text('Support')",
+        "button:has-text('Continue')",
+        "[data-testid='donate-button']",
+        "input[type='submit'][value*='Donate']",
+        "input[type='submit'][value*='Continue']"
+      ],
+      "interaction": "button",
+      "execute_in_order": true,
+      "wait_after": 2.5
+    },
+    "first_name": {
+      "selector": "input[name='guestn']",
+      "selector_alt": [
+        "input[name='guestName']",
+        "input[name='GuestName']",
+        "input[placeholder*='Name']",
+        "input[placeholder*='Prénom']",
+        "input[placeholder*='name']",
+        "input[autocomplete='name']",
+        "input[id*='guest']",
+        "input[aria-label*='Name']",
+        "input[aria-label*='name']",
+        "input[aria-label*='Prénom']",
+        "input[data-testid*='name']",
+        "input[data-testid*='guest']",
+        "label:has-text('Name') + input",
+        "label:has-text('Prénom') + input"
+      ],
+      "wait_before": 2.0,
+      "wait_for_selector_before": [
+        "input[name='guestn']",
+        "input[name='guestName']",
+        "input[placeholder*='Name']",
+        "input[aria-label*='name']"
+      ],
+      "wait_for_selector_timeout": 12,
+      "interaction": "fill",
+      "wait_after": 0.2,
+      "verify_as": "text"
+    },
+    "donation_message": {
+      "selector": "textarea[name='txtThanks']",
+      "interaction": "fill",
+      "linked_to_rule": "write_message",
+      "wait_after": 0.2,
+      "verify_as": "text"
+    },
+    "submit_button": {
+      "selector": "//textarea[@name='txtThanks']/following::button[contains(., 'Donate')]",
+      "interaction": "button",
+      "wait_after": 2.5
+    },
+    "email": {
+      "selector": "input[name='email'], input[name='GuestEmail']",
+      "interaction": "fill",
+      "wait_after": 6,
+      "verify_as": "text"
+    },
+    "paypal_card_button": {
+      "selector": ".paypal-button-card",
+      "selector_alt": [
+        "button:has-text('Carte bancaire')",
+        "button:has-text('Carte')",
+        "[data-funding-source='card']",
+        "button:has-text('PayPal')",
+        "button:has-text('Debit or Credit Card')",
+        "button:has-text('Card')"
+      ],
+      "interaction": "button",
+      "wait_after": 8
+    },
+    "card_number": {
+      "selector": "#credit-card-number, input[name='cardnumber']",
+      "interaction": "type",
+      "wait_before": 4.0,
+      "wait_for_selector_before": ["#credit-card-number", "input[name='cardnumber']"],
+      "wait_for_selector_timeout": 15,
+      "wait_after": 0.5,
+      "verify_as": "digits_only"
+    },
+    "expiry": {
+      "selector": "#expiry-date, input[name='expiry-date']",
+      "interaction": "type",
+      "wait_after": 0.5,
+      "verify_as": "text"
+    },
+    "cvv": {
+      "selector": "#credit-card-security, input[name='credit-card-security']",
+      "interaction": "type",
+      "wait_after": 1.0,
+      "verify_as": "digits_only"
+    },
+    "country_paypal": {
+      "selector": "select[name='billingAddress.country'], select#billingAddress\\.country",
+      "interaction": "dropdown",
+      "wait_before": 1.0,
+      "wait_after": 2.0,
+      "verify_as": "text"
+    },
+    "first_name_paypal": {
+      "selector": "input[name='givenName'], #billingAddress\\.givenName",
+      "interaction": "type",
+      "wait_before": 0.5,
+      "wait_after": 0.3,
+      "verify_as": "text"
+    },
+    "last_name_paypal": {
+      "selector": "input[name='familyName'], #billingAddress\\.familyName",
+      "interaction": "type",
+      "wait_after": 0.3,
+      "verify_as": "text"
+    },
+    "address_line_1_paypal": {
+      "skip_if_not_found": true,
+      "selector": "input[name='line1'], input[name='billingAddress.line1'], input[placeholder*='Address line 1']",
+      "selector_alt": [
+        "input[autocomplete='street-address']",
+        "input[name='addressLine1']",
+        "input[name='address-line-1']",
+        "input[name='address_line_1']",
+        "input[placeholder*='Address']",
+        "input[placeholder*='Street']",
+        "input[placeholder*='Adresse']",
+        "input[placeholder*='Street address']",
+        "input[placeholder*='Adresse 1']",
+        "input[id*='line1']",
+        "input[id*='address']",
+        "#billingAddress\\.line1",
+        "input[aria-label*='Address']",
+        "input[aria-label*='Street']",
+        "input[aria-label*='Adresse']",
+        "input[data-testid*='address']",
+        "input[data-testid*='line1']",
+        "input[name='address1']",
+        "input[name='street']",
+        "input[name*='line1']",
+        "input[name*='address']"
+      ],
+      "wait_before": 4.0,
+      "wait_for_selector_before": [
+        "input[name='line1']",
+        "input[name='addressLine1']",
+        "input[autocomplete='street-address']",
+        "input[placeholder*='Address']",
+        "input[placeholder*='Adresse']"
+      ],
+      "wait_for_selector_timeout": 15,
+      "interaction": "type",
+      "wait_after": 0.3,
+      "verify_as": "text"
+    },
+    "address_line_2_paypal": {
+      "skip_if_not_found": true,
+      "selector": "input[name='line2'], input[name='billingAddress.line2'], input[placeholder*='Address line 2']",
+      "interaction": "type",
+      "wait_after": 0.3,
+      "verify_as": "text"
+    },
+    "zip_code_paypal": {
+      "skip_if_not_found": true,
+      "selector": "input[name='postcode'], #billingAddress\\.postcode",
+      "interaction": "type",
+      "wait_after": 0.3,
+      "verify_as": "digits_only"
+    },
+    "city_paypal": {
+      "skip_if_not_found": true,
+      "selector": "input[name='city'], input[name='billingAddress.city'], input[placeholder*='City']",
+      "interaction": "type",
+      "wait_after": 0.3,
+      "verify_as": "text"
+    },
+    "phone_paypal": {
+      "selector": "input[name='phone'], #phone",
+      "interaction": "type",
+      "wait_after": 0.5,
+      "verify_as": "digits_only"
+    },
+    "email_paypal": {
+      "selector": "input[name='email'], input[type='email'], input[placeholder*='Email']",
+      "interaction": "type",
+      "wait_after": 0.5,
+      "verify_as": "text"
+    },
+    "final_pay_button": {
+      "selector": "button:has-text('Pay $')",
+      "interaction": "button",
+      "wait_after": 15
+    },
+    "screenshot_after_phase_1": {
+      "interaction": "screenshot",
+      "wait": 5,
+      "filename_suffix": "phase1"
+    },
+    "screenshot_after_phase_2": {
+      "interaction": "screenshot",
+      "wait": 2,
+      "filename_suffix": "phase2"
+    },
+    "screenshot_final": {
+      "interaction": "screenshot",
+      "wait": 10,
+      "filename_suffix": "final"
+    }
+  },
+  "dropdown_config": {
+    "enabled": false,
+    "data_source": null,
+    "fields": {}
+  }
+}

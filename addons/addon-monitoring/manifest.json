@@ -1,0 +1,7 @@
+{
+  "name": "addon-monitoring",
+  "version": "1.0.0",
+  "description": "Surveillance dispo produit + métriques/statistiques",
+  "min_core_version": "1.0",
+  "hooks_used": ["before_run", "on_checkout_success", "on_checkout_failure"]
+}

@@ -1,0 +1,536 @@
+{
+  "test_cards_database": {
+    "stripe": {
+      "success": {
+        "visa_classic": {
+          "number": "4242424242424242",
+          "expiry": "12/30",
+          "cvv": "123",
+          "brand": "Visa",
+          "passes_on": ["Stripe"],
+          "fails_on": ["PayPal", "PayTR", "Adyen", "Mollie"],
+          "behavior": "Succès immédiat, sans 3DS",
+          "recommended": true,
+          "recommendation_note": "LA carte de test Stripe par excellence, utilisée dans toute la documentation officielle"
+        },
+        "visa_debit": {
+          "number": "4000056655665556",
+          "expiry": "12/30",
+          "cvv": "123",
+          "brand": "Visa Debit",
+          "passes_on": ["Stripe"],
+          "fails_on": ["PayPal", "PayTR", "Adyen", "Mollie"],
+          "behavior": "Succès immédiat, carte débit",
+          "recommended": false,
+          "recommendation_note": "Utile pour tester spécifiquement les cartes débit"
+        },
+        "mastercard": {
+          "number": "5555555555554444",
+          "expiry": "12/30",
+          "cvv": "123",
+          "brand": "Mastercard",
+          "passes_on": ["Stripe", "Mollie"],
+          "fails_on": ["PayPal", "PayTR", "Adyen"],
+          "behavior": "Succès immédiat",
+          "recommended": true,
+          "recommendation_note": "Carte Mastercard recommandée pour Stripe, fonctionne aussi sur Mollie"
+        },
+        "mastercard_2series": {
+          "number": "2223003122003222",
+          "expiry": "12/30",
+          "cvv": "123",
+          "brand": "Mastercard (2-series)",
+          "passes_on": ["Stripe"],
+          "fails_on": ["PayPal", "PayTR", "Adyen", "Mollie"],
+          "behavior": "Succès immédiat, nouvelle série Mastercard",
+          "recommended": false,
+          "recommendation_note": "Pour tester les nouvelles séries Mastercard (2-series)"
+        },
+        "amex": {
+          "number": "378282246310005",
+          "expiry": "12/30",
+          "cvv": "1234",
+          "brand": "American Express",
+          "passes_on": ["Stripe", "PayPal", "Braintree"],
+          "fails_on": ["PayTR", "Mollie"],
+          "behavior": "Succès immédiat, CVV 4 chiffres",
+          "recommended": true,
+          "recommendation_note": "Carte Amex universelle, fonctionne sur Stripe, PayPal et Braintree"
+        },
+        "discover": {
+          "number": "6011111111111117",
+          "expiry": "12/30",
+          "cvv": "123",
+          "brand": "Discover",
+          "passes_on": ["Stripe", "PayPal"],
+          "fails_on": ["PayTR", "Adyen", "Mollie"],
+          "behavior": "Succès immédiat",
+          "recommended": false,
+          "recommendation_note": "Pour tester Discover spécifiquement"
+        },
+        "diners": {
+          "number": "3056930009020004",
+          "expiry": "12/30",
+          "cvv": "123",
+          "brand": "Diners Club",
+          "passes_on": ["Stripe"],
+          "fails_on": ["PayPal", "PayTR", "Adyen", "Mollie"],
+          "behavior": "Succès immédiat",
+          "recommended": false,
+          "recommendation_note": "Pour tester Diners Club spécifiquement"
+        },
+        "jcb": {
+          "number": "3566002020360505",
+          "expiry": "12/30",
+          "cvv": "123",
+          "brand": "JCB",
+          "passes_on": ["Stripe"],
+          "fails_on": ["PayPal", "PayTR", "Adyen", "Mollie"],
+          "behavior": "Succès immédiat",
+          "recommended": false,
+          "recommendation_note": "Pour tester JCB spécifiquement (marché asiatique)"
+        }
+      },
+      "declined": {
+        "card_declined": {
+          "number": "4000000000000002",
+          "expiry": "12/30",
+          "cvv": "123",
+          "brand": "Visa",
+          "passes_on": [],
+          "fails_on": ["Stripe"],
+          "behavior": "Rejeté : Card declined (carte refusée générique)",
+          "error_code": "card_declined",
+          "recommended": true,
+          "recommendation_note": "RECOMMANDÉE pour tester la gestion des rejets génériques"
+        },
+        "insufficient_funds": {
+          "number": "4000000000009995",
+          "expiry": "12/30",
+          "cvv": "123",
+          "brand": "Visa",
+          "passes_on": [],
+          "fails_on": ["Stripe"],
+          "behavior": "Rejeté : Insufficient funds (fonds insuffisants)",
+          "error_code": "insufficient_funds",
+          "recommended": true,
+          "recommendation_note": "RECOMMANDÉE pour tester les fonds insuffisants"
+        },
+        "lost_card": {
+          "number": "4000000000009987",
+          "expiry": "12/30",
+          "cvv": "123",
+          "brand": "Visa",
+          "passes_on": [],
+          "fails_on": ["Stripe"],
+          "behavior": "Rejeté : Lost card (carte perdue)",
+          "error_code": "lost_card",
+          "recommended": false,
+          "recommendation_note": "Pour tester le cas spécifique de carte perdue"
+        },
+        "stolen_card": {
+          "number": "4000000000009979",
+          "expiry": "12/30",
+          "cvv": "123",
+          "brand": "Visa",
+          "passes_on": [],
+          "fails_on": ["Stripe"],
+          "behavior": "Rejeté : Stolen card (carte volée)",
+          "error_code": "stolen_card",
+          "recommended": false,
+          "recommendation_note": "Pour tester le cas spécifique de carte volée"
+        },
+        "expired_card": {
+          "number": "4000000000000069",
+          "expiry": "12/30",
+          "cvv": "123",
+          "brand": "Visa",
+          "passes_on": [],
+          "fails_on": ["Stripe"],
+          "behavior": "Rejeté : Expired card (carte expirée)",
+          "error_code": "expired_card",
+          "recommended": false,
+          "recommendation_note": "Pour tester le cas spécifique de carte expirée"
+        },
+        "incorrect_cvc": {
+          "number": "4000000000000127",
+          "expiry": "12/30",
+          "cvv": "123",
+          "brand": "Visa",
+          "passes_on": [],
+          "fails_on": ["Stripe"],
+          "behavior": "Rejeté : Incorrect CVC (CVV incorrect)",
+          "error_code": "incorrect_cvc",
+          "recommended": true,
+          "recommendation_note": "RECOMMANDÉE pour tester la validation CVV"
+        },
+        "processing_error": {
+          "number": "4000000000000119",
+          "expiry": "12/30",
+          "cvv": "123",
+          "brand": "Visa",
+          "passes_on": [],
+          "fails_on": ["Stripe"],
+          "behavior": "Rejeté : Processing error (erreur traitement)",
+          "error_code": "processing_error",
+          "recommended": false,
+          "recommendation_note": "Pour tester les erreurs de traitement"
+        }
+      },
+      "3ds_required": {
+        "3ds_success": {
+          "number": "4000002500003155",
+          "expiry": "12/30",
+          "cvv": "123",
+          "brand": "Visa",
+          "passes_on": ["Stripe"],
+          "fails_on": ["PayPal", "PayTR", "Adyen", "Mollie"],
+          "behavior": "Succès APRÈS authentification 3DS réussie",
+          "requires_3ds": true,
+          "3ds_result": "success",
+          "recommended": true,
+          "recommendation_note": "RECOMMANDÉE pour tester le flux 3DS complet avec succès"
+        },
+        "3ds_fail": {
+          "number": "4000008400001629",
+          "expiry": "12/30",
+          "cvv": "123",
+          "brand": "Visa",
+          "passes_on": [],
+          "fails_on": ["Stripe"],
+          "behavior": "Échec : Authentification 3DS échouée",
+          "requires_3ds": true,
+          "3ds_result": "failed",
+          "recommended": true,
+          "recommendation_note": "RECOMMANDÉE pour tester l'échec d'authentification 3DS"
+        },
+        "3ds_optional_success": {
+          "number": "4000002760003184",
+          "expiry": "12/30",
+          "cvv": "123",
+          "brand": "Visa",
+          "passes_on": ["Stripe"],
+          "fails_on": ["PayPal", "PayTR"],
+          "behavior": "3DS optionnel, succès si déclenché",
+          "requires_3ds": "optional",
+          "3ds_result": "success",
+          "recommended": false,
+          "recommendation_note": "Pour tester les cas où 3DS est optionnel"
+        }
+      }
+    },
+    "paypal": {
+      "success": {
+        "visa": {
+          "number": "4032039974305166",
+          "expiry": "01/28",
+          "cvv": "111",
+          "brand": "Visa",
+          "passes_on": ["PayPal", "Braintree"],
+          "fails_on": ["Stripe", "PayTR", "Adyen", "Mollie"],
+          "behavior": "Succès en mode Sandbox PayPal",
+          "recommended": true,
+          "recommendation_note": "RECOMMANDÉE pour tous les tests PayPal/Braintree"
+        },
+        "mastercard": {
+          "number": "5425233430109903",
+          "expiry": "01/28",
+          "cvv": "111",
+          "brand": "Mastercard",
+          "passes_on": ["PayPal", "Braintree"],
+          "fails_on": ["Stripe", "PayTR", "Adyen", "Mollie"],
+          "behavior": "Succès en mode Sandbox PayPal",
+          "recommended": true,
+          "recommendation_note": "RECOMMANDÉE pour tester Mastercard sur PayPal"
+        },
+        "amex": {
+          "number": "378282246310005",
+          "expiry": "01/28",
+          "cvv": "1111",
+          "brand": "American Express",
+          "passes_on": ["PayPal", "Stripe", "Braintree"],
+          "fails_on": ["PayTR", "Mollie"],
+          "behavior": "Succès, CVV 4 chiffres",
+          "recommended": true,
+          "recommendation_note": "RECOMMANDÉE pour Amex, fonctionne sur plusieurs plateformes"
+        },
+        "discover": {
+          "number": "6011000991001201",
+          "expiry": "01/28",
+          "cvv": "111",
+          "brand": "Discover",
+          "passes_on": ["PayPal"],
+          "fails_on": ["Stripe", "PayTR", "Adyen", "Mollie"],
+          "behavior": "Succès en mode Sandbox PayPal",
+          "recommended": false,
+          "recommendation_note": "Pour tester Discover spécifiquement"
+        }
+      },
+      "declined": {
+        "processor_declined": {
+          "number": "4000111111111511",
+          "expiry": "01/28",
+          "cvv": "111",
+          "brand": "Visa",
+          "passes_on": [],
+          "fails_on": ["PayPal"],
+          "behavior": "Rejeté : Processor declined",
+          "recommended": true,
+          "recommendation_note": "RECOMMANDÉE pour tester les rejets PayPal"
+        }
+      }
+    },
+    "paytr": {
+      "success": {
+        "visa": {
+          "number": "4506341010205499",
+          "expiry": "12/30",
+          "cvv": "000",
+          "brand": "Visa",
+          "passes_on": ["PayTR"],
+          "fails_on": ["Stripe", "PayPal", "Adyen", "Mollie"],
+          "behavior": "Succès avec paiement en TL (Livre turque) UNIQUEMENT",
+          "currency_restriction": "TL only",
+          "recommended": true,
+          "recommendation_note": "RECOMMANDÉE pour tous les tests PayTR en TL, carte officielle PayTR"
+        },
+        "mastercard": {
+          "number": "5400619360964581",
+          "expiry": "12/30",
+          "cvv": "000",
+          "brand": "Mastercard",
+          "passes_on": ["PayTR"],
+          "fails_on": ["Stripe", "PayPal", "Adyen", "Mollie"],
+          "behavior": "Succès avec paiement en TL (Livre turque) UNIQUEMENT",
+          "currency_restriction": "TL only",
+          "recommended": true,
+          "recommendation_note": "RECOMMANDÉE pour tester Mastercard sur PayTR"
+        },
+        "troy": {
+          "number": "9792020394233633",
+          "expiry": "12/30",
+          "cvv": "000",
+          "brand": "Troy (carte turque locale)",
+          "passes_on": ["PayTR"],
+          "fails_on": ["Stripe", "PayPal", "Adyen", "Mollie"],
+          "behavior": "Succès avec paiement en TL uniquement",
+          "currency_restriction": "TL only",
+          "recommended": false,
+          "recommendation_note": "Pour tester les cartes Troy spécifiquement (marché turc)"
+        }
+      },
+      "declined": {
+        "card_declined": {
+          "number": "4508034508034509",
+          "expiry": "12/30",
+          "cvv": "000",
+          "brand": "Visa",
+          "passes_on": [],
+          "fails_on": ["PayTR"],
+          "behavior": "Rejeté : Kart reddedildi (carte refusée)",
+          "recommended": true,
+          "recommendation_note": "RECOMMANDÉE pour tester les rejets génériques PayTR"
+        },
+        "insufficient_funds": {
+          "number": "5406670000000009",
+          "expiry": "12/30",
+          "cvv": "000",
+          "brand": "Mastercard",
+          "passes_on": [],
+          "fails_on": ["PayTR"],
+          "behavior": "Rejeté : Yetersiz bakiye (fonds insuffisants)",
+          "recommended": false,
+          "recommendation_note": "Pour tester les fonds insuffisants sur PayTR"
+        },
+        "invalid_card": {
+          "number": "4355084355084358",
+          "expiry": "12/30",
+          "cvv": "000",
+          "brand": "Visa",
+          "passes_on": [],
+          "fails_on": ["PayTR"],
+          "behavior": "Rejeté : Geçersiz kart (carte invalide)",
+          "recommended": false,
+          "recommendation_note": "Pour tester la validation de carte PayTR"
+        }
+      }
+    },
+    "adyen": {
+      "success": {
+        "visa": {
+          "number": "4111111111111111",
+          "expiry": "03/30",
+          "cvv": "737",
+          "brand": "Visa",
+          "passes_on": ["Adyen", "Braintree"],
+          "fails_on": ["Stripe", "PayPal", "PayTR", "Mollie"],
+          "behavior": "Succès immédiat",
+          "recommended": true,
+          "recommendation_note": "RECOMMANDÉE pour tous les tests Adyen"
+        },
+        "mastercard": {
+          "number": "5555444433331111",
+          "expiry": "03/30",
+          "cvv": "737",
+          "brand": "Mastercard",
+          "passes_on": ["Adyen"],
+          "fails_on": ["Stripe", "PayPal", "PayTR", "Mollie"],
+          "behavior": "Succès immédiat",
+          "recommended": true,
+          "recommendation_note": "RECOMMANDÉE pour tester Mastercard sur Adyen"
+        },
+        "amex": {
+          "number": "370000000000002",
+          "expiry": "03/30",
+          "cvv": "7373",
+          "brand": "American Express",
+          "passes_on": ["Adyen"],
+          "fails_on": ["Stripe", "PayPal", "PayTR", "Mollie"],
+          "behavior": "Succès immédiat, CVV 4 chiffres",
+          "recommended": false,
+          "recommendation_note": "Pour tester Amex sur Adyen"
+        }
+      },
+      "3ds_required": {
+        "3ds_success": {
+          "number": "5212345678901234",
+          "expiry": "03/30",
+          "cvv": "737",
+          "brand": "Mastercard",
+          "passes_on": ["Adyen"],
+          "fails_on": ["Stripe", "PayPal", "PayTR", "Mollie"],
+          "behavior": "Succès après authentification 3DS",
+          "requires_3ds": true,
+          "3ds_result": "success",
+          "recommended": true,
+          "recommendation_note": "RECOMMANDÉE pour tester 3DS sur Adyen"
+        }
+      }
+    },
+    "mollie": {
+      "success": {
+        "visa": {
+          "number": "5555555555554444",
+          "expiry": "12/30",
+          "cvv": "123",
+          "brand": "Mastercard (note: numéro identique à Stripe)",
+          "passes_on": ["Mollie", "Stripe"],
+          "fails_on": ["PayPal", "PayTR", "Adyen"],
+          "behavior": "Succès immédiat",
+          "recommended": true,
+          "recommendation_note": "RECOMMANDÉE pour Mollie, bonus: fonctionne aussi sur Stripe"
+        },
+        "mastercard": {
+          "number": "5436031030606378",
+          "expiry": "12/30",
+          "cvv": "123",
+          "brand": "Mastercard",
+          "passes_on": ["Mollie"],
+          "fails_on": ["Stripe", "PayPal", "PayTR", "Adyen"],
+          "behavior": "Succès immédiat",
+          "recommended": false,
+          "recommendation_note": "Alternative pour Mollie"
+        }
+      }
+    },
+    "braintree": {
+      "success": {
+        "visa": {
+          "number": "4111111111111111",
+          "expiry": "12/25",
+          "cvv": "123",
+          "brand": "Visa",
+          "passes_on": ["Braintree", "Adyen"],
+          "fails_on": ["Stripe", "PayPal", "PayTR", "Mollie"],
+          "behavior": "Succès immédiat",
+          "recommended": true,
+          "recommendation_note": "RECOMMANDÉE pour tous les tests Braintree"
+        },
+        "mastercard": {
+          "number": "5555555555554444",
+          "expiry": "12/25",
+          "cvv": "123",
+          "brand": "Mastercard",
+          "passes_on": ["Braintree", "Stripe", "Mollie"],
+          "fails_on": ["PayPal", "PayTR", "Adyen"],
+          "behavior": "Succès immédiat",
+          "recommended": true,
+          "recommendation_note": "RECOMMANDÉE pour Mastercard Braintree, fonctionne sur plusieurs plateformes"
+        },
+        "amex": {
+          "number": "378282246310005",
+          "expiry": "12/25",
+          "cvv": "1234",
+          "brand": "American Express",
+          "passes_on": ["Braintree", "Stripe", "PayPal"],
+          "fails_on": ["PayTR", "Mollie"],
+          "behavior": "Succès immédiat, CVV 4 chiffres",
+          "recommended": true,
+          "recommendation_note": "RECOMMANDÉE pour Amex, fonctionne sur plusieurs plateformes"
+        }
+      }
+    }
+  },
+  "quick_reference": {
+    "recommended_by_platform": {
+      "stripe": {
+        "success": "4242424242424242",
+        "declined": "4000000000000002",
+        "3ds": "4000002500003155"
+      },
+      "paypal": {
+        "success": "4032039974305166",
+        "declined": "4000111111111511"
+      },
+      "paytr": {
+        "success_visa": "4506341010205499",
+        "success_mastercard": "5400619360964581",
+        "declined": "4508034508034509"
+      },
+      "adyen": {
+        "success": "4111111111111111",
+        "3ds": "5212345678901234"
+      },
+      "mollie": {
+        "success": "5555555555554444"
+      },
+      "braintree": {
+        "success": "4111111111111111"
+      }
+    }
+  },
+  "notes": {
+    "3ds_cards": {
+      "explanation": "Les cartes 3DS nécessitent une authentification supplémentaire (popup bancaire). Elles ne passent QUE sur les plateformes qui supportent 3DS (Stripe, Adyen). Elles échouent PARTOUT ailleurs (PayPal direct, PayTR, Mollie).",
+      "platforms_supporting_3ds": ["Stripe", "Adyen", "Checkout.com"],
+      "platforms_not_supporting_3ds": ["PayTR basic", "Mollie basic", "PayPal direct card"]
+    },
+    "currency_restrictions": {
+      "paytr": "Les cartes PayTR (turques) ne peuvent payer qu'en TL (Livre turque). Pour payer en USD/EUR, utiliser une carte internationale (Visa/Mastercard non-turque)."
+    },
+    "cvv_length": {
+      "visa": 3,
+      "mastercard": 3,
+      "amex": 4,
+      "discover": 3,
+      "jcb": 3,
+      "diners": 3
+    },
+    "expiry_format": {
+      "most_platforms": "MM/YY (ex: 12/30)",
+      "some_platforms": "MM/YYYY (ex: 12/2030)"
+    },
+    "important_warnings": [
+      "JAMAIS utiliser ces numéros en production (détection anti-fraude)",
+      "Chaque plateforme a ses propres numéros de test",
+      "Un numéro Stripe ne marchera PAS sur PayPal ou PayTR",
+      "Toujours utiliser une date d'expiration FUTURE",
+      "Les cartes RECOMMANDÉES sont celles citées dans la documentation officielle",
+      "En cas de doute, consulter la documentation officielle de la plateforme"
+    ],
+    "recommendation_system": {
+      "true": "Carte recommandée dans la documentation officielle ou la plus fiable pour cette plateforme",
+      "false": "Carte valide mais pour des cas de test spécifiques"
+    }
+  }
+}

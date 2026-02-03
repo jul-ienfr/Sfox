@@ -1,0 +1,220 @@
+{
+  "_description": "Configuration de l'interface utilisateur (messages, labels, colonnes, couleurs)",
+  
+  "colors": {
+    "_comment": "Codes couleur ANSI pour la console",
+    "RED": "\u001b[91m",
+    "GREEN": "\u001b[92m",
+    "YELLOW": "\u001b[93m",
+    "CYAN": "\u001b[96m",
+    "MAGENTA": "\u001b[95m",
+    "BLUE": "\u001b[94m",
+    "WHITE": "\u001b[97m",
+    "RESET": "\u001b[0m",
+    "BOLD": "\u001b[1m"
+  },
+  
+  "display": {
+    "ui_width": 78,
+    "min_console_width": 80,
+    "min_console_height": 24,
+    "wrap_text_max_width": 76,
+    "wrap_text_indent": "    ",
+    "separator_char": ".",
+    "separator_length": 60,
+    "table_columns": {
+      "num": 3,
+      "profile": 18,
+      "country": 5,
+      "type": 9,
+      "card": 6,
+      "proxy": 6,
+      "screen": 10,
+      "device": 5,
+      "last_used": 10
+    },
+    "truncation": {
+      "date": 10,
+      "profile_name": 14,
+      "location": 37
+    },
+    "console_extra_lines": 18,
+    "console_min_widths": {
+      "default": 90,
+      "real_mode": 105
+    }
+  },
+  
+  "profile_formats": {
+    "_comment": "Formats pour les noms de profils",
+    "real_prefix": "Real_",
+    "virtual_prefix": "Virtual_",
+    "test_prefix": "Test_",
+    "random_prefix": "Test_Random_",
+    "id_padding": 3,
+    "mobile_suffix": "_Mobile",
+    "desktop_suffix": "_PC"
+  },
+  
+  "symbols": {
+    "_comment": "Symboles pour l'affichage",
+    "unified_connector": "╠═",
+    "simple_connector": "└─",
+    "box_top_left": "╔",
+    "box_top_right": "╗",
+    "box_bottom_left": "╚",
+    "box_bottom_right": "╝",
+    "box_horizontal": "═",
+    "box_vertical": "║",
+    "box_left_t": "╠",
+    "box_right_t": "╣",
+    "success_icon": "√",
+    "failure_icon": "✗",
+    "arrow": "→"
+  },
+  
+  "labels": {
+    "entity_types": {
+      "company": "Pro",
+      "pro": "Pro",
+      "individual": "Perso",
+      "perso": "Perso"
+    },
+    "device_types": {
+      "desktop": "PC",
+      "mobile": "Mobile"
+    },
+    "delivery_types": {
+      "domicile": "Domicile",
+      "point_relais": "Point Relais",
+      "chronopost": "Chronopost",
+      "colissimo": "Colissimo",
+      "mondial_relay": "Mondial Relay"
+    },
+    "speed_profiles": {
+      "rapide": "RAPIDE (geek)",
+      "moyen": "MOYEN (lambda)",
+      "lent": "LENT (débutant)"
+    },
+    "yes_no": {
+      "yes": "YES",
+      "no": "NO",
+      "ok": "OK"
+    }
+  },
+  
+  "messages": {
+    "pause": {
+      "header": "--- Pause pendant la commande ---",
+      "keys_info": "Console :  P  ou  Espace  = pause,  R  = reprendre,  S  = tout arrêter.",
+      "browser_info": "Navigateur : clic, scroll ou frappe manuelle = pause automatique.",
+      "state_change": "Un message s'affichera à chaque changement d'état.",
+      "paused": "[PAUSE] Script en pause. Appuyez sur R pour reprendre.",
+      "resumed": "[REPRISE] Pause désactivée, reprise du script.",
+      "stopped": "[STOP] Arrêt demandé par l'utilisateur.",
+      "auto_paused": "[PAUSE AUTO] Interaction manuelle détectée. Appuyez sur R pour reprendre."
+    },
+    "checkout": {
+      "phase_start": "Début de la phase {phase}",
+      "phase_end": "Fin de la phase {phase}",
+      "field_filled": "{field} : '{value}'",
+      "field_verified": "{field} : vérifié OK",
+      "field_retry": "{field} : tentative {attempt}/{max}",
+      "field_error": "{field} : erreur après {max} tentatives",
+      "cart_checking": "Vérification du panier...",
+      "cart_empty": "Panier vide",
+      "cart_has_items": "Panier : {count} article(s)",
+      "waiting_js": "Attente du chargement JavaScript...",
+      "waiting_fields": "Attente des champs de la phase...",
+      "screenshot_saved": "Screenshot sauvegardé : {path}",
+      "test_mode_pause": "[MODE TEST] Pause avant validation finale"
+    },
+    "profile": {
+      "created": "Profil '{name}' créé avec succès !",
+      "deleted": "Profil '{name}' supprimé.",
+      "modified": "Profil '{name}' modifié.",
+      "not_found": "Profil '{name}' introuvable.",
+      "already_exists": "Le profil '{name}' existe déjà.",
+      "unified_created": "Profil unifié créé (Desktop + Mobile)"
+    },
+    "errors": {
+      "file_not_found": "Fichier {file} introuvable",
+      "json_error": "Erreur de lecture JSON : {error}",
+      "timeout": "Timeout dépassé ({timeout}ms)",
+      "selector_not_found": "Sélecteur '{selector}' introuvable",
+      "iframe_error": "Erreur iframe : {error}",
+      "network_error": "Erreur réseau : {error}",
+      "validation_error": "Erreur de validation : {error}"
+    },
+    "success": {
+      "payment_confirmed": "Paiement confirmé !",
+      "order_completed": "Commande terminée avec succès",
+      "cookies_saved": "Cookies sauvegardés",
+      "cookies_loaded": "Cookies chargés ({count})"
+    }
+  },
+  
+  "menus": {
+    "main": {
+      "title": "MENU PRINCIPAL",
+      "options": [
+        {"key": "1", "label": "Lancer une commande (Checkout)"},
+        {"key": "2", "label": "Gestion des profils"},
+        {"key": "3", "label": "Ouvrir navigateur seul"},
+        {"key": "4", "label": "Test fingerprint"},
+        {"key": "0", "label": "Quitter"}
+      ]
+    },
+    "profile_management": {
+      "title": "GESTION DES PROFILS",
+      "options": [
+        {"key": "1", "label": "Créer profil (Mode Virtuel)"},
+        {"key": "2", "label": "Créer profil (Cartes Test)"},
+        {"key": "3", "label": "Créer profil (Mode Réel)"},
+        {"key": "4", "label": "Modifier un profil"},
+        {"key": "5", "label": "Supprimer un profil"},
+        {"key": "6", "label": "Lister les profils"},
+        {"key": "0", "label": "Retour"}
+      ]
+    },
+    "checkout": {
+      "title": "SELECTION DU PROFIL",
+      "keys": {
+        "all": "A",
+        "multiple": "P",
+        "last": "L",
+        "modify": "M",
+        "test_mode": "T",
+        "quit": "0"
+      },
+      "labels": {
+        "all": "Tous",
+        "multiple": "Plusieurs (ex: 1,2,3)",
+        "last": "Relancer dernier",
+        "modify": "Modifier profil",
+        "test_mode": "Mode Test",
+        "quit": "Quitter"
+      }
+    }
+  },
+  
+  "edit_profile_fields": [
+    {"id": 1, "key": "identity.first_name", "label": "Prénom"},
+    {"id": 2, "key": "identity.last_name", "label": "Nom"},
+    {"id": 3, "key": "identity.email", "label": "Email"},
+    {"id": 4, "key": "identity.phone", "label": "Téléphone"},
+    {"id": 5, "key": "identity.address", "label": "Adresse"},
+    {"id": 6, "key": "identity.zip_code", "label": "Code postal"},
+    {"id": 7, "key": "identity.city", "label": "Ville"},
+    {"id": 8, "key": "identity.country", "label": "Pays"},
+    {"id": 9, "key": "identity.entity_type", "label": "Type (perso/pro)"},
+    {"id": 10, "key": "payment.card_number", "label": "Numéro de carte"},
+    {"id": 11, "key": "payment.card_expiry", "label": "Expiration (MM/YY)"},
+    {"id": 12, "key": "payment.cvv", "label": "CVV"},
+    {"id": 13, "key": "payment.card_titre", "label": "Nom de la carte"},
+    {"id": 14, "key": "livraison.type", "label": "Type livraison", "type": "dropdown", "options": ["domicile", "point_relais"]},
+    {"id": 15, "key": "livraison.point_relais_preference", "label": "Point relais préféré", "type": "point_relais"},
+    {"id": 16, "key": "proxy.enabled", "label": "Proxy activé", "type": "boolean"},
+    {"id": 17, "key": "proxy.address", "label": "Proxy adresse"}
+  ]
+}

@@ -1,0 +1,14 @@
+# Éviter de copier des dossiers lourds ou inutiles dans l'image
+.git
+.cursor
+__pycache__
+*.pyc
+*.pyo
+profiles
+recordings
+Navigateur
+*.log
+debug.log
+dist
+build
+*.spec

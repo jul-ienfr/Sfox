@@ -1,0 +1,7 @@
+{
+  "name": "addon-queue",
+  "version": "1.0.0",
+  "description": "Gestion de file (URLs, ordre, priorité)",
+  "min_core_version": "1.0",
+  "hooks_used": ["on_checkout_success", "on_checkout_failure"]
+}

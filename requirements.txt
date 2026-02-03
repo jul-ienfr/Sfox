@@ -1,0 +1,8 @@
+# Dépendances principales (alignées sur src/install_dependencies.py)
+camoufox
+playwright
+SpeechRecognition
+pydub
+pytesseract
+Pillow
+requests

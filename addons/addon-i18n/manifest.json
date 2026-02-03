@@ -1,0 +1,7 @@
+{
+  "name": "addon-i18n",
+  "version": "1.0.0",
+  "description": "Internationalisation (messages par locale)",
+  "min_core_version": "1.0",
+  "hooks_used": []
+}

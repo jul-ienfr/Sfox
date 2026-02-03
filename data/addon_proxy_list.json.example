@@ -1,0 +1,4 @@
+{
+  "_comment": "Copier vers addon_proxy_list.json. addon-proxy utilise la liste en rotation (before_run).",
+  "proxies": []
+}

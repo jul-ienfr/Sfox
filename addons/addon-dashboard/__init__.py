@@ -1,0 +1,329 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+Add-on Dashboard : interface web (résumé, graphiques, historique des runs).
+Sert une page avec cartes succès/échec, graphique par jour, tableau des derniers runs.
+"""
+
+import csv
+import io
+import json
+from datetime import datetime as _dt
+from pathlib import Path
+from http.server import HTTPServer, BaseHTTPRequestHandler
+from typing import Optional
+
+_ADDON_DIR = Path(__file__).resolve().parent
+_BASE_DIR = _ADDON_DIR.parent.parent
+_server: Optional[HTTPServer] = None
+
+_HTML = """<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Checkout Dashboard</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, sans-serif; margin: 1rem 2rem; max-width: 960px; }
+  h1 { margin-bottom: 0.5rem; }
+  .cards { display: flex; gap: 1rem; margin: 1rem 0; flex-wrap: wrap; }
+  .card { padding: 1rem 1.5rem; border-radius: 8px; min-width: 120px; }
+  .card.success { background: #d4edda; color: #155724; }
+  .card.failure { background: #f8d7da; color: #721c24; }
+  .card.running { background: #fff3cd; color: #856404; }
+  .card .value { font-size: 1.8rem; font-weight: bold; }
+  .card .label { font-size: 0.9rem; opacity: 0.9; }
+  .section { margin: 2rem 0; }
+  .section h2 { font-size: 1.1rem; margin-bottom: 0.5rem; }
+  .chart { display: flex; align-items: flex-end; gap: 4px; height: 120px; margin-top: 0.5rem; }
+  .chart-day { flex: 1; display: flex; flex-direction: column; align-items: center; min-width: 0; }
+  .chart-bars { display: flex; gap: 2px; align-items: flex-end; height: 100px; }
+  .chart-bar { width: 12px; min-height: 4px; border-radius: 2px 2px 0 0; }
+  .chart-bar.s { background: #28a745; }
+  .chart-bar.f { background: #dc3545; }
+  .chart-day span { font-size: 0.7rem; margin-top: 4px; color: #666; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+  th, td { padding: 0.4rem 0.6rem; text-align: left; border-bottom: 1px solid #eee; }
+  th { color: #666; font-weight: 600; }
+  .status { padding: 2px 6px; border-radius: 4px; font-size: 0.8rem; }
+  .status.success { background: #d4edda; }
+  .status.failure { background: #f8d7da; }
+  .status.running { background: #fff3cd; }
+  .status.finished { background: #e2e3e5; }
+  .muted { color: #999; font-size: 0.85rem; }
+  .error { color: #dc3545; }
+  .filters { margin: 0.5rem 0 1rem; display: flex; align-items: center; gap: 0.5rem; }
+  .filters select { padding: 0.3rem 0.6rem; font-size: 0.9rem; min-width: 160px; }
+  .refresh-row { margin: 0.5rem 0; display: flex; align-items: center; gap: 0.75rem; }
+  .refresh-row button { padding: 0.3rem 0.6rem; font-size: 0.9rem; cursor: pointer; }
+  .refresh-row label { display: flex; align-items: center; gap: 0.3rem; cursor: pointer; font-size: 0.9rem; }
+</style>
+</head>
+<body>
+<h1 data-i18n="title">Checkout Dashboard</h1>
+<p class="muted"><span data-i18n="metrics_line">Métriques addon-monitoring</span> · <a href="/api/status">/api/status</a> (JSON) · <a href="/api/export/csv" data-i18n="download_csv">Télécharger CSV</a></p>
+<p class="muted" id="last-update-line"><span data-i18n="last_update">Dernière mise à jour :</span> <span id="last-update">-</span></p>
+<div class="refresh-row">
+  <button type="button" id="refresh-btn" data-i18n="refresh_btn">Rafraîchir</button>
+  <label><input type="checkbox" id="auto-refresh" /> <span data-i18n="auto_refresh">Rafraîchir auto (30 s)</span></label>
+</div>
+
+<div class="filters">
+  <label for="filter-profile" data-i18n="filter_profile">Profil :</label>
+  <select id="filter-profile">
+    <option value="" data-i18n="all">Tous</option>
+  </select>
+  <label for="filter-status" data-i18n="filter_status">Statut :</label>
+  <select id="filter-status">
+    <option value="" data-i18n="all">Tous</option>
+    <option value="success" data-i18n="success">Succès</option>
+    <option value="failure" data-i18n="failure">Échec</option>
+    <option value="running" data-i18n="running">En cours</option>
+  </select>
+  <span class="muted" id="total-runs-line"><span data-i18n="total_label">Total :</span> <span id="total-runs-count">-</span> <span data-i18n="runs_count">run(s)</span></span>
+</div>
+
+<div class="cards">
+  <div class="card success"><div class="value" id="cnt-success">-</div><div class="label" data-i18n="success">Succès</div></div>
+  <div class="card failure"><div class="value" id="cnt-failure">-</div><div class="label" data-i18n="failures">Échecs</div></div>
+  <div class="card running"><div class="value" id="cnt-running">-</div><div class="label" data-i18n="running">En cours</div></div>
+</div>
+
+<div class="section">
+  <h2 data-i18n="activity_7d">Activité (7 derniers jours)</h2>
+  <div class="chart" id="chart"></div>
+</div>
+
+<div class="section">
+  <h2 data-i18n="last_runs_30">Derniers runs (30)</h2>
+  <table><thead><tr><th data-i18n="th_profile">Profil</th><th data-i18n="th_url">URL</th><th data-i18n="th_start">Début</th><th data-i18n="th_status">Statut</th><th data-i18n="th_duration">Durée</th></tr></thead>
+  <tbody id="runs"></tbody></table>
+</div>
+
+<script>
+(function() {
+  var params = new URLSearchParams(window.location.search);
+  var locale = (params.get('locale') || 'fr').toLowerCase();
+  if (locale !== 'en') locale = 'fr';
+  var t = {
+    fr: { title: 'Checkout Dashboard', metrics_line: 'Métriques addon-monitoring', download_csv: 'Télécharger CSV', last_update: 'Dernière mise à jour :', refresh_btn: 'Rafraîchir', auto_refresh: 'Rafraîchir auto (30 s)', filter_profile: 'Profil :', filter_status: 'Statut :', total_label: 'Total :', runs_count: 'run(s)', all: 'Tous', success: 'Succès', failures: 'Échecs', failure: 'Échec', running: 'En cours', activity_7d: 'Activité (7 derniers jours)', last_runs_30: 'Derniers runs (30)', th_profile: 'Profil', th_url: 'URL', th_start: 'Début', th_status: 'Statut', th_duration: 'Durée', no_runs: 'Aucun run', no_profile: '(sans profil)', error: 'Erreur : ' },
+    en: { title: 'Checkout Dashboard', metrics_line: 'addon-monitoring metrics', download_csv: 'Download CSV', last_update: 'Last update:', refresh_btn: 'Refresh', auto_refresh: 'Auto refresh (30 s)', filter_profile: 'Profile:', filter_status: 'Status:', total_label: 'Total:', runs_count: 'run(s)', all: 'All', success: 'Success', failures: 'Failures', failure: 'Failure', running: 'Running', activity_7d: 'Activity (last 7 days)', last_runs_30: 'Last runs (30)', th_profile: 'Profile', th_url: 'URL', th_start: 'Start', th_status: 'Status', th_duration: 'Duration', no_runs: 'No runs', no_profile: '(no profile)', error: 'Error: ' }
+  };
+  window.dashboardLocale = locale;
+  window.dashboardI18n = t[locale];
+  if (t[locale].title) document.title = t[locale].title;
+  document.querySelectorAll('[data-i18n]').forEach(function(el) { var k = el.getAttribute('data-i18n'); if (t[locale][k]) el.textContent = t[locale][k]; });
+  var refreshBtn = document.getElementById('refresh-btn');
+  if (refreshBtn && t[locale].refresh_btn) refreshBtn.setAttribute('aria-label', t[locale].refresh_btn);
+  var fp = document.getElementById('filter-profile');
+  if (fp && t[locale].filter_profile) fp.setAttribute('aria-label', t[locale].filter_profile);
+  var fs = document.getElementById('filter-status');
+  if (fs && t[locale].filter_status) fs.setAttribute('aria-label', t[locale].filter_status);
+  var autoCb = document.getElementById('auto-refresh');
+  if (autoCb && t[locale].auto_refresh) autoCb.setAttribute('aria-label', t[locale].auto_refresh);
+})();
+</script>
+<script>
+(function() {
+  var allRuns = [];
+
+  function fmtDate(iso) {
+    if (!iso) return '-';
+    var d = new Date(iso);
+    return d.toLocaleDateString() + ' ' + d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+  }
+  function shortUrl(u) {
+    if (!u || !u[0]) return '-';
+    var s = u[0];
+    return s.length > 50 ? s.slice(0, 47) + '...' : s;
+  }
+  function duration(start, end) {
+    if (!start || !end) return '-';
+    var a = new Date(start).getTime(), b = new Date(end).getTime();
+    var sec = Math.round((b - a) / 1000);
+    if (sec < 60) return sec + ' s';
+    return Math.floor(sec / 60) + ' min ' + (sec % 60) + ' s';
+  }
+
+  function applyFilter() {
+    var profile = (document.getElementById('filter-profile').value || '').trim();
+    var status = (document.getElementById('filter-status').value || '').trim();
+    var runs;
+    if (!profile) runs = allRuns;
+    else if (profile === '__none__') runs = allRuns.filter(function(r) { return (r.profile || '').trim() === ''; });
+    else runs = allRuns.filter(function(r) { return (r.profile || '').trim() === profile; });
+    if (status) runs = runs.filter(function(r) { return (r.status || '') === status; });
+    var successCount = runs.filter(function(r) { return r.status === 'success'; }).length;
+    var failureCount = runs.filter(function(r) { return r.status === 'failure'; }).length;
+    var runningCount = runs.filter(function(r) { return r.status === 'running'; }).length;
+
+    document.getElementById('cnt-success').textContent = successCount;
+    document.getElementById('cnt-failure').textContent = failureCount;
+    document.getElementById('cnt-running').textContent = runningCount;
+    var totalEl = document.getElementById('total-runs-count');
+    if (totalEl) totalEl.textContent = runs.length;
+
+    var now = new Date();
+    var dayKeys = [];
+    for (var i = 0; i < 7; i++) {
+      var d = new Date(now);
+      d.setDate(d.getDate() - (6 - i));
+      dayKeys.push(d.toISOString().slice(0, 10));
+    }
+    var byDay = {};
+    dayKeys.forEach(function(k) { byDay[k] = { date: k, success: 0, failure: 0 }; });
+    runs.forEach(function(r) {
+      var day = (r.started_at || '').slice(0, 10);
+      if (byDay[day] !== undefined) {
+        if (r.status === 'success') byDay[day].success++;
+        else if (r.status === 'failure') byDay[day].failure++;
+      }
+    });
+    var maxVal = 1;
+    dayKeys.forEach(function(k) { var o = byDay[k]; maxVal = Math.max(maxVal, o.success + o.failure); });
+    var chartHtml = '';
+    dayKeys.forEach(function(k) {
+      var o = byDay[k];
+      var label = k.slice(5);
+      var sh = maxVal ? (100 * o.success / maxVal) : 0;
+      var fh = maxVal ? (100 * o.failure / maxVal) : 0;
+      chartHtml += '<div class="chart-day"><div class="chart-bars"><div class="chart-bar s" style="height:' + sh + 'px"></div><div class="chart-bar f" style="height:' + fh + 'px"></div></div><span>' + label + '</span></div>';
+    });
+    document.getElementById('chart').innerHTML = chartHtml;
+
+    var last = runs.slice(-30).reverse();
+    var tbody = '';
+    last.forEach(function(r) {
+      var statusClass = r.status || 'finished';
+      tbody += '<tr><td>' + (r.profile || '-') + '</td><td class="muted">' + shortUrl(r.urls) + '</td><td>' + fmtDate(r.started_at) + '</td><td><span class="status ' + statusClass + '">' + (r.status || '?') + '</span></td><td>' + duration(r.started_at, r.finished_at) + '</td></tr>';
+    });
+    var noRuns = (window.dashboardI18n && window.dashboardI18n.no_runs) ? window.dashboardI18n.no_runs : 'Aucun run';
+    document.getElementById('runs').innerHTML = tbody || '<tr><td colspan="5" class="muted">' + noRuns + '</td></tr>';
+  }
+
+  function buildProfileOptions() {
+    var sel = document.getElementById('filter-profile');
+    var curProfile = sel.value;
+    var profiles = [];
+    var seen = {};
+    allRuns.forEach(function(r) {
+      var raw = (r.profile || '').trim();
+      var p = raw === '' ? '\x00none' : raw;
+      if (!seen[p]) { seen[p] = true; profiles.push(p); }
+    });
+    profiles.sort();
+    var noProfile = (window.dashboardI18n && window.dashboardI18n.no_profile) ? window.dashboardI18n.no_profile : '(sans profil)';
+    var allLabel = (window.dashboardI18n && window.dashboardI18n.all) ? window.dashboardI18n.all : 'Tous';
+    sel.innerHTML = '<option value="" data-i18n="all">' + allLabel + '</option>';
+    profiles.forEach(function(p) {
+      var opt = document.createElement('option');
+      opt.value = p === '\x00none' ? '__none__' : p;
+      opt.textContent = p === '\x00none' ? noProfile : p;
+      sel.appendChild(opt);
+    });
+    if (curProfile && Array.prototype.slice.call(sel.options).some(function(o) { return o.value === curProfile; })) sel.value = curProfile;
+  }
+
+  function loadData() {
+    fetch('/api/status').then(function(r) { return r.json(); }).then(function(d) {
+      allRuns = d.runs || [];
+      buildProfileOptions();
+      applyFilter();
+      var el = document.getElementById('last-update');
+      if (el) el.textContent = new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit', second:'2-digit'});
+    }).catch(function(e) {
+      var errLabel = (window.dashboardI18n && window.dashboardI18n.error) ? window.dashboardI18n.error : 'Erreur : ';
+      document.getElementById('runs').innerHTML = '<tr><td colspan="5" class="error">' + errLabel + e.message + '</td></tr>';
+    });
+  }
+
+  document.getElementById('refresh-btn').addEventListener('click', loadData);
+  var autoRefreshEl = document.getElementById('auto-refresh');
+  autoRefreshEl.addEventListener('change', function() {
+    if (window._refreshInterval) clearInterval(window._refreshInterval);
+    window._refreshInterval = null;
+    if (autoRefreshEl.checked) window._refreshInterval = setInterval(loadData, 30000);
+  });
+
+  document.getElementById('filter-profile').addEventListener('change', applyFilter);
+  document.getElementById('filter-status').addEventListener('change', applyFilter);
+  loadData();
+})();
+</script>
+</body></html>
+"""
+
+
+class _Handler(BaseHTTPRequestHandler):
+    def log_message(self, format, *args):
+        pass
+
+    def do_GET(self):
+        if self.path == "/" or self.path == "/index.html":
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.end_headers()
+            self.wfile.write(_HTML.encode("utf-8"))
+        elif self.path == "/api/status":
+            metrics_path = _BASE_DIR / "data" / "addon_monitoring_metrics.json"
+            data = {"runs": [], "success_count": 0, "failure_count": 0}
+            if metrics_path.exists():
+                try:
+                    with open(metrics_path, "r", encoding="utf-8") as f:
+                        data = json.load(f)
+                except Exception:
+                    pass
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(json.dumps(data, ensure_ascii=False, indent=2).encode("utf-8"))
+        elif self.path == "/api/export/csv":
+            metrics_path = _BASE_DIR / "data" / "addon_monitoring_metrics.json"
+            data = {"runs": [], "success_count": 0, "failure_count": 0}
+            if metrics_path.exists():
+                try:
+                    with open(metrics_path, "r", encoding="utf-8") as f:
+                        data = json.load(f)
+                except Exception:
+                    pass
+            runs = data.get("runs", [])
+            buf = io.StringIO()
+            writer = csv.writer(buf)
+            writer.writerow(["profile", "url", "started_at", "status", "finished_at", "duration_sec"])
+            for r in runs:
+                url = (r.get("urls") or [""])[0] if r.get("urls") else ""
+                started = r.get("started_at") or ""
+                finished = r.get("finished_at") or ""
+                dur = ""
+                if started and finished:
+                    try:
+                        a = _dt.fromisoformat(started.replace("Z", "+00:00"))
+                        b = _dt.fromisoformat(finished.replace("Z", "+00:00"))
+                        dur = str(int((b - a).total_seconds()))
+                    except Exception:
+                        pass
+                writer.writerow([
+                    r.get("profile") or "",
+                    url,
+                    started,
+                    r.get("status") or "",
+                    finished,
+                    dur,
+                ])
+            csv_content = buf.getvalue()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/csv; charset=utf-8")
+            self.send_header("Content-Disposition", 'attachment; filename="dashboard_metrics.csv"')
+            self.end_headers()
+            self.wfile.write(csv_content.encode("utf-8-sig"))
+        else:
+            self.send_response(404)
+            self.end_headers()
+
+
+def run_dashboard_server(host: str = "127.0.0.1", port: int = 8766):
+    """Lance le serveur dashboard (page + /api/status)."""
+    global _server
+    _server = HTTPServer((host, port), _Handler)
+    _server.serve_forever()
+
+
+def register(register_hook):
+    pass

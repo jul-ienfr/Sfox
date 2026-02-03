@@ -1,0 +1,89 @@
+{
+  "payment_profiles": [
+    {
+      "id": "Lucie Ronzani",
+      "commentaire": "NOREV",
+      "type": "perso",
+      "first_name": "Lucie",
+      "last_name": "Ronzani",
+      "email": "julien.aout@gmx.fr",
+      "address": "42 Place du 14 juillet",
+      "zip": "74570",
+      "city": "Thorens-Glieres",
+      "country": "FR",
+      "phone": "+33658969088",
+      "promo_code": "",
+      "livraison": {
+        "type": "chronopost",
+        "point_relais_preference": ""
+      },
+      "payment": {
+        "card_titre": "REVOLUT VISA",
+        "card_number": "4165981534375344",
+        "card_expiry": "01/27",
+        "cvv": "474",
+        "brand": "Visa"
+      }
+    },
+    {
+      "id": "Julien Frendo",
+      "commentaire": "NOREV",
+      "type": "perso",
+      "first_name": "Julien",
+      "last_name": "Frendo",
+      "email": "julien0625@gmx.fr",
+      "address": "96 Route du croue",
+      "zip": "74250",
+      "city": "Bogeve",
+      "country": "FR",
+      "phone": "+33699856948",
+      "promo_code": "",
+      "livraison": {
+        "type": "domicile",
+        "point_relais_preference": ""
+      },
+      "payment": {
+        "card_titre": "REVOLUT VISA 2",
+        "card_number": "4165981534427178",
+        "card_expiry": "01/27",
+        "cvv": "117",
+        "brand": "Visa"
+      }
+    },
+    {
+      "id": "Julien Rossi",
+      "commentaire": "NOREV",
+      "type": "perso",
+      "first_name": "Julien",
+      "last_name": "Rossi",
+      "email": "julien.onze@gmx.ch",
+      "address": "42 Place du 14 juillet",
+      "zip": "74570",
+      "city": "Thorens-Glieres",
+      "country": "FR",
+      "phone": "+33649701688",
+      "promo_code": "",
+      "livraison": {
+        "type": "colissimo",
+        "point_relais_preference": ""
+      },
+      "payment": {
+        "card_titre": "T212 MASTERCARD",
+        "card_number": "4165981534375344",
+        "card_expiry": "12/28",
+        "cvv": "355",
+        "brand": "MASTERCARD"
+      }
+    }
+  ],
+  "notes": {
+    "format": "Profils de paiement REELS - nouveau format",
+    "champs_obligatoires": "first_name, last_name, country, payment (card_number, card_expiry, cvv)",
+    "champs_optionnels": "email, address, zip, city, phone, promo_code, commentaire",
+    "livraison": {
+      "type": "domicile | chronopost | colissimo",
+      "point_relais_preference": "Nom ou adresse du point relais prefere (optionnel)"
+    },
+    "usage": "Menu Profils > [1] Mode REEL - Cree automatiquement 1 PC + 1 Mobile par profil"
+  }
+}

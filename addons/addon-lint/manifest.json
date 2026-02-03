@@ -1,0 +1,7 @@
+{
+  "name": "addon-lint",
+  "version": "1.0.0",
+  "description": "Lint de config, détection code mort, doublons",
+  "min_core_version": "1.0",
+  "hooks_used": []
+}

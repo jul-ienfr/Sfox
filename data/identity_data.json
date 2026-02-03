@@ -1,0 +1,81 @@
+{
+  "_description": "Données pour la génération d'identités fictives",
+  
+  "first_names": [
+    "Jean", "Sophie", "Pierre", "Marie", "Lucas", "Emma", "Thomas", "Julie",
+    "Nicolas", "Laura", "Alexandre", "Sarah", "Maxime", "Camille", "Antoine",
+    "Léa", "Hugo", "Chloé", "Paul", "Manon", "Louis", "Clara", "Gabriel", "Inès"
+  ],
+  
+  "last_names": [
+    "Dupont", "Bernard", "Dubois", "Martin", "Lefebvre", "Lambert", "Morel",
+    "Garcia", "Rousseau", "Vincent", "Fontaine", "Lemoine", "Leroy", "Moreau",
+    "Simon", "Laurent", "Michel", "David", "Bertrand", "Robert"
+  ],
+  
+  "company_names": [
+    "Tech Solutions", "Global Services", "Innovation Lab", "Digital World",
+    "Smart Systems", "Future Corp", "Elite Consulting", "Prime Industries",
+    "NextGen Tech", "Cloud Nine", "Data Masters", "Web Experts"
+  ],
+  
+  "cities": {
+    "FR": [
+      {"city": "Paris", "zip": "75001", "state": "Île-de-France"},
+      {"city": "Lyon", "zip": "69007", "state": "Auvergne-Rhône-Alpes"},
+      {"city": "Marseille", "zip": "13000", "state": "Provence-Alpes-Côte d'Azur"},
+      {"city": "Toulouse", "zip": "31000", "state": "Occitanie"},
+      {"city": "Nice", "zip": "06000", "state": "Provence-Alpes-Côte d'Azur"},
+      {"city": "Nantes", "zip": "44000", "state": "Pays de la Loire"},
+      {"city": "Strasbourg", "zip": "67000", "state": "Grand Est"},
+      {"city": "Bordeaux", "zip": "33000", "state": "Nouvelle-Aquitaine"},
+      {"city": "Lille", "zip": "59000", "state": "Hauts-de-France"},
+      {"city": "Rennes", "zip": "35000", "state": "Bretagne"}
+    ],
+    "TR": [
+      {"city": "Istanbul", "zip": "34000", "state": "Istanbul"},
+      {"city": "Ankara", "zip": "06000", "state": "Ankara"},
+      {"city": "Izmir", "zip": "35000", "state": "Izmir"},
+      {"city": "Bursa", "zip": "16000", "state": "Bursa"},
+      {"city": "Antalya", "zip": "07000", "state": "Antalya"}
+    ],
+    "DE": [
+      {"city": "Berlin", "zip": "10115", "state": "Berlin"},
+      {"city": "Munich", "zip": "80331", "state": "Bavaria"},
+      {"city": "Hamburg", "zip": "20095", "state": "Hamburg"}
+    ],
+    "ES": [
+      {"city": "Madrid", "zip": "28001", "state": "Madrid"},
+      {"city": "Barcelona", "zip": "08001", "state": "Catalonia"},
+      {"city": "Valencia", "zip": "46001", "state": "Valencia"}
+    ],
+    "IT": [
+      {"city": "Rome", "zip": "00100", "state": "Lazio"},
+      {"city": "Milan", "zip": "20121", "state": "Lombardy"},
+      {"city": "Naples", "zip": "80100", "state": "Campania"}
+    ]
+  },
+  
+  "street_prefixes": [
+    "Rue", "Avenue", "Boulevard", "Place", "Allée", "Impasse", "Chemin"
+  ],
+  
+  "street_names": [
+    "de la République", "Victor Hugo", "Jean Jaurès", "du Général de Gaulle",
+    "des Lilas", "du Commerce", "de la Liberté", "Pasteur", "Voltaire",
+    "du 8 Mai 1945", "du 14 Juillet", "de la Gare", "des Écoles"
+  ],
+  
+  "email_domains": [
+    "gmail.com", "yahoo.fr", "hotmail.com", "outlook.fr", "orange.fr",
+    "free.fr", "laposte.net", "protonmail.com"
+  ],
+  
+  "phone_prefixes": {
+    "FR": "+33",
+    "TR": "+90",
+    "DE": "+49",
+    "ES": "+34",
+    "IT": "+39"
+  }
+}

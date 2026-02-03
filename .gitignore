@@ -1,0 +1,54 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+eggs/
+*.egg-info/
+.eggs/
+
+# Environnement
+.env
+.venv/
+venv/
+ENV/
+
+# IDE / éditeur
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Logs et temporaires
+*.log
+debug.log
+install_log.txt
+
+# Profils et navigateur (données locales, binaires)
+profiles/
+Navigateur/
+
+# Configs sensibles (clés API) – garder les .example
+data/addon_captcha_config.json
+data/addon_notifications_config.json
+data/addon_proxy_list.json
+data/addon_telemetry_config.json
+data/addon_video_config.json
+
+# Données générées par les add-ons (optionnel : les versionner ou non)
+# data/addon_monitoring_metrics.json
+# data/addon_audit.json
+# data/addon_queue.json
+
+# PyInstaller
+*.manifest
+*.spec
+
+# Tests / couverture
+.coverage
+htmlcov/
+.pytest_cache/

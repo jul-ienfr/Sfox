@@ -1,0 +1,4 @@
+{
+  "_description": "Liste des add-ons activés. Ajouter le nom du dossier (ex: addon-monitoring) pour l'activer.",
+  "addons_enabled": ["addon-monitoring", "addon-notifications", "addon-dashboard", "addon-scheduler"]
+}

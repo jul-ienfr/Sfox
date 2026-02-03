@@ -1,0 +1,7 @@
+{
+  "name": "addon-packaging",
+  "version": "1.0.0",
+  "description": "Scripts packaging / déploiement (PyInstaller, Docker)",
+  "min_core_version": "1.0",
+  "hooks_used": []
+}

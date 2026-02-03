@@ -1,0 +1,75 @@
+{
+  "transporteurs": {
+    "chronopost": {
+      "nom": "Chronopost",
+      "points": [
+        {
+          "id": "chrono_01",
+          "nom": "Créatio'M",
+          "adresse": "33 IMPASSE DE LA SOLEILLETTE",
+          "ville": "BOGEVE",
+          "code_postal": "74250"
+        },
+        {
+          "id": "chrono_02",
+          "nom": "6737B
+TABAC PRESSE DES PARTISANS",
+          "adresse": "82 PLACE DU 14 JUILLET 1944",
+          "ville": "FILLIERE",
+          "code_postal": "74570"
+        }
+      ]
+    },
+    "colissimo": {
+      "nom": "Colissimo",
+      "points": [
+        {
+          "id": "coli_01",
+          "nom": "CREATIO M",
+          "adresse": "33 IMPASSE DE LA SOLEILLETTE",
+          "ville": "BOGEVE",
+          "code_postal": "74250"
+        },
+        {
+          "id": "coli_02",
+          "nom": "TABAC PRESSE DES PARTISANS",
+          "adresse": "82 PLACE DU 14 JUILLET 1944",
+          "ville": "FILLIERE",
+          "code_postal": "74570"
+        }
+      ]
+    },
+    "mondial_relay": {
+      "nom": "Mondial Relay",
+      "points": [
+        {
+          "id": "mr_01",
+          "nom": "LOCKER NETTO ST JEOIRE EN FAUCI",
+          "adresse": "191 ROUTE DE MONTRENAZ",
+          "ville": "SAINT JEOIRE",
+          "code_postal": "74490"
+        },
+        {
+          "id": "mr_02",
+          "nom": "LOCKER 24/7 CARREFOUR MARKET GR",
+          "adresse": "81 RUE DU PLOT",
+          "ville": "GROISY",
+          "code_postal": "74570"
+        },
+        {
+          "id": "mr_03",
+          "nom": "LOCKER 24/7 CHENEVAL PALLUD",
+          "adresse": "489 ROUTE DES NANTS",
+          "ville": "CONTAMINE SUR ARVE",
+          "code_postal": "74130"
+        }
+      ]
+    }
+  },
+  "notes": {
+    "description": "Liste des points relais preferes par transporteur",
+    "format_id": "prefixe_numero (ex: chrono_01, coli_02, mr_03)",
+    "usage": "Selectionnable dans l'edition de profil pour le champ 'Point relais'",
+    "ajout": "Ajoutez vos propres points relais en copiant le format existant"
+  }
+}

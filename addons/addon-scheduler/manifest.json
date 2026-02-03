@@ -1,0 +1,7 @@
+{
+  "name": "addon-scheduler",
+  "version": "1.0.0",
+  "description": "Planification / cron (lancement à heure fixe)",
+  "min_core_version": "1.0",
+  "hooks_used": ["before_run"]
+}

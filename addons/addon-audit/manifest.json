@@ -1,0 +1,7 @@
+{
+  "name": "addon-audit",
+  "version": "1.0.0",
+  "description": "Audit trail (actions, résultats, horodatage)",
+  "min_core_version": "1.0",
+  "hooks_used": ["before_run", "on_checkout_success", "on_checkout_failure"]
+}

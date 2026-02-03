@@ -1,0 +1,426 @@
+{
+  "checkout": {
+    "test_mode": true
+  },
+  "browser": {
+    "block_images": false,
+    "headless": false,
+    "humanize": true
+  },
+  "launcher": {
+    "console_always_on_top": true,
+    "console_cols": 85,
+    "console_lines": 29
+  },
+  "global_settings": {
+    "max_concurrent_instances": 2,
+    "public_ip_service": "https://api.ipify.org?format=text",
+    "fingerprint_test_url": "https://www.browserscan.net",
+    "min_navigation_interval_seconds": 0,
+    "default_timeouts": {
+      "navigation": 60000,
+      "element_interaction": 5000,
+      "public_ip_check": 10000
+    },
+    "retry": {
+      "max_attempts": 3,
+      "delay_between_attempts_sec": 2,
+      "navigation_max_attempts": 3,
+      "phase_max_attempts": 3,
+      "field_max_attempts": 3
+    }
+  },
+  "default_speed_profile": "rapide",
+  "speed_profiles": {
+    "rapide": {
+      "_description": "Geek - Expert rapide mais humain (temps de réaction humain minimum ~150ms)",
+      "typing": {
+        "delay_min_ms": 18,
+        "delay_max_ms": 45,
+        "delay_min_ms_mobile": 30,
+        "delay_max_ms_mobile": 80,
+        "wait_after_fill_min": 0.04,
+        "wait_after_fill_max": 0.1,
+        "wait_after_fill_min_mobile": 0.06,
+        "wait_after_fill_max_mobile": 0.15,
+        "typo_rate": 0.003,
+        "typo_rate_mobile": 0.008
+      },
+      "click": {
+        "scroll_wait_before": 0.02,
+        "delay_before_click_ms_min": 80,
+        "delay_before_click_ms_max": 180,
+        "delay_after_click_ms_min": 60,
+        "delay_after_click_ms_max": 150
+      },
+      "touch": {
+        "delay_before_tap_ms_min": 70,
+        "delay_before_tap_ms_max": 160,
+        "delay_after_tap_ms_min": 50,
+        "delay_after_tap_ms_max": 130
+      },
+      "engine": {
+        "wait_after_initial_load": 0.1,
+        "wait_after_button_click": 0.08,
+        "wait_after_checkbox_click": 0.05,
+        "wait_after_dropdown_select": 0.06,
+        "wait_after_phase_verify": 0.05,
+        "field_retry_delay": 0.05
+      },
+      "timeouts": {
+        "_comment_scroll": "--- SCROLL ---",
+        "scroll_into_view_ms": 200,
+        "iframe_scroll_timeout_ms": 150,
+        
+        "_comment_click": "--- CLICK/TAP ---",
+        "click_timeout_ms": 400,
+        "click_or_tap_timeout_ms": 1500,
+        
+        "_comment_find": "--- RECHERCHE ELEMENTS ---",
+        "find_element_timeout_ms": 100,
+        "find_element_iframe_timeout_ms": 100,
+        "wait_for_selector_before_sec": 0.1,
+        "wait_for_selector_after_sec": 0.1,
+        
+        "_comment_iframe": "--- IFRAMES ---",
+        "iframe_wait_for_ms": 600,
+        "iframe_click_timeout_ms": 500,
+        "iframe_retry_delay_sec": 0.15,
+        "iframe_after_click_delay_min": 0.02,
+        "iframe_after_click_delay_max": 0.05,
+        
+        "_comment_wait": "--- ATTENTES ELEMENTS ---",
+        "element_visible_wait_ms": 500,
+        "wait_attached_ms": 800,
+        "wait_visible_ms": 600,
+        "wait_hidden_ms": 1000,
+        "element_hidden_wait_ms": 1500,
+        "body_inner_text_ms": 500,
+        
+        "_comment_dropdown": "--- DROPDOWNS ---",
+        "dropdown_label_wait_ms": 500,
+        "dropdown_option_wait_ms": 500,
+        "dropdown_search_input_wait_ms": 1500,
+        "dropdown_target_option_wait_ms": 1500,
+        
+        "_comment_phase": "--- PHASES ---",
+        "phase_element_wait_ms": 800,
+        "phase_ready_timeout_ms": 3000,
+        
+        "_comment_cart": "--- PANIER ---",
+        "cart_ready_wait_ms": 2000,
+        
+        "_comment_pickup": "--- POINTS RELAIS ---",
+        "pickup_point_wait_ms": 1500,
+        "pickup_quick_fallback_ms": 1000,
+        
+        "_comment_navigation": "--- NAVIGATION PAGE ---",
+        "page_navigation_timeout_ms": 15000,
+        "page_goto_timeout_ms": 20000,
+        "page_reload_timeout_ms": 15000,
+        "domcontentloaded_timeout_ms": 2000,
+        "network_idle_timeout_ms": 5000,
+        "about_blank_timeout_ms": 3000,
+        
+        "_comment_http": "--- REQUETES HTTP ---",
+        "http_request_timeout_sec": 30,
+        "http_request_short_timeout_sec": 10,
+        "timezone_lookup_timeout_sec": 3.0,
+        
+        "_comment_recaptcha": "--- RECAPTCHA ---",
+        "recaptcha_button_wait_ms": 3000
+      },
+      "cart_drawer": {
+        "skip_on_mobile": true,
+        "drawer_timeout_ms_mobile": 1000
+      }
+    },
+    "moyen": {
+      "_description": "Utilisateur lambda - Vitesse normale",
+      "typing": {
+        "delay_min_ms": 45,
+        "delay_max_ms": 120,
+        "delay_min_ms_mobile": 90,
+        "delay_max_ms_mobile": 220,
+        "wait_after_fill_min": 0.25,
+        "wait_after_fill_max": 0.5,
+        "wait_after_fill_min_mobile": 0.35,
+        "wait_after_fill_max_mobile": 0.7,
+        "typo_rate": 0.02,
+        "typo_rate_mobile": 0.05
+      },
+      "click": {
+        "scroll_wait_before": 0.25,
+        "delay_before_click_ms_min": 15,
+        "delay_before_click_ms_max": 60,
+        "delay_after_click_ms_min": 20,
+        "delay_after_click_ms_max": 70
+      },
+      "touch": {
+        "delay_before_tap_ms_min": 10,
+        "delay_before_tap_ms_max": 50,
+        "delay_after_tap_ms_min": 15,
+        "delay_after_tap_ms_max": 60
+      },
+      "engine": {
+        "wait_after_initial_load": 1.5,
+        "wait_after_button_click": 1.2,
+        "wait_after_checkbox_click": 0.8,
+        "wait_after_dropdown_select": 0.8,
+        "wait_after_phase_verify": 0.6,
+        "field_retry_delay": 0.4
+      },
+      "timeouts": {
+        "_comment_scroll": "--- SCROLL ---",
+        "scroll_into_view_ms": 3000,
+        "iframe_scroll_timeout_ms": 1000,
+        
+        "_comment_click": "--- CLICK/TAP ---",
+        "click_timeout_ms": 4000,
+        "click_or_tap_timeout_ms": 4000,
+        
+        "_comment_find": "--- RECHERCHE ELEMENTS ---",
+        "find_element_timeout_ms": 3000,
+        "find_element_iframe_timeout_ms": 1500,
+        "wait_for_selector_before_sec": 8,
+        "wait_for_selector_after_sec": 4,
+        
+        "_comment_iframe": "--- IFRAMES ---",
+        "iframe_wait_for_ms": 5000,
+        "iframe_click_timeout_ms": 3000,
+        "iframe_retry_delay_sec": 1.0,
+        "iframe_after_click_delay_min": 0.1,
+        "iframe_after_click_delay_max": 0.2,
+        
+        "_comment_wait": "--- ATTENTES ELEMENTS ---",
+        "element_visible_wait_ms": 3000,
+        "wait_attached_ms": 5000,
+        "wait_visible_ms": 3000,
+        "wait_hidden_ms": 5000,
+        "element_hidden_wait_ms": 5000,
+        "body_inner_text_ms": 2000,
+        
+        "_comment_dropdown": "--- DROPDOWNS ---",
+        "dropdown_label_wait_ms": 3000,
+        "dropdown_option_wait_ms": 3000,
+        "dropdown_search_input_wait_ms": 5000,
+        "dropdown_target_option_wait_ms": 5000,
+        
+        "_comment_phase": "--- PHASES ---",
+        "phase_element_wait_ms": 4000,
+        "phase_ready_timeout_ms": 12000,
+        
+        "_comment_cart": "--- PANIER ---",
+        "cart_ready_wait_ms": 10000,
+        
+        "_comment_pickup": "--- POINTS RELAIS ---",
+        "pickup_point_wait_ms": 8000,
+        "pickup_quick_fallback_ms": 5000,
+        
+        "_comment_navigation": "--- NAVIGATION PAGE ---",
+        "page_navigation_timeout_ms": 60000,
+        "page_goto_timeout_ms": 60000,
+        "page_reload_timeout_ms": 30000,
+        "domcontentloaded_timeout_ms": 5000,
+        "network_idle_timeout_ms": 15000,
+        "about_blank_timeout_ms": 10000,
+        
+        "_comment_http": "--- REQUETES HTTP ---",
+        "http_request_timeout_sec": 65,
+        "http_request_short_timeout_sec": 15,
+        "timezone_lookup_timeout_sec": 5.0,
+        
+        "_comment_recaptcha": "--- RECAPTCHA ---",
+        "recaptcha_button_wait_ms": 5000
+      }
+    },
+    "lent": {
+      "_description": "Debutant - Peu habitue aux achats en ligne",
+      "typing": {
+        "delay_min_ms": 80,
+        "delay_max_ms": 200,
+        "delay_min_ms_mobile": 150,
+        "delay_max_ms_mobile": 350,
+        "wait_after_fill_min": 0.5,
+        "wait_after_fill_max": 1.0,
+        "wait_after_fill_min_mobile": 0.7,
+        "wait_after_fill_max_mobile": 1.4,
+        "typo_rate": 0.04,
+        "typo_rate_mobile": 0.08
+      },
+      "click": {
+        "scroll_wait_before": 0.5,
+        "delay_before_click_ms_min": 40,
+        "delay_before_click_ms_max": 150,
+        "delay_after_click_ms_min": 50,
+        "delay_after_click_ms_max": 180
+      },
+      "touch": {
+        "delay_before_tap_ms_min": 30,
+        "delay_before_tap_ms_max": 120,
+        "delay_after_tap_ms_min": 40,
+        "delay_after_tap_ms_max": 150
+      },
+      "engine": {
+        "wait_after_initial_load": 2.5,
+        "wait_after_button_click": 2.0,
+        "wait_after_checkbox_click": 1.5,
+        "wait_after_dropdown_select": 1.5,
+        "wait_after_phase_verify": 1.2,
+        "field_retry_delay": 0.6
+      },
+      "timeouts": {
+        "_comment_scroll": "--- SCROLL ---",
+        "scroll_into_view_ms": 5000,
+        "iframe_scroll_timeout_ms": 2000,
+        
+        "_comment_click": "--- CLICK/TAP ---",
+        "click_timeout_ms": 5000,
+        "click_or_tap_timeout_ms": 5000,
+        
+        "_comment_find": "--- RECHERCHE ELEMENTS ---",
+        "find_element_timeout_ms": 5000,
+        "find_element_iframe_timeout_ms": 2000,
+        "wait_for_selector_before_sec": 10,
+        "wait_for_selector_after_sec": 5,
+        
+        "_comment_iframe": "--- IFRAMES ---",
+        "iframe_wait_for_ms": 8000,
+        "iframe_click_timeout_ms": 5000,
+        "iframe_retry_delay_sec": 1.5,
+        "iframe_after_click_delay_min": 0.15,
+        "iframe_after_click_delay_max": 0.3,
+        
+        "_comment_wait": "--- ATTENTES ELEMENTS ---",
+        "element_visible_wait_ms": 5000,
+        "wait_attached_ms": 8000,
+        "wait_visible_ms": 5000,
+        "wait_hidden_ms": 8000,
+        "element_hidden_wait_ms": 8000,
+        "body_inner_text_ms": 3000,
+        
+        "_comment_dropdown": "--- DROPDOWNS ---",
+        "dropdown_label_wait_ms": 5000,
+        "dropdown_option_wait_ms": 5000,
+        "dropdown_search_input_wait_ms": 8000,
+        "dropdown_target_option_wait_ms": 8000,
+        
+        "_comment_phase": "--- PHASES ---",
+        "phase_element_wait_ms": 6000,
+        "phase_ready_timeout_ms": 20000,
+        
+        "_comment_cart": "--- PANIER ---",
+        "cart_ready_wait_ms": 15000,
+        
+        "_comment_pickup": "--- POINTS RELAIS ---",
+        "pickup_point_wait_ms": 12000,
+        "pickup_quick_fallback_ms": 8000,
+        
+        "_comment_navigation": "--- NAVIGATION PAGE ---",
+        "page_navigation_timeout_ms": 90000,
+        "page_goto_timeout_ms": 90000,
+        "page_reload_timeout_ms": 60000,
+        "domcontentloaded_timeout_ms": 10000,
+        "network_idle_timeout_ms": 20000,
+        "about_blank_timeout_ms": 15000,
+        
+        "_comment_http": "--- REQUETES HTTP ---",
+        "http_request_timeout_sec": 90,
+        "http_request_short_timeout_sec": 20,
+        "timezone_lookup_timeout_sec": 8.0,
+        
+        "_comment_recaptcha": "--- RECAPTCHA ---",
+        "recaptcha_button_wait_ms": 8000
+      }
+    }
+  },
+  "typing_behavior": {
+    "tab_after_fill": true
+  },
+  "click_behavior": {
+    "click_max_retries": 3,
+    "click_retry_interval": 1,
+    "mouse_move_before_click": false
+  },
+  "touch_behavior": {
+    "offset_px_max": 10
+  },
+  "screenshots": {
+    "enabled": true,
+    "timestamp_format": "%Y-%m-%d_%H-%M-%S"
+  },
+  "fallback_selectors": {
+    "paypal_card_button": [
+      "button:has-text('Carte bancaire')",
+      "button:has-text('Carte')",
+      "a:has-text('Carte bancaire')",
+      "[data-funding-source='card']",
+      "button:has-text('PayPal')",
+      "button:has-text('Debit or Credit Card')",
+      "button:has-text('Card')",
+      ".paypal-button-card"
+    ],
+    "paypal_pay_button": []
+  },
+  "engine_settings": {
+    "scroll_into_view_center": true,
+    "scroll_iframes_into_view": true,
+    "scroll_into_view_timeout_ms": 5000,
+    "pause_between_phases": false,
+    "pause_on_key": true
+  },
+  
+  "default_timeouts": {
+    "_comment": "Timeouts par défaut non liés aux profils de vitesse",
+    "public_ip_check_sec": 10,
+    "timezone_lookup_sec": 5,
+    "navigation_timeout_ms": 60000,
+    "network_idle_timeout_ms": 15000,
+    "page_reload_timeout_ms": 30000,
+    "dom_content_loaded_ms": 3000,
+    "browser_close_timeout_ms": 5000
+  },
+  
+  "navigation": {
+    "_comment": "Configuration de la navigation",
+    "max_attempts": 3,
+    "delay_between_attempts_sec": 2,
+    "wait_until": "domcontentloaded"
+  },
+  
+  "services": {
+    "_comment": "URLs des services externes",
+    "ip_check_url": "https://api.ipify.org?format=text",
+    "timezone_api_pattern": "http://ip-api.com/json/{ip}?fields=timezone",
+    "fingerprint_test_url": "https://www.browserscan.net",
+    "user_agent_ip_check": "Mozilla/5.0 (compatible)"
+  },
+  
+  "limits": {
+    "_comment": "Limites diverses",
+    "order_history_max": 50,
+    "max_profiles_random": 200,
+    "min_profiles": 1,
+    "default_profiles_count": 5,
+    "max_urls_display": 5
+  },
+  
+  "file_names": {
+    "_comment": "Noms des fichiers de données",
+    "cookies_unified_pattern": "cookies_{device}.json",
+    "cookies_legacy": "cookies.json",
+    "metadata": "metadata.json",
+    "reel_cards": "reel.json",
+    "test_cards": "test_cards.json",
+    "countries": "countries.json",
+    "points_relais": "points_relais.json",
+    "urls": "urls.txt"
+  },
+  
+  "patterns": {
+    "_comment": "Patterns regex et autres",
+    "limited_edition_regex": "(\\d+)\\s*-?(pcs|pièces)",
+    "url_prefix": "http",
+    "domain_cleanup": "www."
+  }
+}

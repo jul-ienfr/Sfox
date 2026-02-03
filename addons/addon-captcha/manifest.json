@@ -1,0 +1,7 @@
+{
+  "name": "addon-captcha",
+  "version": "1.0.0",
+  "description": "Solveurs CAPTCHA (2Captcha, Anti-Captcha, reCAPTCHA audio)",
+  "min_core_version": "1.0",
+  "hooks_used": ["on_step_failure", "config_loaded"]
+}

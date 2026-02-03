@@ -1,0 +1,7 @@
+{
+  "name": "addon-dashboard",
+  "version": "1.0.0",
+  "description": "Dashboard / Web UI",
+  "min_core_version": "1.0",
+  "hooks_used": []
+}

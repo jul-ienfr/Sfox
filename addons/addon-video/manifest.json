@@ -1,0 +1,7 @@
+{
+  "name": "addon-video",
+  "version": "1.0.0",
+  "description": "Enregistrement vidéo de session",
+  "min_core_version": "1.0",
+  "hooks_used": ["before_run", "after_run"]
+}

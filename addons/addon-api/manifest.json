@@ -1,0 +1,7 @@
+{
+  "name": "addon-api",
+  "version": "1.0.0",
+  "description": "API REST, rate limiting, health check",
+  "min_core_version": "1.0",
+  "hooks_used": []
+}

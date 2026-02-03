@@ -1,0 +1,18 @@
+{
+  "_description": "Templates par plateforme e-commerce pour enrichir la génération site.json",
+  "prestashop": {
+    "_comment": "PrestaShop - sélecteurs courants #f-{name}_",
+    "selector_patterns": ["#f-", "input[id^='f-']", "select[name]"],
+    "phases_order_fallback": ["phase_1_cart", "phase_2_checkout", "phase_3_shipping", "phase_4_payment"]
+  },
+  "woocommerce": {
+    "_comment": "WooCommerce",
+    "selector_patterns": [".woocommerce", "#billing_", "#shipping_", ".checkout"],
+    "phases_order_fallback": ["phase_1_cart", "phase_2_billing", "phase_3_shipping", "phase_4_payment"]
+  },
+  "shopify": {
+    "_comment": "Shopify",
+    "selector_patterns": [".shopify", "[name='checkout"]", "#checkout", ".cart"],
+    "phases_order_fallback": ["phase_1_cart", "phase_2_contact", "phase_3_shipping", "phase_4_payment"]
+  }
+}

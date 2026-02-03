@@ -1,0 +1,545 @@
+{
+  "config_version": "1.0",
+  "_generated_by": "auto_to_site_config.py",
+  "_generated_at": "2026-02-02T20:25:12.085115",
+  "_source_file": "otto-models_2026-02-02_19-15-16_auto.json",
+  "domains": [
+    "otto-models.com"
+  ],
+  "speed_profile": "rapide",
+  "human_behavior": {
+    "_comment": "Comportement humain simulé",
+    "mouse_steps": 3,
+    "click_duration": 0.1,
+    "typing_delay": [
+      28,
+      85
+    ],
+    "after_step_delay": [
+      0.2,
+      0.55
+    ],
+    "scroll_before_click": true
+  },
+  "retry": {
+    "_comment": "Nombre de tentatives avant échec",
+    "navigation_max_attempts": 3,
+    "phase_max_attempts": 3,
+    "field_max_attempts": 3,
+    "delay_between_attempts_sec": 2
+  },
+  "execution_settings": {
+    "max_retries": 3,
+    "max_field_retries": 3,
+    "wait_between_phases": 1.0,
+    "wait_after_verify": 1.0,
+    "phase_ready_timeout_ms": 6000,
+    "phase_5_ready_timeout_ms": 18000,
+    "phase_5_iframe_wait_selector": "iframe[id*='PaylineWidget']",
+    "phase_5_skip_reload": true,
+    "detect_phase_dynamically": true,
+    "log_mode": "ALL",
+    "check_errors_per_field": false,
+    "check_errors_after_verify": true,
+    "digit_keywords": [
+      "phone",
+      "card",
+      "cvv",
+      "expiry",
+      "zip",
+      "postal"
+    ],
+    "final_phase_wait": {
+      "enabled": true,
+      "wait_seconds": 8,
+      "network_idle_timeout_ms": 15000,
+      "confirmation_timeout_ms": 12000,
+      "confirmation_selectors": [
+        "[class*='confirmation']",
+        "[class*='success']",
+        "[class*='thank-you']",
+        "[class*='order-complete']"
+      ]
+    },
+    "cart_verification": {
+      "_comment": "Vérification du panier (comme norev) : si cookies, vérifier panier, ne pas rajouter si déjà présent, adapter aux articles désirés",
+      "enabled": true,
+      "smart_cart_enabled": true,
+      "max_retries": 3,
+      "wait_after_goto_seconds": 4,
+      "cart_item_container_selector": ".cart-item, .cart__item, tr.cart-line, .product-line, .order-line, .item-row, [class*='cart-item']",
+      "cart_item_link_selector": "a[href*='/product'], a[href*='/produit'], a.product-name, .product-title a",
+      "remove_item_selector": "button[aria-label*='Supprimer'], button[aria-label*='Remove'], .remove-from-cart, .cart_remove, a.remove, .delete, [data-link-action='delete-from-cart']",
+      "cart_drawer_selector": ".cart-preview, #cart-preview, .blockcart, [class*='cart-drawer']",
+      "cart_drawer_visible_timeout_ms": 4000,
+      "cart_drawer_optional": true,
+      "add_to_cart_max_retries": 2
+    }
+  },
+  "engine_settings": {
+    "_comment": "Paramètres moteur d'injection",
+    "timeouts": {
+      "iframe_wait_for_ms": 5000,
+      "find_element_iframe_timeout_ms": 4000
+    },
+    "wait_after_button_click": 2.5,
+    "wait_after_phase_verify": 1.2,
+    "wait_after_verify": 1.0,
+    "scroll_into_view_timeout_ms": 5000,
+    "click_timeout_ms": 5000,
+    "find_element_iframe_timeout_ms": 2000,
+    "check_errors_after_verify": true,
+    "pre_purchase_wait": {
+      "_comment": "Attente avant disponibilité produit (drops)",
+      "enabled": true,
+      "wait_for_selector": "button[name='add']:not([disabled])",
+      "check_interval_seconds": 5,
+      "timeout_seconds": 3600,
+      "verbose_wait": true
+    },
+    "error_handlers": [
+      {
+        "trigger_text": "PRODUIT EPUISE",
+        "fatal_if_match": true,
+        "check_timing": "before_phase"
+      },
+      {
+        "trigger_text": "Rupture de stock",
+        "fatal_if_match": true,
+        "check_timing": "before_phase"
+      },
+      {
+        "trigger_text": "Out of stock",
+        "fatal_if_match": true,
+        "check_timing": "before_phase"
+      },
+      {
+        "trigger_text": "incorrect",
+        "fatal_if_match": false,
+        "check_timing": "after_verify"
+      },
+      {
+        "trigger_text": "paiement a échoué",
+        "fatal_if_match": true,
+        "check_timing": "after_verify"
+      }
+    ]
+  },
+  "phases_order": [
+    "phase_1",
+    "phase_2",
+    "phase_3",
+    "phase_4",
+    "phase_5"
+  ],
+  "injection_phases": {
+    "phase_1": [
+      "fermer_popup_newsletter",
+      "ajouter_au_panier",
+      "commander",
+      "commander_panier"
+    ],
+    "phase_2": [
+      "gender",
+      "first_name",
+      "last_name",
+      "email",
+      "password",
+      "customer_privacy",
+      "psgdpr",
+      "continuer"
+    ],
+    "phase_3": [
+      "alias_facultatif",
+      "address",
+      "zip_code",
+      "city",
+      "state",
+      "phone",
+      "continuer_adresse"
+    ],
+    "phase_4": [
+      "chronorelais",
+      "continuer_livraison",
+      "paiment_par_cb",
+      "terms_and_conditions",
+      "verif_infos",
+      "passer_la_commande"
+    ],
+    "phase_5": [
+      "card_number",
+      "expiry",
+      "cvv",
+      "payer_par_carte"
+    ]
+  },
+  "checkboxes": {
+    "customer_privacy": {
+      "selector": "input[id^='f-customer_privacy']",
+      "selector_alt": [
+        "input[name='customer_privacy']",
+        "input[name*='privacy']",
+        "label[for*='customer_privacy'] input",
+        "#customer-form input[name='customer_privacy']"
+      ],
+      "wait_after": 0.5,
+      "verification_method": "visual",
+      "skip_if_not_found": true
+    },
+    "psgdpr": {
+      "selector": "input[id^='f-psgdpr']",
+      "selector_alt": [
+        "input[name='psgdpr']",
+        "input[name*='gdpr']",
+        "label[for*='psgdpr'] input",
+        "#customer-form input[name='psgdpr']"
+      ],
+      "wait_after": 0.5,
+      "verification_method": "visual",
+      "skip_if_not_found": true
+    },
+    "terms_and_conditions": {
+      "selector": "input[id*='conditions_to_approve'][name*='terms-and-conditions']",
+      "selector_alt": [
+        "#conditions_to_approve\\[terms-and-conditions\\]",
+        "input[name*='terms']",
+        "div.custom-control.custom-checkbox input[type='checkbox']"
+      ],
+      "wait_after": 0.5,
+      "verification_method": "visual"
+    },
+    "verif_infos": {
+      "selector": "input[name*='verif-infos']",
+      "selector_alt": [
+        "#conditions_to_approve\\[verif-infos\\]",
+        "input[id*='verif']",
+        "div.custom-control.custom-checkbox input[type='checkbox']"
+      ],
+      "wait_after": 0.5,
+      "verification_method": "visual"
+    }
+  },
+  "selectors": {
+    "fermer_popup_newsletter": {
+      "selector": "a.text-muted[data-dismiss='modal']",
+      "selector_alt": [
+        "[aria-label='Close']",
+        "a.text-muted",
+        "a[data-dismiss='modal']",
+        "div.modal-content a[href='#']",
+        "button.close[data-dismiss='modal']",
+        "[aria-label=\"Close\"]",
+        "a[href*=\"1339-peugeot-304-s-coupe-jaune-1972-ot1113.html\"]",
+        "a:has-text(\"Non, je ne suis pas interessé.\")",
+        "a[aria-label*='Close']"
+      ],
+      "interaction": "button",
+      "execute_in_order": true,
+      "skip_if_not_found": true,
+      "force_click": true,
+      "wait_for_selector_before": [
+        "div.modal.show",
+        "div.modal.in",
+        ".modal.show",
+        "[class*='modal'][class*='show']",
+        "div.modal-content"
+      ],
+      "wait_for_selector_timeout": 6,
+      "wait_after": 2.5
+    },
+    "ajouter_au_panier": {
+      "selector": "button.btn.btn-primary.add-to-cart",
+      "selector_alt": [
+        "button[data-button-action='add-to-cart']",
+        "button[name='add']"
+      ],
+      "interaction": "button",
+      "execute_in_order": true,
+      "wait_before": 1.0,
+      "wait_after": 3.0
+    },
+    "commander": {
+      "selector": "#blockcart-modal .modal-footer a.btn.btn-primary.btn-block",
+      "selector_alt": [
+        "a:has-text(\"Commander\")",
+        "a.btn.btn-primary",
+        "#blockcart-modal a.btn.btn-primary",
+        "#blockcart-modal .modal-footer a.btn",
+        "#blockcart-modal a[href*='order']",
+        "#blockcart-modal a[href*='commande']",
+        "a.btn.btn-primary.btn-block[href*='order']",
+        "a[href*=\"panier\"]",
+        "a[href*='panier']"
+      ],
+      "interaction": "button",
+      "execute_in_order": true,
+      "wait_for_selector_before": [
+        "#blockcart-modal .modal-footer a.btn-primary",
+        "#blockcart-modal"
+      ],
+      "wait_for_selector_timeout": 6,
+      "wait_after": 2.0
+    },
+    "commander_panier": {
+      "selector": "div.cart-detailed-actions a.btn.btn-primary",
+      "selector_alt": [
+        "a.btn.btn-primary[href*='panier']:has-text('Commander')",
+        "a[href*='panier'][class*='btn-primary']:has-text('Commander')",
+        "a.btn.btn-primary:has-text('Commander')",
+        ".checkout a.btn"
+      ],
+      "interaction": "button",
+      "execute_in_order": true,
+      "wait_after": 2.0
+    },
+    "gender": {
+      "selector": "input[id^='f-id_gender'][id$='-1']",
+      "interaction": "input",
+      "selector_alt": [
+        "input[name='id_gender'][value='1']",
+        "input[name*='gender'][value='1']",
+        "label:has-text('Monsieur') input[type='radio']"
+      ],
+      "verify_as": "text"
+    },
+    "first_name": {
+      "selector": "input[id^='f-firstname']",
+      "interaction": "input",
+      "selector_alt": [
+        "input[name='firstname']",
+        "input[name*='firstname']",
+        "label:has-text('Prénom') + input"
+      ],
+      "verify_as": "text"
+    },
+    "last_name": {
+      "selector": "input[id^='f-lastname']",
+      "interaction": "input",
+      "selector_alt": [
+        "input[name='lastname']",
+        "input[name*='lastname']",
+        "label:has-text('Nom') + input"
+      ],
+      "verify_as": "text"
+    },
+    "email": {
+      "selector": "input[id^='f-email']",
+      "interaction": "input",
+      "selector_alt": [
+        "input[name='email']:not([class*='popup'])",
+        "#customer-form input[name='email']",
+        "input[name='email']",
+        "input[type='email']:not([class*='popup'])",
+        "label:has-text('E-mail') + input"
+      ],
+      "verify_as": "text"
+    },
+    "password": {
+      "selector": "input[id^='f-password']",
+      "interaction": "input",
+      "selector_alt": [
+        "input[name='password']",
+        "input[type='password']",
+        "label:has-text('Mot de passe') + input"
+      ],
+      "verify_as": "skip"
+    },
+    "continuer": {
+      "selector": "#customer-form button.continue.btn.btn-primary",
+      "selector_alt": [
+        "button.continue.btn:has-text('Continuer')",
+        "#customer-form footer button.btn-primary"
+      ],
+      "interaction": "button",
+      "execute_in_order": true,
+      "wait_after": 2.0
+    },
+    "continuer_adresse": {
+      "selector": "#delivery-address button.continue.btn.btn-primary",
+      "selector_alt": [
+        "button[name='confirm-addresses']",
+        "#delivery-address footer button.btn-primary",
+        "button.continue.btn:has-text('Continuer')"
+      ],
+      "interaction": "button",
+      "execute_in_order": true,
+      "wait_after": 2.0
+    },
+    "continuer_livraison": {
+      "selector": "#js-delivery button.continue.btn.btn-primary",
+      "selector_alt": [
+        "button[name='confirmDeliveryOption']",
+        "#hook-display-after-carrier button.btn-primary",
+        "button.continue.btn:has-text('Continuer')"
+      ],
+      "interaction": "button",
+      "execute_in_order": true,
+      "wait_after": 2.0
+    },
+    "alias_facultatif": {
+      "selector": "input[id^='f-alias']",
+      "interaction": "input",
+      "selector_alt": [
+        "input[name='alias']",
+        "input[name*='alias']",
+        "label:has-text('Alias') + input"
+      ],
+      "verify_as": "text"
+    },
+    "address": {
+      "selector": "input[id^='f-address1']",
+      "interaction": "input",
+      "selector_alt": [
+        "input[name='address1']",
+        "input[name*='address1']",
+        "label:has-text('Adresse') + input"
+      ],
+      "verify_as": "text"
+    },
+    "zip_code": {
+      "selector": "input[id^='f-postcode']",
+      "interaction": "input",
+      "selector_alt": [
+        "input[name='postcode']",
+        "input[name*='postcode']",
+        "label:has-text('Code postal') + input"
+      ],
+      "verify_as": "digits_only"
+    },
+    "city": {
+      "selector": "input[id^='f-city']",
+      "interaction": "input",
+      "selector_alt": [
+        "input[name='city']",
+        "input[name*='city']",
+        "label:has-text('Ville') + input"
+      ],
+      "verify_as": "text"
+    },
+    "state": {
+      "selector": "select[id^='f-id_state']",
+      "interaction": "dropdown",
+      "selector_alt": [
+        "select[name='id_state']",
+        "label:has-text('État') + select"
+      ]
+    },
+    "phone": {
+      "selector": "input[id^='f-phone']",
+      "interaction": "input",
+      "selector_alt": [
+        "input[name='phone_mobile']",
+        "input[name*='phone']",
+        "input[type='tel']",
+        "label:has-text('Téléphone') + input"
+      ],
+      "verify_as": "digits_only"
+    },
+    "chronorelais": {
+      "selector": "input[name='chronorelaisSelect']",
+      "selector_alt": [
+        "input[name='chronorelaisSelect'][value='9350W']",
+        "label:has-text('Chrono') input[type='radio']"
+      ],
+      "interaction": "button",
+      "execute_in_order": true,
+      "wait_after": 1.0,
+      "skip_if_not_found": true
+    },
+    "paiment_par_cb": {
+      "selector": "input[id^='payment-option']:checked ~ label, label:has-text('CB'), label:has-text('carte')",
+      "selector_alt": [
+        "#payment-option-3",
+        "input[data-module-name*='card']",
+        "label:has-text('Paiment par CB')"
+      ],
+      "interaction": "button",
+      "execute_in_order": true,
+      "wait_after": 1.0
+    },
+    "verif_infos": {
+      "selector": "input[name*='verif-infos']",
+      "selector_alt": [
+        "#conditions_to_approve\\[verif-infos\\]",
+        "input[id*='verif']"
+      ],
+      "interaction": "input"
+    },
+    "passer_la_commande": {
+      "selector": "#payment-confirmation button.btn.btn-primary",
+      "selector_alt": [
+        "button:has-text('Passer la commande')",
+        "#payment-confirmation button.btn-lg"
+      ],
+      "interaction": "button",
+      "execute_in_order": true,
+      "wait_after": 5.0
+    },
+    "card_number": {
+      "selector": "iframe[id*='PaylineWidget'] input[name*='cardnumber'], input.input.visa",
+      "selector_alt": [
+        "input[name='cardNumber']",
+        "#PaylineWidgetIframe input.input",
+        "input[id*='cardNumber']",
+        "input[autocomplete='cc-number']"
+      ],
+      "interaction": "type",
+      "verify_as": "digits_only",
+      "wait_before": 3.0
+    },
+    "expiry": {
+      "selector": "input[id*='expirationDate']",
+      "selector_alt": [
+        "input[name*='expiry']",
+        "input[autocomplete='cc-exp']",
+        "input[placeholder*='MM']"
+      ],
+      "interaction": "type",
+      "verify_as": "text"
+    },
+    "cvv": {
+      "selector": "input[id*='cvv'], input[id*='csc']",
+      "selector_alt": [
+        "input[name='cvx']",
+        "input[name*='cvv']",
+        "input[autocomplete='cc-csc']",
+        "input[placeholder*='CVV']"
+      ],
+      "interaction": "type",
+      "verify_as": "digits_only"
+    },
+    "payer_par_carte": {
+      "selector": "button[id*='payBtn']",
+      "selector_alt": [
+        "button:has-text('Payer')",
+        "button:has-text('Pay')",
+        "button.btn-primary[type='submit']"
+      ],
+      "interaction": "button",
+      "execute_in_order": true,
+      "wait_after": 10.0
+    },
+    "terms_and_conditions": {
+      "interaction": "none",
+      "selector": "div.custom-control.custom-checkbox"
+    }
+  },
+  "logic_rules": {
+    "customer_privacy": {
+      "condition": "always",
+      "value": true
+    },
+    "psgdpr": {
+      "condition": "always",
+      "value": true
+    },
+    "terms_and_conditions": {
+      "condition": "always",
+      "value": true
+    },
+    "verif_infos": {
+      "condition": "always",
+      "value": true
+    }
+  }
+}

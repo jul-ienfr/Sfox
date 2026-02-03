@@ -1,0 +1,21 @@
+# Configurations par site
+
+Ce dossier contient les fichiers de configuration JSON **par domaine** : sélecteurs, phases de checkout, méthodes de paiement, etc. Chaque fichier (ex. `norev.json`) s’applique aux domaines listés dans `domains`.
+
+## Créer ou modifier une config
+
+1. **Site Recorder** : Launcher [4] — enregistrer un parcours sur le site ; une config est générée à partir de la session.
+2. **Migration** : Launcher [13] ou `python -B src/auto_to_site_config.py --migrate` pour appliquer les paramètres par défaut aux configs existantes.
+3. **Validation** : Launcher [10] ou `python scripts/validate_selectors.py site_configs/<fichier>.json` ; option `--live [URL]` pour tester avec un navigateur.
+
+## Structure d’une config
+
+Voir [docs/guide.md](../docs/guide.md) : sections **3. Fichier de Site**, **Philosophie de Configuration**, et **Add-on CAPTCHA** si le site utilise un CAPTCHA.
+
+Principaux blocs : `domains`, `settings`, `phases_order`, `checkout_methods`, `shipping_methods`, `payment_methods`, `selectors`, `execution_settings` (dont `challenge_detection.solvers` pour addon-captcha).
+
+## Voir aussi
+
+- [docs/guide.md](../docs/guide.md) — Guide complet (structure JSON, phases, add-ons)
+- [addons/README.md](../addons/README.md) — Add-ons (captcha, dashboard, etc.)
+- [data/README.md](../data/README.md) — Fichiers de config des add-ons

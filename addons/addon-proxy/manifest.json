@@ -1,0 +1,7 @@
+{
+  "name": "addon-proxy",
+  "version": "1.0.0",
+  "description": "Gestion avancée des proxies (rotation, validation)",
+  "min_core_version": "1.0",
+  "hooks_used": ["before_run"]
+}

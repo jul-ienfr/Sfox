@@ -1,0 +1,138 @@
+{
+  "_description": "Valeurs par défaut du moteur d'injection - Non liées aux profils de vitesse",
+  
+  "mouse_simulation": {
+    "_comment": "Paramètres de simulation de mouvement de souris humain",
+    "offset_max_px": 12,
+    "waypoints_min": 5,
+    "waypoints_max": 10,
+    "jitter_max_px": 8,
+    "viewport_ratio_min": 0.25,
+    "viewport_ratio_max": 0.75,
+    "waypoint_delay_min_sec": 0.02,
+    "waypoint_delay_max_sec": 0.07
+  },
+  
+  "typing": {
+    "_comment": "Paramètres de frappe humaine",
+    "typo_character_interval": 8,
+    "typo_correction_delay_min_sec": 0.08,
+    "typo_correction_delay_max_sec": 0.22,
+    "backspace_delay_min_sec": 0.04,
+    "backspace_delay_max_sec": 0.12
+  },
+  
+  "delays": {
+    "_comment": "Délais divers pour comportement humain",
+    "pause_thread_interval_sec": 0.1,
+    "pause_check_interval_sec": 0.3,
+    "scroll_post_delay_sec": 0.05,
+    "click_micro_delay_sec": 0.05,
+    "human_observation_delay_sec": 0.3,
+    "field_find_retry_delay_sec": 0.2,
+    "fill_post_delay_sec": 0.2,
+    "dropdown_pre_delay_sec": 0.2,
+    "dropdown_type_pre_delay_sec": 0.05,
+    "dropdown_check_interval_sec": 0.5,
+    "error_check_pre_delay_sec": 0.2
+  },
+  
+  "challenge_detection": {
+    "_comment": "Configuration détection et résolution de challenges (CAPTCHA, Cloudflare)",
+    "flaresolverr_url": "http://localhost:8191/v1",
+    "flaresolverr_max_timeout_ms": 60000,
+    "flaresolverr_request_timeout_sec": 65,
+    "flaresolverr_reload_timeout_ms": 60000,
+    "flaresolverr_post_reload_delay_sec": 1.0,
+    "recaptcha_audio_button_timeout_ms": 5000,
+    "recaptcha_audio_post_click_delay_sec": 1.5,
+    "recaptcha_audio_download_timeout_sec": 15,
+    "recaptcha_audio_post_submit_delay_sec": 2.0,
+    "recaptcha_audio_language": "en-US",
+    "recaptcha_audio_extensions": ["mp3", "wav"],
+    "tesseract_image_timeout_ms": 2000,
+    "tesseract_max_text_length": 20,
+    "tesseract_preview_length": 8,
+    "tesseract_post_fill_delay_sec": 0.5,
+    "turnstile_post_inject_delay_sec": 2.0,
+    "cloudflare_domain": "challenges.cloudflare.com",
+    "trigger_selector_timeout_ms": 500,
+    "body_text_timeout_ms": 2000
+  },
+  
+  "selectors": {
+    "_comment": "Sélecteurs CSS par défaut pour éléments communs",
+    "recaptcha_iframe": "iframe[title*='recaptcha challenge'], iframe[src*='recaptcha/api2/bframe']",
+    "turnstile_sitekey": "[data-sitekey]",
+    "cloudflare_iframe": "iframe[src*='challenges.cloudflare.com']",
+    "turnstile_response_input": "input[name='cf-turnstile-response']",
+    "checkbox_child": "input[type='checkbox']",
+    "dropdown_option_default": "div[role='option']",
+    "tesseract_image_default": "img[src*='captcha'], img[id*='captcha'], .captcha img, #captcha-image",
+    "tesseract_input_default": "input[name*='captcha'], input[id*='captcha'], #captcha-input, .captcha input[type='text']"
+  },
+  
+  "cart_verification": {
+    "_comment": "Vérification et gestion du panier",
+    "fallback_selectors": [".cart-item", ".line-item", "tr"],
+    "remove_item_selector_default": "button[aria-label*='Supprimer'], button[aria-label*='Remove'], a[href*='remove'], .cart-remove, [data-action='remove']",
+    "remove_item_hidden_timeout_ms": 5000,
+    "remove_item_post_delay_sec": 0.3,
+    "drawer_check_pre_delay_sec": 0.3,
+    "drawer_retry_delay_sec": 0.5,
+    "final_check_pre_delay_sec": 0.5,
+    "cleanup_post_delay_sec": 0.8,
+    "cart_drawer_visible_timeout_ms_default": 6000,
+    "add_to_cart_max_retries_default": 2
+  },
+  
+  "error_detection": {
+    "_comment": "Sélecteurs pour détecter les erreurs sur la page",
+    "selectors": [
+      ".error-message",
+      ".error",
+      "[class*='error']",
+      "[class*='invalid']",
+      "[class*='alert-danger']",
+      "[class*='form-error']",
+      ".field-error",
+      "[role='alert']"
+    ],
+    "max_depth_check": 4
+  },
+  
+  "iframe": {
+    "_comment": "Configuration pour les iframes de paiement",
+    "max_retries": 3,
+    "scroll_timeout_ms": 2000
+  },
+  
+  "viewport": {
+    "_comment": "Valeurs par défaut du viewport",
+    "default_width": 1280,
+    "default_height": 720
+  },
+  
+  "retries": {
+    "_comment": "Configuration des tentatives",
+    "smart_reload_max_attempts": 1,
+    "smart_reload_delay_min_sec": 0.5,
+    "smart_reload_delay_max_sec": 1.0,
+    "phase_retry_delay_sec": 0.2,
+    "phase_critical_selectors_count": 3
+  },
+  
+  "key_codes": {
+    "_comment": "Codes de touches Windows pour la gestion de la pause",
+    "P": 80,
+    "R": 82,
+    "S": 83,
+    "SPACE": 32
+  },
+  
+  "interaction_detection": {
+    "_comment": "Détection des interactions utilisateur dans le navigateur",
+    "debounce_ms": 500,
+    "scroll_notify_delay_ms": 100
+  }
+}

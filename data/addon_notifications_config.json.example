@@ -1,0 +1,7 @@
+{
+  "_comment": "Copier vers addon_notifications_config.json. Env vars: CHECKOUT_WEBHOOK_URL, DISCORD_WEBHOOK_URL",
+  "webhook_url": "",
+  "discord_webhook": "",
+  "on_success": true,
+  "on_failure": true
+}

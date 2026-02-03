@@ -1,0 +1,407 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+Tests des addons diff, lint, validate_selectors, dashboard, api.
+À lancer depuis la racine du projet : python -m unittest discover -s tests -p test_*.py
+"""
+
+import importlib.util
+import json
+import threading
+import unittest
+import urllib.error
+import urllib.request
+from http.server import HTTPServer
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def _load_addon(name: str, module_name: str):
+    init = ROOT / "addons" / name / "__init__.py"
+    spec = importlib.util.spec_from_file_location(module_name, init)
+    if not spec or not spec.loader:
+        return None
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+class TestAddonDiff(unittest.TestCase):
+    def test_diff_config_returns_text(self):
+        mod = _load_addon("addon-diff", "addon_diff")
+        self.assertIsNotNone(mod)
+        result = mod.diff_config("site_configs/kofi.json", "site_configs/norev.json", output_format="text")
+        self.assertIsInstance(result, str)
+        self.assertGreater(len(result), 0)
+
+    def test_diff_config_returns_json(self):
+        mod = _load_addon("addon-diff", "addon_diff")
+        self.assertIsNotNone(mod)
+        result = mod.diff_config("site_configs/kofi.json", "site_configs/norev.json", output_format="json")
+        self.assertIsInstance(result, dict)
+        self.assertIn("diffs", result)
+        self.assertIsInstance(result["diffs"], list)
+
+    def test_diff_same_file_no_diffs(self):
+        mod = _load_addon("addon-diff", "addon_diff")
+        self.assertIsNotNone(mod)
+        result = mod.diff_config("site_configs/kofi.json", "site_configs/kofi.json", output_format="text")
+        self.assertEqual(result, "Aucune différence")
+
+    def test_diff_missing_file_returns_error(self):
+        mod = _load_addon("addon-diff", "addon_diff")
+        self.assertIsNotNone(mod)
+        result = mod.diff_config("site_configs/nonexistent.json", "site_configs/kofi.json", output_format="json")
+        self.assertIsInstance(result, dict)
+        self.assertIn("error", result)
+
+
+class TestAddonLint(unittest.TestCase):
+    def test_lint_config_returns_tuple(self):
+        mod = _load_addon("addon-lint", "addon_lint")
+        self.assertIsNotNone(mod)
+        ok, messages = mod.lint_config("site_configs/kofi.json")
+        self.assertIsInstance(ok, bool)
+        self.assertIsInstance(messages, list)
+
+    def test_lint_missing_file_returns_false(self):
+        mod = _load_addon("addon-lint", "addon_lint")
+        self.assertIsNotNone(mod)
+        ok, messages = mod.lint_config("site_configs/nonexistent.json")
+        self.assertFalse(ok)
+        self.assertGreater(len(messages), 0)
+
+
+class TestAddonTestSelectors(unittest.TestCase):
+    def test_validate_config_returns_dict(self):
+        mod = _load_addon("addon-test-selectors", "addon_test_selectors")
+        self.assertIsNotNone(mod)
+        result = mod.validate_config("site_configs/kofi.json")
+        self.assertIsInstance(result, dict)
+        self.assertIn("ok", result)
+        self.assertIn("phase_results", result)
+        self.assertIn("errors", result)
+
+    def test_validate_missing_file_returns_error(self):
+        mod = _load_addon("addon-test-selectors", "addon_test_selectors")
+        self.assertIsNotNone(mod)
+        result = mod.validate_config("site_configs/nonexistent.json")
+        self.assertFalse(result.get("ok"))
+        self.assertGreater(len(result.get("errors", [])), 0)
+
+
+class TestAddonI18n(unittest.TestCase):
+    def test_get_message_fr_returns_translation(self):
+        mod = _load_addon("addon-i18n", "addon_i18n")
+        self.assertIsNotNone(mod)
+        self.assertTrue(hasattr(mod, "get_message"))
+        msg = mod.get_message("menu_title", locale="fr")
+        self.assertIsInstance(msg, str)
+        self.assertIn("CAMOUFOX", msg)
+        self.assertIn("MENU", msg)
+
+    def test_get_message_en_returns_translation(self):
+        mod = _load_addon("addon-i18n", "addon_i18n")
+        self.assertIsNotNone(mod)
+        msg = mod.get_message("menu_title", locale="en")
+        self.assertIsInstance(msg, str)
+        self.assertIn("CAMOUFOX", msg)
+        self.assertIn("MAIN", msg)
+
+    def test_get_message_unknown_key_returns_key(self):
+        mod = _load_addon("addon-i18n", "addon_i18n")
+        self.assertIsNotNone(mod)
+        msg = mod.get_message("unknown_key_xyz", locale="fr")
+        self.assertEqual(msg, "unknown_key_xyz")
+
+    def test_core_keys_fr_en(self):
+        mod = _load_addon("addon-i18n", "addon_i18n")
+        self.assertIsNotNone(mod)
+        self.assertEqual(mod.get_message("last_used_never", locale="fr"), "Jamais")
+        self.assertEqual(mod.get_message("last_used_never", locale="en"), "Never")
+        self.assertIn("path", mod.get_message("common_access_denied", locale="fr"))
+        self.assertIn("PROFIL", mod.get_message("table_col_profile", locale="fr"))
+        self.assertIn("PROFILE", mod.get_message("table_col_profile", locale="en"))
+
+    def test_profile_menu_keys_fr_en(self):
+        mod = _load_addon("addon-i18n", "addon_i18n")
+        self.assertIsNotNone(mod)
+        self.assertIn("PROFIL", mod.get_message("profile_menu_title", locale="fr"))
+        self.assertIn("PROFILE", mod.get_message("profile_menu_title", locale="en"))
+        self.assertEqual(mod.get_message("prompt_invalid_choice", locale="fr"), "Choix invalide")
+        self.assertEqual(mod.get_message("prompt_invalid_choice", locale="en"), "Invalid choice")
+        self.assertIn("ENTREE", mod.get_message("prompt_press_enter", locale="fr"))
+        self.assertIn("ENTER", mod.get_message("prompt_press_enter", locale="en"))
+
+    def test_config_tools_and_migrate_keys_fr_en(self):
+        mod = _load_addon("addon-i18n", "addon_i18n")
+        self.assertIsNotNone(mod)
+        self.assertIn("OUTILS", mod.get_message("config_tools_title", locale="fr"))
+        self.assertIn("CONFIG", mod.get_message("config_tools_title", locale="en"))
+        self.assertIn("MIGRATION", mod.get_message("migrate_title", locale="fr"))
+        self.assertIn("MIGRATION", mod.get_message("migrate_title", locale="en"))
+
+    def test_session_converter_keys_fr_en(self):
+        mod = _load_addon("addon-i18n", "addon_i18n")
+        self.assertIsNotNone(mod)
+        self.assertIn("SESSION", mod.get_message("session_title", locale="fr"))
+        self.assertIn("SESSION", mod.get_message("session_title", locale="en"))
+        self.assertEqual(mod.get_message("session_cancel", locale="fr"), "Annuler")
+        self.assertEqual(mod.get_message("session_cancel", locale="en"), "Cancel")
+        self.assertIn("filename", mod.get_message("session_ok_generated", locale="en").lower() or "filename")
+
+    def test_queue_keys_fr_en(self):
+        mod = _load_addon("addon-i18n", "addon_i18n")
+        self.assertIsNotNone(mod)
+        self.assertIn("addon-queue", mod.get_message("queue_error_addon", locale="fr"))
+        self.assertIn("Queue", mod.get_message("queue_run_info", locale="en"))
+        self.assertIn("profile", mod.get_message("queue_run_info", locale="en"))
+
+    def test_fp_migration_keys_fr_en(self):
+        mod = _load_addon("addon-i18n", "addon_i18n")
+        self.assertIsNotNone(mod)
+        self.assertIn("FINGERPRINTS", mod.get_message("fp_title", locale="fr").upper())
+        self.assertIn("FINGERPRINTS", mod.get_message("fp_title", locale="en").upper())
+        self.assertIn("migr", mod.get_message("fp_migrated", locale="fr").lower())
+        self.assertEqual(mod.get_message("fp_migrated", locale="en"), "migrated")
+
+    def test_playwright_keys_fr_en(self):
+        mod = _load_addon("addon-i18n", "addon_i18n")
+        self.assertIsNotNone(mod)
+        self.assertIn("PLAYWRIGHT", mod.get_message("playwright_title", locale="fr").upper())
+        self.assertIn("PLAYWRIGHT", mod.get_message("playwright_title", locale="en").upper())
+        self.assertIn("auto.json", mod.get_message("playwright_no_files", locale="fr"))
+
+    def test_atsc_keys_fr_en(self):
+        mod = _load_addon("addon-i18n", "addon_i18n")
+        self.assertIsNotNone(mod)
+        self.assertIn("SITE CONFIG", mod.get_message("atsc_title", locale="fr").upper())
+        self.assertIn("SITE CONFIG", mod.get_message("atsc_title", locale="en").upper())
+        self.assertIn("1/5", mod.get_message("atsc_step1", locale="fr"))
+        self.assertIn("reference", mod.get_message("atsc_no_ref", locale="en").lower() or "reference")
+
+    def test_recorder_keys_fr_en(self):
+        mod = _load_addon("addon-i18n", "addon_i18n")
+        self.assertIsNotNone(mod)
+        self.assertIn("SITE CONFIG", mod.get_message("rec_title", locale="fr").upper())
+        self.assertIn("SITE CONFIG", mod.get_message("rec_title", locale="en").upper())
+        self.assertIn("1/3", mod.get_message("rec_step1", locale="fr"))
+        self.assertIn("phases", mod.get_message("rec_ok_phases", locale="en").lower() or "phases")
+
+    def test_install_keys_fr_en(self):
+        mod = _load_addon("addon-i18n", "addon_i18n")
+        self.assertIsNotNone(mod)
+        self.assertIn("dependances", mod.get_message("install_check", locale="fr").lower() or "dependances")
+        self.assertIn("dependencies", mod.get_message("install_check", locale="en").lower() or "dependencies")
+        self.assertIn("Firefox", mod.get_message("install_ok_firefox_installed", locale="en"))
+
+    def test_dashboard_api_keys_fr_en(self):
+        mod = _load_addon("addon-i18n", "addon_i18n")
+        self.assertIsNotNone(mod)
+        self.assertIn("Dashboard", mod.get_message("dashboard_url_info", locale="fr"))
+        self.assertIn("8766", mod.get_message("dashboard_url_info", locale="en"))
+        self.assertIn("API", mod.get_message("api_url_info", locale="en"))
+
+
+class TestAddonDashboard(unittest.TestCase):
+    def test_dashboard_module_has_run_server_and_register(self):
+        mod = _load_addon("addon-dashboard", "addon_dashboard")
+        self.assertIsNotNone(mod)
+        self.assertTrue(hasattr(mod, "run_dashboard_server"))
+        self.assertTrue(callable(mod.run_dashboard_server))
+        self.assertTrue(hasattr(mod, "register"))
+        self.assertTrue(callable(mod.register))
+
+    def test_dashboard_api_status_returns_json_structure(self):
+        mod = _load_addon("addon-dashboard", "addon_dashboard")
+        self.assertIsNotNone(mod)
+        server = HTTPServer(("127.0.0.1", 0), mod._Handler)
+        port = server.server_address[1]
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            with urllib.request.urlopen(
+                f"http://127.0.0.1:{port}/api/status", timeout=2
+            ) as resp:
+                self.assertEqual(resp.status, 200)
+                self.assertIn("application/json", resp.headers.get("Content-Type", ""))
+                data = json.loads(resp.read().decode("utf-8"))
+                self.assertIn("runs", data)
+                self.assertIn("success_count", data)
+                self.assertIn("failure_count", data)
+                self.assertIsInstance(data["runs"], list)
+                self.assertIsInstance(data["success_count"], (int, float))
+                self.assertIsInstance(data["failure_count"], (int, float))
+        finally:
+            server.shutdown()
+            server.server_close()
+
+    def test_dashboard_api_export_csv_returns_csv(self):
+        mod = _load_addon("addon-dashboard", "addon_dashboard")
+        self.assertIsNotNone(mod)
+        server = HTTPServer(("127.0.0.1", 0), mod._Handler)
+        port = server.server_address[1]
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            with urllib.request.urlopen(
+                f"http://127.0.0.1:{port}/api/export/csv", timeout=2
+            ) as resp:
+                self.assertEqual(resp.status, 200)
+                self.assertIn("text/csv", resp.headers.get("Content-Type", ""))
+                body = resp.read().decode("utf-8-sig")
+                self.assertIn("profile", body)
+                self.assertIn("url", body)
+                self.assertIn("started_at", body)
+                self.assertIn("status", body)
+        finally:
+            server.shutdown()
+            server.server_close()
+
+    def test_dashboard_index_returns_html(self):
+        mod = _load_addon("addon-dashboard", "addon_dashboard")
+        self.assertIsNotNone(mod)
+        server = HTTPServer(("127.0.0.1", 0), mod._Handler)
+        port = server.server_address[1]
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            with urllib.request.urlopen(
+                f"http://127.0.0.1:{port}/", timeout=2
+            ) as resp:
+                self.assertEqual(resp.status, 200)
+                self.assertIn("text/html", resp.headers.get("Content-Type", ""))
+                body = resp.read().decode("utf-8")
+                self.assertIn("Checkout Dashboard", body)
+                self.assertIn("filter-profile", body)
+                self.assertIn("filter-status", body)
+        finally:
+            server.shutdown()
+            server.server_close()
+
+    def test_dashboard_unknown_path_returns_404(self):
+        mod = _load_addon("addon-dashboard", "addon_dashboard")
+        self.assertIsNotNone(mod)
+        server = HTTPServer(("127.0.0.1", 0), mod._Handler)
+        port = server.server_address[1]
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            req = urllib.request.Request(f"http://127.0.0.1:{port}/api/unknown")
+            with self.assertRaises(urllib.error.HTTPError) as ctx:
+                urllib.request.urlopen(req, timeout=2)
+            self.assertEqual(ctx.exception.code, 404)
+        finally:
+            server.shutdown()
+            server.server_close()
+
+
+class TestAddonApi(unittest.TestCase):
+    def test_api_module_has_run_server_and_register(self):
+        mod = _load_addon("addon-api", "addon_api")
+        self.assertIsNotNone(mod)
+        self.assertTrue(hasattr(mod, "run_api_server"))
+        self.assertTrue(callable(mod.run_api_server))
+        self.assertTrue(hasattr(mod, "register"))
+        self.assertTrue(callable(mod.register))
+
+    def test_api_health_returns_ok(self):
+        mod = _load_addon("addon-api", "addon_api")
+        self.assertIsNotNone(mod)
+        server = HTTPServer(("127.0.0.1", 0), mod._Handler)
+        port = server.server_address[1]
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            with urllib.request.urlopen(
+                f"http://127.0.0.1:{port}/health", timeout=2
+            ) as resp:
+                self.assertEqual(resp.status, 200)
+                self.assertIn("application/json", resp.headers.get("Content-Type", ""))
+                data = json.loads(resp.read().decode("utf-8"))
+                self.assertEqual(data.get("status"), "ok")
+                self.assertEqual(data.get("service"), "addon-api")
+        finally:
+            server.shutdown()
+            server.server_close()
+
+    def test_api_status_returns_json_structure(self):
+        mod = _load_addon("addon-api", "addon_api")
+        self.assertIsNotNone(mod)
+        server = HTTPServer(("127.0.0.1", 0), mod._Handler)
+        port = server.server_address[1]
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            with urllib.request.urlopen(
+                f"http://127.0.0.1:{port}/status", timeout=2
+            ) as resp:
+                self.assertEqual(resp.status, 200)
+                self.assertIn("application/json", resp.headers.get("Content-Type", ""))
+                data = json.loads(resp.read().decode("utf-8"))
+                self.assertIn("runs", data)
+                self.assertIn("success_count", data)
+                self.assertIn("failure_count", data)
+                self.assertIsInstance(data["runs"], list)
+        finally:
+            server.shutdown()
+            server.server_close()
+
+    def test_api_unknown_path_returns_404(self):
+        mod = _load_addon("addon-api", "addon_api")
+        self.assertIsNotNone(mod)
+        server = HTTPServer(("127.0.0.1", 0), mod._Handler)
+        port = server.server_address[1]
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            req = urllib.request.Request(f"http://127.0.0.1:{port}/unknown")
+            with self.assertRaises(urllib.error.HTTPError) as ctx:
+                urllib.request.urlopen(req, timeout=2)
+            self.assertEqual(ctx.exception.code, 404)
+        finally:
+            server.shutdown()
+            server.server_close()
+
+
+class TestAddonCaptcha(unittest.TestCase):
+    def test_get_solver_returns_callable(self):
+        mod = _load_addon("addon-captcha", "addon_captcha")
+        self.assertIsNotNone(mod)
+        self.assertTrue(hasattr(mod, "get_solver"))
+        solver = mod.get_solver()
+        self.assertTrue(callable(solver))
+
+    def test_get_sitekey_and_action_exists(self):
+        mod = _load_addon("addon-captcha", "addon_captcha")
+        self.assertIsNotNone(mod)
+        self.assertTrue(hasattr(mod, "_get_sitekey_and_action"))
+        self.assertTrue(callable(mod._get_sitekey_and_action))
+
+    def test_solver_without_api_key_returns_false(self):
+        mod = _load_addon("addon-captcha", "addon_captcha")
+        self.assertIsNotNone(mod)
+        # Sans clé API, le solver doit retourner False (pas d'appel réseau)
+        import os
+        orig = os.environ.pop("CAPTCHA_API_KEY", None)
+        try:
+            orig_cfg = getattr(mod, "_config", None)
+            mod._config = {}
+            orig_fc = mod._load_file_config()
+            def empty_fc():
+                return {}
+            mod._load_file_config = empty_fc
+            solver = mod.get_solver()
+            mock_page = type("Page", (), {"url": "https://example.com", "evaluate": lambda self, x: None})()
+            result = solver({}, mock_page)
+            self.assertFalse(result)
+        finally:
+            if orig is not None:
+                os.environ["CAPTCHA_API_KEY"] = orig
+            mod._config = orig_cfg if orig_cfg is not None else {}
+            mod._load_file_config = orig_fc
+
+
+if __name__ == "__main__":
+    unittest.main()

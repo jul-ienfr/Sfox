@@ -1,0 +1,7 @@
+{
+  "name": "addon-telemetry",
+  "version": "1.0.0",
+  "description": "Télémétrie optionnelle (anonyme, agrégée)",
+  "min_core_version": "1.0",
+  "hooks_used": ["on_checkout_success", "on_checkout_failure"]
+}

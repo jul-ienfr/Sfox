@@ -1,0 +1,5 @@
+{
+  "_comment": "Copier vers addon_telemetry_config.json. Opt-in uniquement. Env: TELEMETRY_OPT_IN=1, TELEMETRY_ENDPOINT_URL",
+  "enabled": false,
+  "endpoint_url": ""
+}

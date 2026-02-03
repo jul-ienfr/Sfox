@@ -1,0 +1,5 @@
+{
+  "_comment": "Copier vers schedule.json. addon-scheduler attend jusqu'a start_at (UTC) avant le run.",
+  "enabled": false,
+  "start_at": "2026-03-15T09:00:00Z"
+}

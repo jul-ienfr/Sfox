@@ -1,0 +1,177 @@
+{
+  "_description": "Données par défaut pour la génération d'identités fictives et réelles",
+  
+  "fallback_data": {
+    "_comment": "Données utilisées si identity_data.json est manquant ou incomplet",
+    "first_names": ["Jean", "Sophie", "Pierre", "Marie", "Lucas", "Emma", "Thomas", "Léa"],
+    "last_names": ["Dupont", "Bernard", "Dubois", "Martin", "Petit", "Robert", "Richard"],
+    "company_names": ["Tech Solutions", "Global Services", "Digital Corp", "Innovation Labs"],
+    "street_prefixes": ["Rue", "Avenue", "Boulevard", "Place", "Allée"],
+    "street_names": ["de la République", "Victor Hugo", "Jean Jaurès", "du Général de Gaulle", "des Lilas"],
+    "email_domains": ["gmail.com", "outlook.com", "yahoo.fr", "free.fr"]
+  },
+  
+  "locations": {
+    "_comment": "Localisations par défaut par pays",
+    "FR": {"city": "Paris", "zip": "75001"},
+    "TR": {"city": "Istanbul", "zip": "34000"},
+    "DE": {"city": "Berlin", "zip": "10115"},
+    "ES": {"city": "Madrid", "zip": "28001"},
+    "IT": {"city": "Rome", "zip": "00100"},
+    "BE": {"city": "Bruxelles", "zip": "1000"},
+    "CH": {"city": "Genève", "zip": "1200"}
+  },
+  
+  "phone_formats": {
+    "_comment": "Formats de numéros de téléphone par pays",
+    "FR": {
+      "prefix": "+33",
+      "start_digit": "6",
+      "length": 9,
+      "min_random": 10000000,
+      "max_random": 99999999
+    },
+    "TR": {
+      "prefix": "+90",
+      "start_digit": "5",
+      "length": 10,
+      "min_random": 100000000,
+      "max_random": 999999999
+    },
+    "default": {
+      "prefix": "+1",
+      "start_digit": "",
+      "length": 10,
+      "min_random": 100000000,
+      "max_random": 999999999
+    }
+  },
+  
+  "locale_mapping": {
+    "_comment": "Mapping pays vers locale",
+    "FR": "fr-FR",
+    "TR": "tr-TR",
+    "DE": "de-DE",
+    "ES": "es-ES",
+    "IT": "it-IT",
+    "BE": "fr-BE",
+    "CH": "fr-CH",
+    "UK": "en-GB",
+    "US": "en-US",
+    "default": "en-US"
+  },
+  
+  "timezone_mapping": {
+    "_comment": "Mapping pays vers timezone",
+    "FR": "Europe/Paris",
+    "TR": "Europe/Istanbul",
+    "DE": "Europe/Berlin",
+    "ES": "Europe/Madrid",
+    "IT": "Europe/Rome",
+    "BE": "Europe/Brussels",
+    "CH": "Europe/Zurich",
+    "UK": "Europe/London",
+    "US": "America/New_York",
+    "default": "Europe/Paris"
+  },
+  
+  "card_generation": {
+    "_comment": "Paramètres pour la génération de cartes fictives",
+    "prefixes": ["4532", "5425", "3782", "6011"],
+    "number_length_after_prefix": 12,
+    "expiry_month_min": 1,
+    "expiry_month_max": 12,
+    "expiry_year_min": 26,
+    "expiry_year_max": 30,
+    "cvv_length": 3
+  },
+  
+  "address_generation": {
+    "_comment": "Paramètres pour la génération d'adresses",
+    "street_number_min": 1,
+    "street_number_max": 150
+  },
+  
+  "email_generation": {
+    "_comment": "Paramètres pour la génération d'emails",
+    "suffix_min": 10,
+    "suffix_max": 999,
+    "char_replacements": {
+      "é": "e",
+      "è": "e",
+      "ê": "e",
+      "à": "a",
+      "â": "a",
+      "ç": "c",
+      "ô": "o",
+      "ù": "u",
+      "û": "u",
+      "ï": "i",
+      "î": "i",
+      " ": ""
+    }
+  },
+  
+  "company_formats": {
+    "_comment": "Formats pour les entreprises",
+    "title_suffix": "Ltd.",
+    "tax_office_suffix": "Tax Office",
+    "tax_number_length": 10
+  },
+  
+  "device_defaults": {
+    "_comment": "Valeurs par défaut pour les appareils",
+    "desktop": {
+      "os": "windows",
+      "screen": "1920x1080",
+      "locale": "fr-FR"
+    },
+    "mobile": {
+      "os": "android",
+      "screen": "390x844",
+      "locale": "fr-FR"
+    }
+  },
+  
+  "screen_defaults": {
+    "_comment": "Valeurs par défaut pour l'écran",
+    "width": 1920,
+    "height": 1080,
+    "availWidth": 1920,
+    "availHeight": 1040,
+    "colorDepth": 24,
+    "pixelDepth": 24,
+    "outerWidth": 1920,
+    "outerHeight": 1080,
+    "innerWidth": 1900,
+    "innerHeight": 980,
+    "devicePixelRatio": 1.0
+  },
+  
+  "mobile_detection": {
+    "_comment": "Seuils pour détecter si c'est un appareil mobile",
+    "max_width": 500,
+    "max_height": 1000,
+    "user_agent_keyword": "Android"
+  },
+  
+  "delivery_defaults": {
+    "_comment": "Valeurs par défaut pour la livraison",
+    "type": "domicile",
+    "strategy": "preferred_list",
+    "fallback_to_first": true
+  },
+  
+  "entity_types": {
+    "_comment": "Types d'entités disponibles",
+    "individual": ["perso", "individual"],
+    "company": ["pro", "company", "business"]
+  },
+  
+  "available_countries": ["FR", "BE", "CH", "LU", "CA", "DE", "ES", "IT", "UK", "US", "TR"],
+  "available_entity_types": ["perso", "pro"],
+  "available_proxy_types": ["http", "https", "socks5"],
+  "available_delivery_types": ["domicile", "point_relais"],
+  "available_carriers": ["chronopost", "colissimo", "mondial_relay"],
+  "available_strategies": ["first_available", "preferred_list"]
+}

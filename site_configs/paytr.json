@@ -1,0 +1,369 @@
+{
+  "config_version": "19.3",
+  "domains": [
+    "paytr.com",
+    "www.paytr.com",
+    "paytr.link"
+  ],
+  "speed_profile": "moyen",
+  "_speed_profile_comment": "Profils disponibles: rapide (geek), moyen (lambda), lent (debutant). PayTR utilise moyen pour plus de stabilite.",
+  "human_behavior": {
+    "mouse_steps": 3,
+    "click_duration": 0.1,
+    "typo_rate": 0.04,
+    "typing_delay": [28, 85],
+    "after_step_delay": [0.2, 0.55],
+    "scroll_before_click": true
+  },
+  "execution_settings": {
+    "max_retries": 3,
+    "max_field_retries": 3,
+    "wait_between_phases": 1.5,
+    "wait_after_verify": 1.5,
+    "phase_ready_timeout_ms": 6000,
+    "log_mode": "ALL",
+    "check_errors_per_field": false,
+    "check_errors_after_verify": true,
+    "digit_keywords": [
+      "phone",
+      "card",
+      "cvv",
+      "expiry",
+      "date",
+      "tax"
+    ],
+    "final_phase_wait": {
+      "enabled": true,
+      "wait_seconds": 8,
+      "network_idle_timeout_ms": 15000,
+      "confirmation_timeout_ms": 12000,
+      "confirmation_selectors": [
+        "[class*='confirmation']",
+        "[class*='success']",
+        "[class*='basarili']",
+        "[class*='order-complete']"
+      ]
+    },
+    "checkbox_verification_method": "fields",
+    "start_condition": {
+      "selector": "#chkLinkProductAbroad, #cc-name",
+      "wait_after_visible": 1
+    },
+    "error_handlers": [
+      {
+        "trigger_text": "Kart numarası geçersiz",
+        "target_field": "card_number",
+        "fatal_if_match": true,
+        "check_timing": "after_verify"
+      },
+      {
+        "trigger_text": "Geçersiz",
+        "target_field": null,
+        "fatal_if_match": true,
+        "check_timing": "after_verify"
+      },
+      {
+        "trigger_text": "hatalı",
+        "target_field": null,
+        "fatal_if_match": true,
+        "check_timing": "after_verify"
+      },
+      {
+        "trigger_text": "Invalid",
+        "target_field": null,
+        "fatal_if_match": true,
+        "check_timing": "after_verify"
+      },
+      {
+        "trigger_text": "required",
+        "target_field": null,
+        "fatal_if_match": true,
+        "check_timing": "after_verify"
+      }
+    ]
+  },
+  "settings": {
+    "quantity_to_inject": 1,
+    "base_quantity": 1,
+    "use_full_country_name": true
+  },
+  "phases_order": [
+    "phase_1",
+    "phase_2",
+    "phase_3"
+  ],
+  "logic_rules": {
+    "should_change_quantity": {
+      "condition": "settings_differ",
+      "value": [
+        "quantity_to_inject",
+        "base_quantity"
+      ]
+    },
+    "invoice_details": {
+      "condition": "entity_is",
+      "value": "company"
+    },
+    "is_turkey": {
+      "condition": "country_is",
+      "value": "TR"
+    },
+    "is_not_turkey": {
+      "condition": "country_is_not",
+      "value": "TR"
+    }
+  },
+  "checkboxes": {
+    "is_not_turkey": {
+      "selector": "#chkLinkProductAbroad",
+      "wait_after": 2,
+      "recheck_clears_fields": false,
+      "verify_by_fields": false,
+      "linked_fields": [],
+      "verification_method": "visual",
+      "check_verify": {
+        "method": "attribute",
+        "target": "#chkLinkProductAbroad",
+        "attribute_name": "checked",
+        "expected_value": "true"
+      }
+    },
+    "invoice_details": {
+      "selector": "label[for='chkLinkProductInvoice'], label:has-text('Invoice')",
+      "wait_after": 1.2,
+      "recheck_clears_fields": true,
+      "verify_by_fields": true,
+      "linked_fields": [
+        "invoice_title",
+        "tax_office",
+        "tax_number"
+      ],
+      "verification_method": "fields",
+      "check_verify": {
+        "method": "attribute",
+        "target": "input[id='chkLinkProductInvoice']",
+        "attribute_name": "data-state",
+        "expected_value": "checked"
+      }
+    }
+  },
+  "injection_phases": {
+    "phase_1": [
+      "is_not_turkey",
+      "should_change_quantity",
+      "quantity_input",
+      "first_name",
+      "last_name",
+      "phone",
+      "email",
+      "is_turkey",
+      "city",
+      "state",
+      "address_tr",
+      "address_intl",
+      "invoice_details",
+      "invoice_title",
+      "tax_office",
+      "tax_number",
+      "screenshot_after_phase_1",
+      "submit_button"
+    ],
+    "phase_2": [
+      "card_name",
+      "card_number",
+      "expiry",
+      "cvv",
+      "screenshot_after_phase_2",
+      "final_pay_button"
+    ],
+    "phase_3": [
+      "payment_method_card",
+      "screenshot_after_phase_3",
+      "screenshot_after_phase_3_response"
+    ]
+  },
+  "selectors": {
+    "should_change_quantity": {
+      "selector": "body",
+      "force_first": true
+    },
+    "quantity_input": {
+      "selector": "input[type='number']",
+      "interaction": "fill",
+      "linked_to_rule": "should_change_quantity",
+      "wait_after": 0.2
+    },
+    "first_name": {
+      "selector": "#txtLinkProductAddressName",
+      "interaction": "type",
+      "verify_as": "text"
+    },
+    "last_name": {
+      "selector": "#txtLinkProductAddressSurname",
+      "interaction": "type",
+      "verify_as": "text"
+    },
+    "email": {
+      "selector": "#txtLinkProductAddressEmail",
+      "interaction": "type",
+      "verify_as": "text"
+    },
+    "phone": {
+      "selector": "#txtLinkProductAddressPhone",
+      "interaction": "type",
+      "verify_as": "digits_only"
+    },
+    "city": {
+      "selector": "label:has-text('İl')",
+      "interaction": "dropdown_paytr",
+      "linked_to_rule": "is_turkey",
+      "skip_if_rule_active": "is_not_turkey",
+      "dropdown_type": "city",
+      "search_input_selectors": [
+        "input[placeholder*='İl']",
+        "input[role='combobox']",
+        "input[type='text']:visible"
+      ],
+      "option_selector": "div[role='option']",
+      "wait_before": 1.0,
+      "wait_after": 2.0,
+      "verify_as": "text"
+    },
+    "state": {
+      "selector": "label:has-text('İlçe')",
+      "interaction": "dropdown_paytr",
+      "linked_to_rule": "is_turkey",
+      "skip_if_rule_active": "is_not_turkey",
+      "dropdown_type": "state",
+      "search_input_selectors": [
+        "input[placeholder*='İlçe']",
+        "input[role='combobox']",
+        "input[type='text']:visible"
+      ],
+      "option_selector": "div[role='option']",
+      "wait_before": 1.0,
+      "wait_after": 2.0,
+      "verify_as": "text"
+    },
+    "address_tr": {
+      "selector": "#txtLinkProductAddressDetail",
+      "interaction": "type",
+      "linked_to_rule": "is_turkey",
+      "skip_if_rule_active": "is_not_turkey",
+      "value_source": "address_street_only",
+      "wait_before": 1.0,
+      "wait_after": 0.5,
+      "verify_as": "text"
+    },
+    "address_intl": {
+      "selector": "#txtLinkProductAddressDetail",
+      "interaction": "type",
+      "linked_to_rule": "is_not_turkey",
+      "skip_if_rule_active": "is_turkey",
+      "value_template": "{address}, {zip_code} {city}, {country}",
+      "wait_before": 1.0,
+      "wait_after": 0.5,
+      "verify_as": "text"
+    },
+    "invoice_title": {
+      "selector": "#txtLinkProductInvoiceTitle",
+      "linked_to_rule": "invoice_details",
+      "interaction": "type",
+      "wait_after": 0.3,
+      "verify_as": "text"
+    },
+    "tax_office": {
+      "selector": "#txtLinkProductInvoiceTaxOffice",
+      "linked_to_rule": "invoice_details",
+      "interaction": "type",
+      "wait_after": 0.3,
+      "verify_as": "text"
+    },
+    "tax_number": {
+      "selector": "#txtLinkProductInvoiceTaxNumber",
+      "linked_to_rule": "invoice_details",
+      "interaction": "type",
+      "verify_as": "digits_only",
+      "wait_after": 0.5
+    },
+    "submit_button": {
+      "selector": "button:has-text('Payment Page'):visible, button:has-text('Devam'):visible",
+      "interaction": "button",
+      "wait_after": 6
+    },
+    "payment_method_card": {
+      "selector": "button:has-text('Kart ile Ödeme'), a:has-text('Kart ile Ödeme'), [role='option']:has-text('Kart ile Ödeme'), [role='button']:has-text('Kart ile Ödeme'), label:has-text('Kart ile Ödeme')",
+      "interaction": "button",
+      "wait_before": 2,
+      "wait_after": 8
+    },
+    "card_name": {
+      "selector": "#cc-name, input[id='cc-name']",
+      "interaction": "type",
+      "wait_before": 3.0,
+      "wait_after": 0.3,
+      "verify_as": "text"
+    },
+    "card_number": {
+      "selector": "#cc-number, input[id='cc-number']",
+      "interaction": "type",
+      "verify_as": "digits_only",
+      "wait_after": 0.5
+    },
+    "expiry": {
+      "selector": "#cc-exp, input[id='cc-exp']",
+      "interaction": "type",
+      "wait_after": 0.3,
+      "verify_as": "text"
+    },
+    "cvv": {
+      "selector": "#cc-csc, input[id='cc-csc']",
+      "interaction": "type",
+      "verify_as": "digits_only",
+      "wait_after": 0.5
+    },
+    "final_pay_button": {
+      "selector": "button:has-text('Ödeme'):visible, button:has-text('Öde'):visible, button:has-text('Pay'):visible",
+      "interaction": "button",
+      "wait_after": 5
+    },
+    "screenshot_after_phase_1": {
+      "interaction": "screenshot",
+      "wait": 3,
+      "filename_suffix": "phase_1"
+    },
+    "screenshot_after_phase_2": {
+      "interaction": "screenshot",
+      "wait": 3,
+      "filename_suffix": "phase_2"
+    },
+    "screenshot_after_phase_3": {
+      "interaction": "screenshot",
+      "wait": 5,
+      "filename_suffix": "phase_3"
+    },
+    "screenshot_after_phase_3_response": {
+      "interaction": "screenshot",
+      "wait": 5,
+      "filename_suffix": "phase_3_response"
+    }
+  },
+  "dropdown_config": {
+    "enabled": true,
+    "data_source": "paytr_turkish_geo.json",
+    "fields": {
+      "city": {
+        "trigger_selector": "button[role='combobox']:first",
+        "search_selector": "input[placeholder*='İl'], input[role='combobox']",
+        "wait_after_open": 0.5,
+        "wait_after_select": 1.5
+      },
+      "state": {
+        "trigger_selector": "button[role='combobox']:last",
+        "search_selector": "input[placeholder*='İlçe'], input[role='combobox']",
+        "wait_after_open": 0.5,
+        "wait_after_select": 1.5
+      }
+    }
+  }
+}

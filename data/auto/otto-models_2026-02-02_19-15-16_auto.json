@@ -1,0 +1,496 @@
+{
+  "site": "otto-models",
+  "start_url": "https://otto-models.com/fr/1340-alpine-a110-r-ultime-alpine-vision-blue-2024-ot1209.html",
+  "converted_at": "2026-02-02T19:15:16.234135",
+  "original_session_date": "2026-02-02T19:00:32.516782",
+  "profile_used": "Real_Julien_Frendo",
+  "browser_type": "camoufox",
+  "viewport": {
+    "width": 1900,
+    "height": 980
+  },
+  "automated_actions": [
+    {
+      "type": "navigation",
+      "timestamp": 1770055240374,
+      "url": "https://otto-models.com/fr/1340-alpine-a110-r-ultime-alpine-vision-blue-2024-ot1209.html"
+    },
+    {
+      "type": "click",
+      "timestamp": 1770055265696,
+      "selector": "button.btn.btn-primary",
+      "element_tag": "BUTTON",
+      "element_text": "Ajouter au panier",
+      "page_url": "https://otto-models.com/fr/1340-alpine-a110-r-ultime-alpine-vision-blue-2024-ot1209.html"
+    },
+    {
+      "type": "click",
+      "timestamp": 1770055265699,
+      "selector": "#add-to-cart-or-refresh > div.product-add-to-cart.js-product-add-to-cart:nth-of-type(2) > div.product-quantity.d-flex.mb-1 > div.add.mr-1.mb-1:nth-of-type(2) > button.btn.btn-primary.add-to-cart",
+      "element_tag": "BUTTON",
+      "element_text": "Ajouter au panier",
+      "page_url": "https://otto-models.com/fr/1340-alpine-a110-r-ultime-alpine-vision-blue-2024-ot1209.html"
+    },
+    {
+      "type": "click",
+      "timestamp": 1770055269166,
+      "selector": "a.btn.btn-primary",
+      "element_tag": "A",
+      "element_text": "Commander",
+      "page_url": "https://otto-models.com/fr/1340-alpine-a110-r-ultime-alpine-vision-blue-2024-ot1209.html"
+    },
+    {
+      "type": "click",
+      "timestamp": 1770055269170,
+      "selector": "#blockcart-modal > div.modal-dialog > div.modal-content > div.modal-footer:nth-of-type(3) > a.btn.btn-primary.btn-block",
+      "element_tag": "A",
+      "element_text": "Commander",
+      "page_url": "https://otto-models.com/fr/1340-alpine-a110-r-ultime-alpine-vision-blue-2024-ot1209.html"
+    },
+    {
+      "type": "click",
+      "timestamp": 1770055273656,
+      "selector": "a.btn.btn-primary",
+      "element_tag": "A",
+      "element_text": "Commander",
+      "page_url": "https://otto-models.com/fr/panier?action=show"
+    },
+    {
+      "type": "click",
+      "timestamp": 1770055273663,
+      "selector": "div.cart-grid-right.col-12.col-lg-4:nth-of-type(2) > div.card.cart-summary > div.card-body:nth-of-type(3) > div.checkout.cart-detailed-actions.js-cart-detailed-actions > div.text-right.text-sm-center > a.btn.btn-primary",
+      "element_tag": "A",
+      "element_text": "Commander",
+      "page_url": "https://otto-models.com/fr/panier?action=show"
+    },
+    {
+      "type": "input",
+      "timestamp": 1770055280062,
+      "selector": "#f-id_gender_90647-1",
+      "element_tag": "INPUT",
+      "value": "1",
+      "field_label": "Monsieur",
+      "page_url": "https://otto-models.com/fr/commande"
+    },
+    {
+      "type": "navigation",
+      "timestamp": 1770055281422,
+      "url": "https://otto-models.com/fr/panier?action=show"
+    },
+    {
+      "type": "input",
+      "timestamp": 1770055283842,
+      "selector": "#f-firstname_62560",
+      "element_tag": "INPUT",
+      "value": "jean",
+      "field_label": "Prénom",
+      "page_url": "https://otto-models.com/fr/commande"
+    },
+    {
+      "type": "navigation",
+      "timestamp": 1770055286165,
+      "url": "https://otto-models.com/fr/commande"
+    },
+    {
+      "type": "input",
+      "timestamp": 1770055293424,
+      "selector": "#f-lastname_97222",
+      "element_tag": "INPUT",
+      "value": "jackosggf",
+      "field_label": "Nom",
+      "page_url": "https://otto-models.com/fr/commande"
+    },
+    {
+      "type": "input",
+      "timestamp": 1770055305086,
+      "selector": "#f-email_40655",
+      "element_tag": "INPUT",
+      "value": "juhgfjg@mail.fr",
+      "field_label": "E-mail",
+      "page_url": "https://otto-models.com/fr/commande"
+    },
+    {
+      "type": "input",
+      "timestamp": 1770055313461,
+      "selector": "#f-password_96581",
+      "element_tag": "INPUT",
+      "value": "motdepass",
+      "field_label": "Mot de passe",
+      "page_url": "https://otto-models.com/fr/commande"
+    },
+    {
+      "type": "input",
+      "timestamp": 1770055316941,
+      "selector": "#f-customer_privacy_34941",
+      "element_tag": "INPUT",
+      "value": "1",
+      "field_label": "Message concernant la confidentialité des données clientsConformément aux dispositions de la loi du n°78-17 du 6 janvier 1978, vous disposez d'un droit d'accès, de rectification et d'opposition sur les données nominatives vous concernant.",
+      "page_url": "https://otto-models.com/fr/commande"
+    },
+    {
+      "type": "input",
+      "timestamp": 1770055321376,
+      "selector": "#f-psgdpr_11848",
+      "element_tag": "INPUT",
+      "value": "1",
+      "field_label": "J'accepte les conditions générales et la politique de confidentialité",
+      "page_url": "https://otto-models.com/fr/commande"
+    },
+    {
+      "type": "click",
+      "timestamp": 1770055325993,
+      "selector": "button.continue.btn",
+      "element_tag": "BUTTON",
+      "element_text": "Continuer",
+      "page_url": "https://otto-models.com/fr/commande"
+    },
+    {
+      "type": "click",
+      "timestamp": 1770055325993,
+      "selector": "#customer-form > footer.form-footer.text-center.mt-3 > div.text-right > button.continue.btn.btn-primary",
+      "element_tag": "BUTTON",
+      "element_text": "Continuer",
+      "page_url": "https://otto-models.com/fr/commande"
+    },
+    {
+      "type": "input",
+      "timestamp": 1770055342416,
+      "selector": "#f-alias_28820",
+      "element_tag": "INPUT",
+      "value": "Maison",
+      "field_label": "Alias\n          \n                          (Facultatif)",
+      "page_url": "https://otto-models.com/fr/commande"
+    },
+    {
+      "type": "input",
+      "timestamp": 1770055371856,
+      "selector": "#f-address1_61093",
+      "element_tag": "INPUT",
+      "value": "rte du croue",
+      "field_label": "Adresse",
+      "page_url": "https://otto-models.com/fr/commande"
+    },
+    {
+      "type": "input",
+      "timestamp": 1770055384079,
+      "selector": "#f-postcode_39638",
+      "element_tag": "INPUT",
+      "value": "74250",
+      "field_label": "Code postal",
+      "page_url": "https://otto-models.com/fr/commande"
+    },
+    {
+      "type": "input",
+      "timestamp": 1770055389990,
+      "selector": "#f-city_89892",
+      "element_tag": "INPUT",
+      "value": "bogeve",
+      "field_label": "Ville",
+      "page_url": "https://otto-models.com/fr/commande"
+    },
+    {
+      "type": "input",
+      "timestamp": 1770055407150,
+      "selector": "#f-id_state_52842",
+      "element_tag": "SELECT",
+      "value": "322",
+      "field_label": "État",
+      "page_url": "https://otto-models.com/fr/commande"
+    },
+    {
+      "type": "input",
+      "timestamp": 1770055421909,
+      "selector": "#f-phone_mobile_38052",
+      "element_tag": "INPUT",
+      "value": "+33651112525",
+      "field_label": "Téléphone mobile",
+      "page_url": "https://otto-models.com/fr/commande"
+    },
+    {
+      "type": "click",
+      "timestamp": 1770055429484,
+      "selector": "button.continue.btn",
+      "element_tag": "BUTTON",
+      "element_text": "Continuer",
+      "page_url": "https://otto-models.com/fr/commande"
+    },
+    {
+      "type": "click",
+      "timestamp": 1770055429488,
+      "selector": "#delivery-address > div.js-address-form.user-form.user-form--sm > footer.form-footer.text-center.mt-3 > div.d-flex.align-items-center.justify-content-end > button.continue.btn.btn-primary",
+      "element_tag": "BUTTON",
+      "element_text": "Continuer",
+      "page_url": "https://otto-models.com/fr/commande"
+    },
+    {
+      "type": "input",
+      "timestamp": 1770055447308,
+      "selector": "#bt868BQ",
+      "element_tag": "INPUT",
+      "value": "868BQ",
+      "field_label": "",
+      "page_url": "https://otto-models.com/fr/commande"
+    },
+    {
+      "type": "input",
+      "timestamp": 1770055449351,
+      "selector": "#bt241CX",
+      "element_tag": "INPUT",
+      "value": "241CX",
+      "field_label": "",
+      "page_url": "https://otto-models.com/fr/commande"
+    },
+    {
+      "type": "input",
+      "timestamp": 1770055452536,
+      "selector": "#bt265VA",
+      "element_tag": "INPUT",
+      "value": "265VA",
+      "field_label": "",
+      "page_url": "https://otto-models.com/fr/commande"
+    },
+    {
+      "type": "input",
+      "timestamp": 1770055453923,
+      "selector": "#bt0587S",
+      "element_tag": "INPUT",
+      "value": "0587S",
+      "field_label": "",
+      "page_url": "https://otto-models.com/fr/commande"
+    },
+    {
+      "type": "input",
+      "timestamp": 1770055454446,
+      "selector": "#bt686BX",
+      "element_tag": "INPUT",
+      "value": "686BX",
+      "field_label": "",
+      "page_url": "https://otto-models.com/fr/commande"
+    },
+    {
+      "type": "input",
+      "timestamp": 1770055461018,
+      "selector": "#bt7038X",
+      "element_tag": "INPUT",
+      "value": "7038X",
+      "field_label": "",
+      "page_url": "https://otto-models.com/fr/commande"
+    },
+    {
+      "type": "input",
+      "timestamp": 1770055463309,
+      "selector": "#bt747BC",
+      "element_tag": "INPUT",
+      "value": "747BC",
+      "field_label": "",
+      "page_url": "https://otto-models.com/fr/commande"
+    },
+    {
+      "type": "input",
+      "timestamp": 1770055467784,
+      "selector": "#bt9300O",
+      "element_tag": "INPUT",
+      "value": "9300O",
+      "field_label": "",
+      "page_url": "https://otto-models.com/fr/commande"
+    },
+    {
+      "type": "input",
+      "timestamp": 1770055470102,
+      "selector": "#bt180AK",
+      "element_tag": "INPUT",
+      "value": "180AK",
+      "field_label": "",
+      "page_url": "https://otto-models.com/fr/commande"
+    },
+    {
+      "type": "input",
+      "timestamp": 1770055471455,
+      "selector": "#bt029AB",
+      "element_tag": "INPUT",
+      "value": "029AB",
+      "field_label": "",
+      "page_url": "https://otto-models.com/fr/commande"
+    },
+    {
+      "type": "input",
+      "timestamp": 1770055476081,
+      "selector": "#bt9350W",
+      "element_tag": "INPUT",
+      "value": "9350W",
+      "field_label": "",
+      "page_url": "https://otto-models.com/fr/commande"
+    },
+    {
+      "type": "click",
+      "timestamp": 1770055477495,
+      "selector": "button.continue.btn",
+      "element_tag": "BUTTON",
+      "element_text": "Continuer",
+      "page_url": "https://otto-models.com/fr/commande"
+    },
+    {
+      "type": "click",
+      "timestamp": 1770055477498,
+      "selector": "#js-delivery > div.text-right.mt-3:nth-of-type(2) > button.continue.btn.btn-primary",
+      "element_tag": "BUTTON",
+      "element_text": "Continuer",
+      "page_url": "https://otto-models.com/fr/commande"
+    },
+    {
+      "type": "input",
+      "timestamp": 1770055489750,
+      "selector": "#payment-option-3",
+      "element_tag": "INPUT",
+      "value": "on",
+      "field_label": "Paiment par CB",
+      "page_url": "https://otto-models.com/fr/commande"
+    },
+    {
+      "type": "input",
+      "timestamp": 1770055496239,
+      "selector": "#conditions_to_approve[terms-and-conditions]",
+      "element_tag": "INPUT",
+      "value": "1",
+      "field_label": "J'ai lu les conditions générales de vente et j'y adhère sans réserve.",
+      "page_url": "https://otto-models.com/fr/commande"
+    },
+    {
+      "type": "input",
+      "timestamp": 1770055515889,
+      "selector": "#conditions_to_approve[verif-infos]",
+      "element_tag": "INPUT",
+      "value": "1",
+      "field_label": "Je confirme avoir vérifié les informations de mon compte",
+      "page_url": "https://otto-models.com/fr/commande"
+    },
+    {
+      "type": "click",
+      "timestamp": 1770055517299,
+      "selector": "button.btn.btn-primary",
+      "element_tag": "BUTTON",
+      "element_text": "Passer la commande",
+      "page_url": "https://otto-models.com/fr/commande"
+    },
+    {
+      "type": "click",
+      "timestamp": 1770055517301,
+      "selector": "#payment-confirmation > div.ps-shown-by-js > div.text-center > button.btn.btn-primary.btn-lg",
+      "element_tag": "BUTTON",
+      "element_text": "Passer la commande",
+      "page_url": "https://otto-models.com/fr/commande"
+    },
+    {
+      "type": "input",
+      "timestamp": 1770055538497,
+      "selector": "#PaylineWidgetIframe > input.input.visa.identified",
+      "element_tag": "INPUT",
+      "value": "4111 1111 1111 111",
+      "field_label": "",
+      "page_url": "https://payment.payline.com/views/iframe.html#pl-pm-cards_4-cardNumber"
+    },
+    {
+      "type": "input",
+      "timestamp": 1770055547060,
+      "selector": "#pl-pm-cards_4-expirationDate",
+      "element_tag": "INPUT",
+      "value": "12 / 30",
+      "field_label": "Date d'expiration",
+      "page_url": "https://webpayment.citelis.fr/v2/?token=1DLsMg4hRvqIXs1565311770055478650"
+    },
+    {
+      "type": "navigation",
+      "timestamp": 1770055550250,
+      "url": "https://webpayment.citelis.fr/v2/?token=1DLsMg4hRvqIXs1565311770055478650"
+    },
+    {
+      "type": "input",
+      "timestamp": 1770055554144,
+      "selector": "#PaylineWidgetIframe > input.input",
+      "element_tag": "INPUT",
+      "value": "000",
+      "field_label": "",
+      "page_url": "https://payment.payline.com/views/iframe.html#pl-pm-cards_4-cvv"
+    },
+    {
+      "type": "click",
+      "timestamp": 1770055555646,
+      "selector": "#pl-pm-cards_4-payBtn",
+      "element_tag": "BUTTON",
+      "element_text": "Payer par carte",
+      "page_url": "https://webpayment.citelis.fr/v2/?token=1DLsMg4hRvqIXs1565311770055478650"
+    },
+    {
+      "type": "click",
+      "timestamp": 1770055555647,
+      "selector": "#pl-pm-cards_4-payBtn",
+      "element_tag": "BUTTON",
+      "element_text": "Payer par carte",
+      "page_url": "https://webpayment.citelis.fr/v2/?token=1DLsMg4hRvqIXs1565311770055478650"
+    },
+    {
+      "type": "input",
+      "timestamp": 1770055572351,
+      "selector": "#PaylineWidgetIframe > input.input.visa.identified",
+      "element_tag": "INPUT",
+      "value": "4111 1111 1111 1111 ",
+      "field_label": "",
+      "page_url": "https://payment.payline.com/views/iframe.html#pl-pm-cards_8-cardNumber"
+    },
+    {
+      "type": "input",
+      "timestamp": 1770055575490,
+      "selector": "#pl-pm-cards_8-expirationDate",
+      "element_tag": "INPUT",
+      "value": "11 / 28",
+      "field_label": "Date d'expiration",
+      "page_url": "https://webpayment.citelis.fr/v2/?token=1DLsMg4hRvqIXs1565311770055478650"
+    },
+    {
+      "type": "click",
+      "timestamp": 1770055578345,
+      "selector": "#pl-pm-cards_8-payBtn",
+      "element_tag": "BUTTON",
+      "element_text": "Payer par carte",
+      "page_url": "https://webpayment.citelis.fr/v2/?token=1DLsMg4hRvqIXs1565311770055478650"
+    },
+    {
+      "type": "click",
+      "timestamp": 1770055578345,
+      "selector": "#pl-pm-cards_8-payBtn",
+      "element_tag": "BUTTON",
+      "element_text": "Payer par carte",
+      "page_url": "https://webpayment.citelis.fr/v2/?token=1DLsMg4hRvqIXs1565311770055478650"
+    },
+    {
+      "type": "input",
+      "timestamp": 1770055580657,
+      "selector": "#PaylineWidgetIframe > input.input",
+      "element_tag": "INPUT",
+      "value": "000",
+      "field_label": "",
+      "page_url": "https://payment.payline.com/views/iframe.html#pl-pm-cards_8-cvv"
+    },
+    {
+      "type": "click",
+      "timestamp": 1770055581213,
+      "selector": "#pl-pm-cards_8-payBtn",
+      "element_tag": "BUTTON",
+      "element_text": "Payer par carte",
+      "page_url": "https://webpayment.citelis.fr/v2/?token=1DLsMg4hRvqIXs1565311770055478650"
+    },
+    {
+      "type": "click",
+      "timestamp": 1770055581215,
+      "selector": "#pl-pm-cards_8-payBtn",
+      "element_tag": "BUTTON",
+      "element_text": "Payer par carte",
+      "page_url": "https://webpayment.citelis.fr/v2/?token=1DLsMg4hRvqIXs1565311770055478650"
+    },
+    {
+      "type": "navigation",
+      "timestamp": 1770055598270,
+      "url": "https://otto-models.com/fr/commande?paylineError=1&paylinetoken=1DLsMg4hRvqIXs1565311770055478650"
+    }
+  ]
+}

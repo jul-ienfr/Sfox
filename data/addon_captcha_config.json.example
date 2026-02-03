@@ -1,0 +1,9 @@
+{
+  "_comment": "Copier vers addon_captcha_config.json. Env: CAPTCHA_API_KEY, CAPTCHA_PROVIDER, RECAPTCHA_VERSION. Provider: 2captcha | anticaptcha | capmonster",
+  "captcha_api_key": "",
+  "captcha_provider": "2captcha",
+  "recaptcha_version": "auto",
+  "recaptcha_v3_action": "verify",
+  "anticaptcha_min_score": 0.3,
+  "capmonster_min_score": 0.3
+}

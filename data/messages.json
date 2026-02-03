@@ -1,0 +1,169 @@
+{
+  "_description": "Messages utilisateur externalisés - Facilite la maintenance et l'internationalisation",
+  
+  "pause": {
+    "auto_detected": "[PAUSE AUTO] Interaction manuelle détectée ({event_type}). R pour Reprendre.",
+    "status_paused": "[PAUSE] Pause activée. Appuyez sur R Pour reprendre, S pour tout arrêter.",
+    "status_resumed": "[REPRISE] Pause désactivée.",
+    "status_stopped": "[STOP] Arrêt demandé (touche S).",
+    "check_message": "En pause. Appuyez sur R pour Reprendre, S pour tout arrêter.",
+    "help_title": "⏸  Pause pendant la commande",
+    "help_console": "Console :",
+    "help_keys": "P ou Espace = Pause, R = Reprendre, S = Tout Arrêter",
+    "help_browser": "Navigateur : clic, scroll ou frappe  →  Pause automatique"
+  },
+  
+  "errors": {
+    "playwright_missing": "[KO] Erreur : Playwright manquant",
+    "config_missing": "[FATAL] Fichier de configuration {file} manquant.",
+    "invalid_choice": "[!] Choix invalide",
+    "invalid_number": "[!] Numéro invalide",
+    "invalid_indices": "[!] Aucun indice valide (ex: 1,2,3)",
+    "invalid_url": "[!] URL invalide : '{url}' (doit commencer par http:// ou https://)",
+    "no_profiles": "[!] Aucun profil dans profiles/",
+    "no_urls": "[!] Aucune URL valide sélectionnée",
+    "profile_read_error": "[!] Erreur lecture profil: {error}",
+    "profile_save_error": "[!] Erreur sauvegarde: {error}",
+    "config_load_error": "[!] Impossible de charger {file}: {error}",
+    "navigation_failed": "[ERR] Navigation échouée après {attempts} tentatives",
+    "element_not_found": "[ERR] Élément introuvable : {selector}",
+    "fatal_error": "[ERR] Erreur fatale : {error}"
+  },
+  
+  "success": {
+    "profile_saved": "[OK] Profil sauvegardé : {name}",
+    "profile_deleted": "[OK] Profil '{name}' supprimé.",
+    "profile_reset": "[OK] Profil '{name}' reset.",
+    "profile_created": "[OK] Profil créé : {name}",
+    "cookies_saved": "[OK] Cookies sauvegardés ({count} cookies)",
+    "cookies_loaded": "[OK] Cookies chargés ({count} cookies)",
+    "process_success": "[OK] Processus terminé avec succès",
+    "field_modified": "[OK] Modifié : {value}",
+    "value_kept": "[--] Valeur conservée",
+    "pickup_selected": "[OK] Point relais sélectionné : {name}",
+    "promo_applied": "[OK] Code promo appliqué"
+  },
+  
+  "info": {
+    "navigation_to": "[INFO] Navigation vers {url}",
+    "profile_info": "[INFO] PROFIL: {name}",
+    "grouped_order": "[INFO] COMMANDE GROUPÉE: {count} articles",
+    "article_num": "Article #{num}: {url}",
+    "fingerprint_info": "[INFO] Fingerprint: {ua}",
+    "ip_recorded": "[INFO] IP enregistrée: {ip}",
+    "timezone_info": "[INFO] Timezone: {tz}",
+    "proxy_info": "[INFO] Proxy: {proxy}",
+    "delivery_info": "[INFO] Livraison profil : {type}",
+    "preferred_points": "[INFO] Points relais préférés : {points}",
+    "fallback_info": "[INFO] Fallback : premier disponible si aucun préféré trouvé",
+    "profile_type": "[INFO] Type de profil : {type}",
+    "no_cookies": "[INFO] Pas de cookies (session fraîche), vérification du panier ignorée",
+    "unified_profile": "[INFO] Profil unifié - Desktop et Mobile mis à jour",
+    "test_mode_active": "[MODE TEST] Activé - Le checkout s'arrêtera avant la validation du paiement",
+    "real_mode_active": "[MODE RÉEL] Activé - Le checkout validera le paiement automatiquement"
+  },
+  
+  "warnings": {
+    "timeout_phase": "[WARN] Timeout attente éléments phase ({seconds}s)",
+    "element_optional": "[WARN] Élément '{name}' non trouvé, peut-être déjà configuré",
+    "retry_attempt": "[WARN] Tentative {attempt}/{max} échouée, rechargement...",
+    "cookies_save_failed": "[WARN] Impossible de sauvegarder les cookies : {error}",
+    "cookies_load_failed": "[WARN] Impossible de charger les cookies : {error}",
+    "drawer_not_detected": "[WARN] Tiroir panier non détecté après tous les essais",
+    "no_preferred_found": "[WARN] Aucun point relais préféré trouvé (pas de fallback configuré)"
+  },
+  
+  "menu": {
+    "profile_selection": "SÉLECTION DU PROFIL",
+    "available_profiles": "PROFILS DISPONIBLES",
+    "modify_profile": "MODIFIER UN PROFIL",
+    "delete_profiles": "SÉLECTION DES PROFILS À SUPPRIMER",
+    "reset_profiles": "SÉLECTION DES PROFILS À RESET",
+    "profile_management": "GESTION DES PROFILS",
+    "real_mode": "MODE RÉEL - DONNÉES DE REEL.JSON",
+    "virtual_mode": "MODE VIRTUEL - GÉNÉRATION FICTIVE",
+    "test_cards_mode": "MODE TEST CARDS - CARTES OFFICIELLES",
+    "random_mode": "MODE TEST CARDS ALÉATOIRE",
+    "migration_mode": "MIGRATION VERS PROFILS UNIFIÉS",
+    "checkout_selection": "Checkout - Sélection profil et commande",
+    "fingerprint_test": "Test fingerprint - Sélection du profil",
+    "process_start": "DÉMARRAGE DES PROCESSUS",
+    "final_summary": "RÉSUMÉ FINAL",
+    "quit": "Au revoir !",
+    "press_enter": "Appuyez sur ENTRÉE pour quitter...",
+    "cancel": "Annuler",
+    "save": "Sauvegarder",
+    "all": "Tous",
+    "multiple": "Plusieurs (ex: 1,3,5)"
+  },
+  
+  "prompts": {
+    "profile_number": "Numéro du profil : ",
+    "choice": "Votre choix : ",
+    "field_number": "Numéro du champ (1-26) ou S/0 : ",
+    "new_value": "Nouvelle valeur pour {label} (vide = conserver) : ",
+    "confirm_delete": "Supprimer {count} profil(s) ? (o/N) : ",
+    "confirm_reset": "Reset {count} profil(s) ? (o/N) : ",
+    "url_input": "URL(s) (sép. par virgule) : ",
+    "indices_input": "Indices (ex: 1,3,5) : ",
+    "profiles_to_create": "Profil(s) à créer : ",
+    "num_profiles": "Nombre de profils à générer : "
+  },
+  
+  "labels": {
+    "identity": "IDENTITÉ",
+    "address": "ADRESSE", 
+    "payment": "PAIEMENT",
+    "delivery": "LIVRAISON",
+    "proxy": "PROXY",
+    "others": "AUTRES",
+    "readonly": "INFORMATIONS (lecture seule)",
+    "first_name": "Prénom",
+    "last_name": "Nom",
+    "email": "Email",
+    "phone": "Téléphone",
+    "country": "Pays",
+    "city": "Ville",
+    "zip_code": "Code postal",
+    "street": "Adresse",
+    "card_number": "N° carte",
+    "card_name": "Titulaire",
+    "card_expiry": "Expiration",
+    "card_cvv": "CVV",
+    "promo_code": "Code promo",
+    "delivery_type": "Type livraison",
+    "carrier": "Transporteur",
+    "strategy": "Stratégie",
+    "preferred_points": "Points préférés",
+    "fallback_first": "Fallback premier",
+    "proxy_enabled": "Proxy activé",
+    "proxy_type": "Type proxy",
+    "proxy_host": "Hôte:port",
+    "proxy_user": "Utilisateur",
+    "proxy_pass": "Mot de passe",
+    "entity_type": "Type entité",
+    "comment": "Commentaire",
+    "last_ip": "Dernière IP",
+    "never_connected": "(jamais connecté)",
+    "not_configured": "(non configuré)",
+    "empty": "(vide)"
+  },
+  
+  "status": {
+    "success_icon": "√",
+    "failure_icon": "✗",
+    "success_count": "Succès: {success}/{total}",
+    "processing": "[>>] Traitement : {name}",
+    "generation_progress": "[GÉNÉRATION EN COURS]",
+    "migration_progress": "[MIGRATION EN COURS]",
+    "completed": "TERMINÉ : {count} profil(s) créé(s)."
+  },
+  
+  "formats": {
+    "card_masked": "****{last4}",
+    "article_display": "Article {num}: {url}",
+    "profile_display": "Profil '{name}'",
+    "relaunch_single": "Relance: profil '{name}', site: {url}",
+    "relaunch_multiple": "Relance: profil '{name}', {count} site(s):"
+  }
+}

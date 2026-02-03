@@ -1,0 +1,56 @@
+{
+  "_description": "Configuration pour la sélection des points relais",
+  
+  "excluded_keywords": {
+    "_comment": "Mots à exclure lors de la détection des noms de points relais",
+    "prices": ["€", "EUR", "Gratuit", "Free"],
+    "labels": ["Total", "Sous-total", "Livraison", "Shipping"],
+    "misc": ["horaire", "schedule", "hours"]
+  },
+  
+  "clickable_roles": {
+    "_comment": "Rôles ARIA considérés comme cliquables pour la sélection",
+    "roles": ["button", "option", "radio", "listitem"]
+  },
+  
+  "change_point_patterns": {
+    "_comment": "Textes indiquant qu'on peut changer de point relais",
+    "patterns": [
+      "Changer de point",
+      "Modifier le point",
+      "Change pickup",
+      "Changer de point de retrait",
+      "Modifier le point de retrait"
+    ]
+  },
+  
+  "selection_strategy": {
+    "_comment": "Paramètres de la stratégie de sélection",
+    "per_selector_initial_timeout_divisor": 8,
+    "per_selector_initial_timeout_max_ms": 2500,
+    "overall_timeout_divisor": 100,
+    "wait_before_list_seconds_default": 2,
+    "wait_before_list_seconds_max": 3,
+    "change_button_post_delay_sec": 2,
+    "selection_retry_delay_sec": 0.5
+  },
+  
+  "js_fallback": {
+    "_comment": "Sélecteurs pour le fallback JavaScript",
+    "container_selector_default": "[role='dialog'], [role='listbox'], [class*='modal'], [class*='Modal'], [class*='drawer'], [class*='Drawer'], [class*='pickup'], [class*='relais'], [class*='relay'], [class*='point-retrait'], [class*='chronopost']",
+    "list_candidate_selector_default": "[class*='list'], [class*='item'], [class*='pickup'], [class*='relais']",
+    "option_selector_default": "[role='option']"
+  },
+  
+  "dom_snapshot": {
+    "_comment": "Sélecteurs pour les snapshots DOM",
+    "container_selectors": "[role='dialog'], [class*='modal'], [class*='drawer']",
+    "option_selector": "[role='option']"
+  },
+  
+  "validation": {
+    "_comment": "Règles de validation des noms de points",
+    "min_name_length": 3,
+    "exclude_price_patterns": ["^[\\d\\s,\\.]+$"]
+  }
+}

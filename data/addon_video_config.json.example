@@ -1,0 +1,5 @@
+{
+  "_comment": "Copier vers addon_video_config.json. Enregistrement vidéo Playwright (record_video_dir). Env: ADDON_VIDEO_ENABLED=1",
+  "enabled": false,
+  "dir": "data/recordings"
+}
