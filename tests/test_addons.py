@@ -397,6 +397,7 @@ class TestAddonAudit(unittest.TestCase):
 
 
 class TestAddonQueue(unittest.TestCase):
+    def test_queue_module_has_push_pop_register(self):
         mod = _load_addon("addon-queue", "addon_queue")
         self.assertIsNotNone(mod)
         self.assertTrue(hasattr(mod, "push"))
