@@ -94,7 +94,7 @@ Voir [docs/guide.md](docs/guide.md#tests) pour la référence complète (ports, 
 
 ## Publication (tag)
 
-Pour publier une version (ex. v1.2.20) :
+Pour publier une version (ex. v1.2.22) :
 
 1. **Tests** : `python -m unittest discover -s tests -p test_*.py` (ou Launcher [15], ou `run_tests.bat`).
 2. **VERSION et CHANGELOG** : mettre à jour si besoin (section [X.Y.Z] dans CHANGELOG, fichier `VERSION`). Le numéro dans `VERSION` doit correspondre à la version que vous taguez (même X.Y.Z que la section CHANGELOG).
