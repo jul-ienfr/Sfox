@@ -1,6 +1,6 @@
 # Plan de suite – Camoufox Optimizer
 
-**Version du plan** : 1.0 (finalisé). **Version du projet** : 1.2.23 (fichier `VERSION` ; détail dans [CHANGELOG.md](../CHANGELOG.md)).  
+**Version du plan** : 1.0 (finalisé). **Version du projet** : 1.2.25 (fichier `VERSION` ; détail dans [CHANGELOG.md](../CHANGELOG.md)).  
 **Document de référence** : livrable Phase 1 + add-ons + Launcher/scripts. Ce qui est livré est considéré comme terminé ; la section 5 liste un backlog optionnel.
 
 ---
@@ -117,6 +117,7 @@ Non bloquant ; à traiter selon besoin.
 - **Config spéciale core** : _proxy_override (addon-proxy), _record_video_dir (addon-video).
 - **Challenge detection** : execution_settings.challenge_detection ; solvers : flaresolverr, recaptcha_audio, tesseract, 2captcha, addon_captcha.
 - **Docs** : `README.md` (racine), `CHANGELOG.md`, `VERSION`, `docs/guide.md` (dont section Scripts), `addons/README.md`, `data/README.md`.
+- **Dashboard / API** : `scripts/run_dashboard.py` (port 8766), `scripts/run_api.py` (8765) ; addon-dashboard : `run_dashboard_server()`, `stop_dashboard_server()`. Voir [addons/addon-dashboard/README.md](../addons/addon-dashboard/README.md).
 - **Prérequis Python** : [README — Prérequis](../README.md#prérequis) (3.10+, testé en CI : 3.10, 3.11, 3.12, 3.13).
 - **Publication** : [README — Publication](../README.md#publication-tag) (checklist avant tag : tests, VERSION, CHANGELOG, tag et push).
 
@@ -159,4 +160,6 @@ Liste des améliorations ajoutées après la livraison du plan initial.
 | **Version** | 1.2.23 (VERSION, CHANGELOG.md) — scripts/merge_config.py CLI, doc (addons/README Merge de configs). |
 | **addon-dashboard** (suite) | README addon-dashboard (API, paramètres, run/stop) ; /api/status et exports CSV/JSON avec paramètres de requête (profile, status, period, url) ; liens export dynamiques ; stop_dashboard_server() ; test_dashboard_api_status_with_query_params_filters. |
 | **Tests** | Suite **66 tests**. Documentation (README, guide, tests/README, scripts/README, CONTRIBUTING, run_tests.bat, run_tests_with_coverage.bat, CI) mise à jour. |
+| **Version** | 1.2.24 (VERSION, CHANGELOG.md) — addon-dashboard (filtres API, export dynamique, stop_dashboard_server, README), 66 tests, doc mise à jour. |
+| **Version** | 1.2.25 (VERSION, CHANGELOG.md) — plan_suite section 6 Référence rapide : entrée « Dashboard / API » (run_dashboard, run_api, stop_dashboard_server, lien addon-dashboard/README). |
 | **Issues** | **.github/ISSUE_TEMPLATE/** : modèles Bug (bug_report.md), Évolution (feature_request.md) ; config.yml (blank_issues_enabled). CONTRIBUTING et README Structure : mention des modèles d'issues. |
