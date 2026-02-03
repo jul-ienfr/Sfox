@@ -43,14 +43,22 @@ def _filter_runs(
     """Filtre les runs selon profil, statut, période et URL."""
     out = list(runs)
     if period_days is not None and period_days > 0:
-        cutoff = _dt.now().replace(hour=0, minute=0, second=0, microsecond=0)
         try:
             from datetime import timedelta
-            cutoff = cutoff - timedelta(days=period_days)
+            cutoff = _dt.now() - timedelta(days=period_days)
+            cutoff_ts = cutoff.timestamp()
         except Exception:
-            pass
-        cutoff_iso = cutoff.isoformat()
-        out = [r for r in out if (r.get("started_at") or "") >= cutoff_iso]
+            cutoff_ts = 0.0
+        def _started_ts(r: dict) -> float:
+            s = r.get("started_at") or ""
+            if not s:
+                return 0.0
+            try:
+                d = _dt.fromisoformat(s.replace("Z", "+00:00"))
+                return d.timestamp()
+            except Exception:
+                return 0.0
+        out = [r for r in out if _started_ts(r) >= cutoff_ts]
     if profile is not None:
         if profile == "__none__":
             out = [r for r in out if (r.get("profile") or "").strip() == ""]

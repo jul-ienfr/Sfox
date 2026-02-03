@@ -54,6 +54,7 @@ Voir `docs/guide.md` section Add-ons pour plus de détails.
 ## Scripts CLI (depuis la racine du projet)
 
 - **Diff de configs** : `python scripts/diff_config.py site_configs/norev.json site_configs/norev_new.json` ou `--json` pour sortie JSON.
+- **Merge de configs** : `python scripts/merge_config.py site_configs/base.json site_configs/override.json` ou `--out result.json` pour écrire dans un fichier.
 - **Lint d’une config** : `python scripts/lint_config.py site_configs/norev.json`
 - **Validation des sélecteurs** : `python scripts/validate_selectors.py site_configs/norev.json` ou `--json` ; mode live (navigateur) : `--live [URL]` ou `--live` (utilise le premier domaine de la config), option `--no-headless` pour afficher le navigateur
 
