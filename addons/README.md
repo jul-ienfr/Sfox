@@ -67,6 +67,7 @@ Format de `data/addon_queue.json` : `{ "items": [ { "profile": "MonProfil", "url
 
 ## Voir aussi
 
+- [docs/README.md](../docs/README.md) : index de la documentation (guide, plan_suite, optimisations)
 - [docs/guide.md](../docs/guide.md) : sections **Add-on API (REST)** et **Add-on CAPTCHA**, scripts, dépannage
 - [src/README.md](../src/README.md) : modules principaux (addons_loader, checkout_runner, etc.)
 - [docs/plan_suite.md](../docs/plan_suite.md) : plan de livraison, **évolutions récentes** (changelog)

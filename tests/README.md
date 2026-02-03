@@ -26,6 +26,7 @@ Ou via le Launcher : **[15] Lancer les tests**.
 
 ## Voir aussi
 
+- [docs/README.md](../docs/README.md) — Index de la documentation (guide, plan_suite)
 - [docs/guide.md](../docs/guide.md) — Section Dépannage (tests échouent)
 - [src/README.md](../src/README.md) — Modules testés (auto_to_site_config pour test_migration ; addons pour test_addons)
 - [scripts/README.md](../scripts/README.md) — Launcher [15] pour lancer les tests

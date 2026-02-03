@@ -32,6 +32,7 @@ Fichiers créés automatiquement à l’usage : `addon_monitoring_metrics.json`,
 
 ## Voir aussi
 
+- [docs/README.md](../docs/README.md) : index de la documentation (guide, plan_suite)
 - [docs/guide.md](../docs/guide.md) : configuration JSON, add-ons (API, CAPTCHA), scripts, dépannage
 - [src/README.md](../src/README.md) : modules principaux (config_loader, addons_loader, etc.)
 - [addons/README.md](../addons/README.md) : liste des add-ons et fichiers de config associés

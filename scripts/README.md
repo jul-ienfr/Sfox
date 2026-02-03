@@ -29,6 +29,7 @@ python -B src/auto_to_site_config.py --migrate --dry-run
 
 ## Voir aussi
 
+- [docs/README.md](../docs/README.md) — Index de la documentation (guide, plan_suite)
 - [docs/guide.md](../docs/guide.md) — Section **Scripts**, add-ons, dépannage
 - [src/README.md](../src/README.md) — Modules appelés par les scripts (checkout_runner, auto_to_site_config, etc.)
 - [tests/README.md](../tests/README.md) — Lancer les tests (Launcher [15])
