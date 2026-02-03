@@ -30,7 +30,7 @@ Voir **Démarrage rapide**, **Scripts** et **Dépannage** dans [docs/guide.md](d
 
 | Dossier / fichier | Rôle |
 |-------------------|------|
-| `src/` | Code principal (checkout_runner, injection_engine, site_recorder, profile_manager, addons_loader, etc.) |
+| `src/` | Code principal (checkout_runner, injection_engine, site_recorder, addons_loader, etc.) ; voir [src/README.md](src/README.md) |
 | `addons/` | Add-ons (captcha, dashboard, api, i18n, queue, etc.) ; voir [addons/README.md](addons/README.md) |
 | `site_configs/` | Configurations JSON par domaine (sélecteurs, phases, paiement) ; voir [site_configs/README.md](site_configs/README.md) |
 | `data/` | Configs add-ons, settings, identités, fingerprints ; voir [data/README.md](data/README.md) |
