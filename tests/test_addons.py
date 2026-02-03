@@ -322,6 +322,44 @@ class TestAddonDashboard(unittest.TestCase):
             server.server_close()
 
 
+class TestAddonMonitoring(unittest.TestCase):
+    def test_monitoring_module_has_register_and_hooks(self):
+        mod = _load_addon("addon-monitoring", "addon_monitoring")
+        self.assertIsNotNone(mod)
+        self.assertTrue(hasattr(mod, "register"))
+        self.assertTrue(callable(mod.register))
+        self.assertTrue(hasattr(mod, "_before_run"))
+        self.assertTrue(callable(mod._before_run))
+        self.assertTrue(hasattr(mod, "_on_success"))
+        self.assertTrue(callable(mod._on_success))
+        self.assertTrue(hasattr(mod, "_on_failure"))
+        self.assertTrue(callable(mod._on_failure))
+        self.assertTrue(hasattr(mod, "_after_run"))
+        self.assertTrue(callable(mod._after_run))
+
+    def test_monitoring_before_run_appends_run(self):
+        mod = _load_addon("addon-monitoring", "addon_monitoring")
+        self.assertIsNotNone(mod)
+        import tempfile
+        fd, path = tempfile.mkstemp(suffix=".json")
+        os.close(fd)
+        try:
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump({"runs": [], "success_count": 0, "failure_count": 0}, f)
+            mod._METRICS_PATH = Path(path)
+            mod._load_metrics()
+            mod._before_run(profile_name="test_prof", urls=["https://example.com"])
+            self.assertEqual(len(mod._metrics["runs"]), 1)
+            run = mod._metrics["runs"][0]
+            self.assertEqual(run.get("profile"), "test_prof")
+            self.assertEqual(run.get("urls"), ["https://example.com"])
+            self.assertEqual(run.get("status"), "running")
+            self.assertIn("started_at", run)
+        finally:
+            if os.path.exists(path):
+                os.unlink(path)
+
+
 class TestAddonQueue(unittest.TestCase):
     def test_queue_module_has_push_pop_register(self):
         mod = _load_addon("addon-queue", "addon_queue")
