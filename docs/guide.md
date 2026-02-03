@@ -10,6 +10,7 @@ Ce document explique la structure et les options des fichiers de configuration J
 - [3. Fichier de Site](#3-fichier-de-site-ex-sitesnorevjson)
 - [Scripts](#scripts)
 - [Add-on API (REST)](#add-on-api-rest)
+- [Add-on Dashboard](#add-on-dashboard)
 - [Add-on CAPTCHA (reCAPTCHA)](#add-on-captcha-recaptcha)
 - [Dépannage](#dépannage)
 - [Voir aussi](#voir-aussi)
@@ -199,7 +200,7 @@ Pour appliquer les nouveaux paramètres par défaut (ex. `phase_element_wait_ms`
 #### Scripts et Launcher
 - **Ouvrir Data [5D]** : ouvre le dossier `data/` (configs addons, settings).
 - **Outils config [10]** : menu diff / lint / validate des site_config. En CLI : `python scripts/diff_config.py`, `scripts/lint_config.py`, `scripts/validate_selectors.py`.
-- **Dashboard [11]** : interface web http://127.0.0.1:8766/ et API `/api/status`. Interface en français par défaut ; ajouter `?locale=en` à l’URL pour l’anglais.
+- **Dashboard [11]** : interface web http://127.0.0.1:8766/ (filtres, exports CSV/JSON, pré-filtres par URL). Voir la section [Add-on Dashboard](#add-on-dashboard).
 - **Checkout depuis la file [12]** : consomme un élément de la file addon-queue (`data/addon_queue.json`) et lance le checkout.
 - **Migrer site_configs [13]** : applique les paramètres par défaut manquants à tous les JSON de `site_configs/`.
 - **API serveur [14]** : lance addon-api (http://127.0.0.1:8765/health et /status).
@@ -299,6 +300,39 @@ L’add-on **addon-api** expose un serveur HTTP minimal (port 8765 par défaut) 
 | GET | `/status` | Métriques addon-monitoring (même source que le dashboard). Réponse JSON : `runs`, `success_count`, `failure_count`. |
 
 Base URL par défaut : `http://127.0.0.1:8765`. Toute autre route renvoie 404.
+
+---
+
+## Add-on Dashboard
+
+L’add-on **addon-dashboard** sert une interface web (port 8766 par défaut) pour visualiser les runs enregistrés par addon-monitoring. Lancement : Launcher [11] ou `scripts/run_dashboard.py`. URL : `http://127.0.0.1:8766/`.
+
+### Langue et paramètres d’URL
+
+- **Langue** : interface en français par défaut ; ajouter `?locale=en` pour l’anglais.
+- **Pré-filtres** : au chargement, les paramètres d’URL suivants appliquent automatiquement les filtres :
+  - `profile` : nom du profil (ou vide pour « sans profil »)
+  - `status` : `success`, `failure` ou `running`
+  - `period` : `7` (7 derniers jours) ou `30` (30 derniers jours)
+  - `url` : URL du run (encodée si nécessaire) ou vide pour « sans URL »
+
+Exemple : `http://127.0.0.1:8766/?period=7&status=success` affiche uniquement les runs en succès des 7 derniers jours.
+
+### Filtres et affichage
+
+- **Filtres** : Profil, Statut (succès / échec / en cours), Période (tous / 7 j / 30 j), Site / URL. Le total affiché et les cartes (succès, échecs, en cours) sont calculés sur les runs filtrés.
+- **Graphique** : activité des 7 derniers jours (succès / échecs par jour).
+- **Tableau** : 30 derniers runs (profil, URL, début, statut, durée). Bouton **Rafraîchir** et option **Rafraîchir auto (30 s)**.
+
+### Exports
+
+| Lien / Endpoint | Description |
+|-----------------|-------------|
+| `/api/status` | Données brutes (JSON) : `runs`, `success_count`, `failure_count`. |
+| `/api/export/csv` | Téléchargement CSV (profile, url, started_at, status, finished_at, duration_sec). |
+| `/api/export/json` | Téléchargement JSON (même structure que `/api/status`, fichier `dashboard_metrics.json`). |
+
+Les données proviennent de `data/addon_monitoring_metrics.json` (rempli par addon-monitoring lors des checkouts).
 
 ---
 
