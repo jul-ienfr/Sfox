@@ -77,6 +77,12 @@ _HTML = """<!DOCTYPE html>
     <option value="failure" data-i18n="failure">Échec</option>
     <option value="running" data-i18n="running">En cours</option>
   </select>
+  <label for="filter-period" data-i18n="filter_period">Période :</label>
+  <select id="filter-period">
+    <option value="" data-i18n="period_all">Tous</option>
+    <option value="7" data-i18n="period_7d">7 derniers jours</option>
+    <option value="30" data-i18n="period_30d">30 derniers jours</option>
+  </select>
   <span class="muted" id="total-runs-line"><span data-i18n="total_label">Total :</span> <span id="total-runs-count">-</span> <span data-i18n="runs_count">run(s)</span></span>
 </div>
 
