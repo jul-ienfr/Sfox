@@ -157,4 +157,6 @@ Liste des améliorations ajoutées après la livraison du plan initial.
 | **Version** | 1.2.10 (VERSION, CHANGELOG.md) — docs/plan_suite.md section 6 Référence rapide : lien vers README Publication (checklist avant tag). |
 | **Dependabot** | **.github/dependabot.yml** : mises à jour pip et github-actions (mensuel). README Structure : entrée dependabot.yml. |
 | **Version** | 1.2.23 (VERSION, CHANGELOG.md) — scripts/merge_config.py CLI, doc (addons/README Merge de configs). |
+| **addon-dashboard** (suite) | README addon-dashboard (API, paramètres, run/stop) ; /api/status et exports CSV/JSON avec paramètres de requête (profile, status, period, url) ; liens export dynamiques ; stop_dashboard_server() ; test_dashboard_api_status_with_query_params_filters. |
+| **Tests** | Suite **66 tests**. Documentation (README, guide, tests/README, scripts/README, CONTRIBUTING, run_tests.bat, run_tests_with_coverage.bat, CI) mise à jour. |
 | **Issues** | **.github/ISSUE_TEMPLATE/** : modèles Bug (bug_report.md), Évolution (feature_request.md) ; config.yml (blank_issues_enabled). CONTRIBUTING et README Structure : mention des modèles d'issues. |
