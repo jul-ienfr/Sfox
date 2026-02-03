@@ -46,7 +46,8 @@ def main():
         while True:
             time.sleep(60)
     except KeyboardInterrupt:
-        pass
+        if hasattr(mod, "stop_api_server") and callable(mod.stop_api_server):
+            mod.stop_api_server()
     return 0
 
 

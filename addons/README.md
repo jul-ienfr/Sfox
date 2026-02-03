@@ -12,9 +12,9 @@ Les fonctionnalités optionnelles du checkout sont fournies sous forme d'add-ons
 | addon-scheduler | Planification globale (data/schedule.json) |
 | addon-queue | File d'URLs (data/addon_queue.json) |
 | addon-test-selectors | Validation config vs site (validate_config ; mode live : `--live [URL]` dans scripts/validate_selectors.py) |
-| addon-diff | Diff entre deux site_config (diff_config) |
+| addon-diff | Diff et merge entre deux site_config (diff_config, merge_config) ; voir [addon-diff/README.md](addon-diff/README.md) |
 | addon-lint | Lint config, code mort, doublons (lint_config) |
-| addon-api | API REST /health, /status (run_api_server) |
+| addon-api | API REST GET /health, GET /status ; rate limiting (60 req/min par client, 429 si dépassement) ; CORS ; run_api_server / stop_api_server |
 | addon-dashboard | Page web (résumé, graphique 7 jours, historique) + filtres profil/statut/période (7 ou 30 j)/site-URL + pré-filtres par URL (?profile=…&status=…&period=7|30&url=…) + Rafraîchir + auto 30 s + i18n (?locale=en) + /api/status + /api/export/csv + /api/export/json |
 | addon-proxy | Rotation proxy (data/addon_proxy_list.json) |
 | addon-video | Enregistrement vidéo Playwright (data/addon_video_config.json, _record_video_dir) |
@@ -70,6 +70,6 @@ Format de `data/addon_queue.json` : `{ "items": [ { "profile": "MonProfil", "url
 - [docs/README.md](../docs/README.md) : index de la documentation (guide, plan_suite, optimisations)
 - [docs/guide.md](../docs/guide.md) : sections **Add-on API (REST)** et **Add-on CAPTCHA**, scripts, dépannage
 - [src/README.md](../src/README.md) : modules principaux (addons_loader, checkout_runner, etc.)
-- [docs/plan_suite.md](../docs/plan_suite.md) : plan de livraison, **évolutions récentes** (changelog)
+- [docs/plan_suite.md](../docs/plan_suite.md) : plan de livraison, **évolutions récentes** (changelog), section 6 Référence rapide (hooks, prérequis Python, publication)
 - [data/README.md](../data/README.md) : fichiers de config des add-ons
 - [tests/README.md](../tests/README.md) : lancer les tests (addons couverts : diff, lint, validate_selectors, dashboard, api, i18n, captcha)

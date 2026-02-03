@@ -57,6 +57,41 @@ class TestAddonDiff(unittest.TestCase):
         self.assertIsInstance(result, dict)
         self.assertIn("error", result)
 
+    def test_diff_invalid_json_returns_error(self):
+        import tempfile
+        mod = _load_addon("addon-diff", "addon_diff")
+        self.assertIsNotNone(mod)
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False, encoding="utf-8") as f:
+            f.write("{ invalid json")
+            bad_path = f.name
+        try:
+            result = mod.diff_config(bad_path, "site_configs/kofi.json", output_format="json")
+            self.assertIsInstance(result, dict)
+            self.assertIn("error", result)
+        finally:
+            Path(bad_path).unlink(missing_ok=True)
+
+    def test_merge_config_same_file_returns_dict(self):
+        mod = _load_addon("addon-diff", "addon_diff")
+        self.assertIsNotNone(mod)
+        result = mod.merge_config("site_configs/kofi.json", "site_configs/kofi.json")
+        self.assertIsInstance(result, dict)
+        self.assertGreater(len(result), 0)
+
+    def test_merge_config_two_files_returns_merged(self):
+        mod = _load_addon("addon-diff", "addon_diff")
+        self.assertIsNotNone(mod)
+        result = mod.merge_config("site_configs/kofi.json", "site_configs/norev.json")
+        self.assertIsInstance(result, dict)
+        self.assertIn("selectors", result)
+
+    def test_merge_config_missing_file_returns_error(self):
+        mod = _load_addon("addon-diff", "addon_diff")
+        self.assertIsNotNone(mod)
+        result = mod.merge_config("site_configs/nonexistent.json", "site_configs/kofi.json")
+        self.assertIsInstance(result, str)
+        self.assertIn("introuvable", result)
+
 
 class TestAddonLint(unittest.TestCase):
     def test_lint_config_returns_tuple(self):
@@ -420,6 +455,60 @@ class TestAddonNotifications(unittest.TestCase):
             mod._CONFIG_PATH = orig
 
 
+class TestAddonPackaging(unittest.TestCase):
+    def test_packaging_module_has_register(self):
+        mod = _load_addon("addon-packaging", "addon_packaging")
+        self.assertIsNotNone(mod)
+        self.assertTrue(hasattr(mod, "register"))
+        self.assertTrue(callable(mod.register))
+
+
+class TestAddonTelemetry(unittest.TestCase):
+    def test_telemetry_module_has_register(self):
+        mod = _load_addon("addon-telemetry", "addon_telemetry")
+        self.assertIsNotNone(mod)
+        self.assertTrue(hasattr(mod, "register"))
+        self.assertTrue(callable(mod.register))
+
+    def test_telemetry_load_config_missing_uses_env_defaults(self):
+        mod = _load_addon("addon-telemetry", "addon_telemetry")
+        self.assertIsNotNone(mod)
+        orig = getattr(mod, "_CONFIG_PATH", None)
+        mod._CONFIG_PATH = ROOT / "data" / "nonexistent_telemetry_12345.json"
+        self.assertFalse(mod._CONFIG_PATH.exists())
+        mod._load_config()
+        self.assertIsInstance(mod._enabled, bool)
+        self.assertIsInstance(mod._endpoint_url, str)
+        if orig is not None:
+            mod._CONFIG_PATH = orig
+
+
+class TestAddonVideo(unittest.TestCase):
+    def test_video_module_has_register_and_hooks(self):
+        mod = _load_addon("addon-video", "addon_video")
+        self.assertIsNotNone(mod)
+        self.assertTrue(hasattr(mod, "register"))
+        self.assertTrue(callable(mod.register))
+        self.assertTrue(hasattr(mod, "_load_config"))
+        self.assertTrue(callable(mod._load_config))
+        self.assertTrue(hasattr(mod, "_on_config_loaded"))
+        self.assertTrue(callable(mod._on_config_loaded))
+
+    def test_video_load_config_missing_returns_tuple(self):
+        mod = _load_addon("addon-video", "addon_video")
+        self.assertIsNotNone(mod)
+        orig = getattr(mod, "_CONFIG_PATH", None)
+        mod._CONFIG_PATH = ROOT / "data" / "nonexistent_video_12345.json"
+        self.assertFalse(mod._CONFIG_PATH.exists())
+        result = mod._load_config()
+        self.assertIsInstance(result, tuple)
+        self.assertEqual(len(result), 2)
+        self.assertIsInstance(result[0], bool)
+        self.assertIsInstance(result[1], str)
+        if orig is not None:
+            mod._CONFIG_PATH = orig
+
+
 class TestAddonProxy(unittest.TestCase):
     def test_proxy_module_has_register_and_get_next_proxy(self):
         mod = _load_addon("addon-proxy", "addon_proxy")
@@ -567,6 +656,41 @@ class TestAddonApi(unittest.TestCase):
         finally:
             server.shutdown()
             server.server_close()
+
+    def test_api_rate_limit_returns_429(self):
+        mod = _load_addon("addon-api", "addon_api")
+        self.assertIsNotNone(mod)
+        # Limite à 2 requêtes pour ce test
+        orig_limit = getattr(mod, "_RATE_LIMIT_REQUESTS", 60)
+        mod._RATE_LIMIT_REQUESTS = 2
+        mod._client_timestamps.clear()
+        try:
+            server = HTTPServer(("127.0.0.1", 0), mod._Handler)
+            port = server.server_address[1]
+            thread = threading.Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            try:
+                for _ in range(2):
+                    with urllib.request.urlopen(
+                        f"http://127.0.0.1:{port}/health", timeout=2
+                    ) as resp:
+                        self.assertEqual(resp.status, 200)
+                req = urllib.request.Request(f"http://127.0.0.1:{port}/health")
+                with self.assertRaises(urllib.error.HTTPError) as ctx:
+                    urllib.request.urlopen(req, timeout=2)
+                self.assertEqual(ctx.exception.code, 429)
+            finally:
+                server.shutdown()
+                server.server_close()
+        finally:
+            mod._RATE_LIMIT_REQUESTS = orig_limit
+            mod._client_timestamps.clear()
+
+    def test_api_stop_api_server_exists(self):
+        mod = _load_addon("addon-api", "addon_api")
+        self.assertIsNotNone(mod)
+        self.assertTrue(hasattr(mod, "stop_api_server"))
+        self.assertTrue(callable(mod.stop_api_server))
 
 
 class TestAddonCaptcha(unittest.TestCase):
