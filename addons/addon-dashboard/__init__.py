@@ -113,8 +113,8 @@ _HTML = """<!DOCTYPE html>
   var locale = (params.get('locale') || 'fr').toLowerCase();
   if (locale !== 'en') locale = 'fr';
   var t = {
-    fr: { title: 'Checkout Dashboard', metrics_line: 'Métriques addon-monitoring', download_csv: 'Télécharger CSV', last_update: 'Dernière mise à jour :', refresh_btn: 'Rafraîchir', auto_refresh: 'Rafraîchir auto (30 s)', filter_profile: 'Profil :', filter_status: 'Statut :', filter_period: 'Période :', period_all: 'Tous', period_7d: '7 derniers jours', period_30d: '30 derniers jours', total_label: 'Total :', runs_count: 'run(s)', all: 'Tous', success: 'Succès', failures: 'Échecs', failure: 'Échec', running: 'En cours', activity_7d: 'Activité (7 derniers jours)', last_runs_30: 'Derniers runs (30)', th_profile: 'Profil', th_url: 'URL', th_start: 'Début', th_status: 'Statut', th_duration: 'Durée', no_runs: 'Aucun run', no_profile: '(sans profil)', error: 'Erreur : ' },
-    en: { title: 'Checkout Dashboard', metrics_line: 'addon-monitoring metrics', download_csv: 'Download CSV', last_update: 'Last update:', refresh_btn: 'Refresh', auto_refresh: 'Auto refresh (30 s)', filter_profile: 'Profile:', filter_status: 'Status:', filter_period: 'Period:', period_all: 'All', period_7d: 'Last 7 days', period_30d: 'Last 30 days', total_label: 'Total:', runs_count: 'run(s)', all: 'All', success: 'Success', failures: 'Failures', failure: 'Failure', running: 'Running', activity_7d: 'Activity (last 7 days)', last_runs_30: 'Last runs (30)', th_profile: 'Profile', th_url: 'URL', th_start: 'Start', th_status: 'Status', th_duration: 'Duration', no_runs: 'No runs', no_profile: '(no profile)', error: 'Error: ' }
+    fr: { title: 'Checkout Dashboard', metrics_line: 'Métriques addon-monitoring', download_csv: 'Télécharger CSV', last_update: 'Dernière mise à jour :', refresh_btn: 'Rafraîchir', auto_refresh: 'Rafraîchir auto (30 s)', filter_profile: 'Profil :', filter_status: 'Statut :', filter_period: 'Période :', filter_url: 'Site / URL :', period_all: 'Tous', period_7d: '7 derniers jours', period_30d: '30 derniers jours', total_label: 'Total :', runs_count: 'run(s)', all: 'Tous', success: 'Succès', failures: 'Échecs', failure: 'Échec', running: 'En cours', activity_7d: 'Activité (7 derniers jours)', last_runs_30: 'Derniers runs (30)', th_profile: 'Profil', th_url: 'URL', th_start: 'Début', th_status: 'Statut', th_duration: 'Durée', no_runs: 'Aucun run', no_profile: '(sans profil)', no_url: '(sans URL)', error: 'Erreur : ' },
+    en: { title: 'Checkout Dashboard', metrics_line: 'addon-monitoring metrics', download_csv: 'Download CSV', last_update: 'Last update:', refresh_btn: 'Refresh', auto_refresh: 'Auto refresh (30 s)', filter_profile: 'Profile:', filter_status: 'Status:', filter_period: 'Period:', filter_url: 'Site / URL:', period_all: 'All', period_7d: 'Last 7 days', period_30d: 'Last 30 days', total_label: 'Total:', runs_count: 'run(s)', all: 'All', success: 'Success', failures: 'Failures', failure: 'Failure', running: 'Running', activity_7d: 'Activity (last 7 days)', last_runs_30: 'Last runs (30)', th_profile: 'Profile', th_url: 'URL', th_start: 'Start', th_status: 'Status', th_duration: 'Duration', no_runs: 'No runs', no_profile: '(no profile)', no_url: '(no URL)', error: 'Error: ' }
   };
   window.dashboardLocale = locale;
   window.dashboardI18n = t[locale];
@@ -128,6 +128,8 @@ _HTML = """<!DOCTYPE html>
   if (fs && t[locale].filter_status) fs.setAttribute('aria-label', t[locale].filter_status);
   var fperiod = document.getElementById('filter-period');
   if (fperiod && t[locale].filter_period) fperiod.setAttribute('aria-label', t[locale].filter_period);
+  var furl = document.getElementById('filter-url');
+  if (furl && t[locale].filter_url) furl.setAttribute('aria-label', t[locale].filter_url);
   var autoCb = document.getElementById('auto-refresh');
   if (autoCb && t[locale].auto_refresh) autoCb.setAttribute('aria-label', t[locale].auto_refresh);
 })();
@@ -176,6 +178,11 @@ _HTML = """<!DOCTYPE html>
       else runs = runs.filter(function(r) { return (r.profile || '').trim() === profile; });
     }
     if (status) runs = runs.filter(function(r) { return (r.status || '') === status; });
+    var urlFilter = (document.getElementById('filter-url').value || '').trim();
+    if (urlFilter) {
+      if (urlFilter === '__none__') runs = runs.filter(function(r) { var u = (r.urls || [])[0]; return !u || (u + '').trim() === ''; });
+      else runs = runs.filter(function(r) { return ((r.urls || [])[0] || '') === urlFilter; });
+    }
     var successCount = runs.filter(function(r) { return r.status === 'success'; }).length;
     var failureCount = runs.filter(function(r) { return r.status === 'failure'; }).length;
     var runningCount = runs.filter(function(r) { return r.status === 'running'; }).length;
