@@ -119,6 +119,7 @@ Non bloquant ; à traiter selon besoin.
 - **Docs** : `README.md` (racine), `CHANGELOG.md`, `VERSION`, `docs/guide.md` (dont section Scripts), `addons/README.md`, `data/README.md`.
 - **Add-ons** : [addons/README.md](../addons/README.md) — liste des add-ons, `addons/addons.json`, hooks ; Launcher [11] dashboard, [12] queue, [14] API, [15] tests.
 - **Data** : [data/README.md](../data/README.md) — fichiers exemple (addon_queue.json.example, schedule.json, addon_proxy_list.json.example, etc.) ; Launcher [5D] ouvrir dossier Data.
+- **Profils** : [profiles/README.md](../profiles/README.md) — profils checkout (identité, fingerprint) ; Launcher [1] créer/gérer profils, [2] ouvrir dossier Profils.
 - **Site configs** : [site_configs/README.md](../site_configs/README.md) — configs par site (JSON) ; Launcher [5] Configs sites ; diff/lint/validate via [10].
 - **Scripts** : [scripts/README.md](../scripts/README.md) — run_dashboard [11], run_api [14], run_config_tools [10], run_migrate_configs [13], run_checkout_from_queue [12], merge_config, diff_config, lint_config, validate_selectors.
 - **src (Core)** : [src/README.md](../src/README.md) — checkout_runner, injection_engine, auto_to_site_config, site_recorder, session_to_auto, auto_to_playwright, migrate_fingerprints ; modules appelés par les scripts et le Launcher.
@@ -183,4 +184,5 @@ Liste des améliorations ajoutées après la livraison du plan initial.
 | **Version** | 1.2.35 (VERSION, CHANGELOG.md) — plan_suite section 6 Référence rapide : entrée « src (Core) » (src/README, checkout_runner, injection_engine, etc.) ; entrées « Sécurité », « Contrib », « Launcher ». |
 | **addon-dashboard** (suite) | En-têtes CORS sur les routes API ; OPTIONS preflight ; README (CORS, section Tests). Test test_dashboard_options_api_status_returns_cors. Suite **70 tests**. |
 | **Version** | 1.2.32 (VERSION, CHANGELOG.md) — addon-dashboard CORS (en-têtes, OPTIONS), README/manifest/addons/README, 70 tests. |
+| **addon-dashboard** (suite) | GET `/api/health` (health check, comme addon-api). README et guide : entrée API. Test test_dashboard_api_health_returns_ok. Suite **70 tests**. |
 | **Issues** | **.github/ISSUE_TEMPLATE/** : modèles Bug (bug_report.md), Évolution (feature_request.md) ; config.yml (blank_issues_enabled). CONTRIBUTING et README Structure : mention des modèles d'issues. |
