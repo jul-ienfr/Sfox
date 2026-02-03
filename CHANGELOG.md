@@ -7,7 +7,15 @@ Toutes les modifications notables du projet sont consignées ici.
 ## [Non publié]
 
 - Prochaines évolutions à définir.
-- **Publication** : pour taguer la version 1.2.34 : `git tag v1.2.34` puis `git push origin v1.2.34` (voir README, section Publication). *Version actuelle en développement : 1.2.34.*
+- **Publication** : pour taguer la version 1.2.35 : `git tag v1.2.35` puis `git push origin v1.2.35` (voir README, section Publication). *Version actuelle en développement : 1.2.35.*
+
+---
+
+## [1.2.35] - 2025-02-03
+
+### Modifié
+
+- **docs/plan_suite.md** : section 6 Référence rapide — entrée « src (Core) » (lien src/README, checkout_runner, injection_engine, auto_to_site_config, site_recorder, etc.) ; entrées « Sécurité », « Contrib » et « Launcher » (SECURITY.md, CONTRIBUTING.md, section 3, touches [1]-[16], Launcher.bat).
 
 ---
 

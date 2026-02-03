@@ -180,6 +180,7 @@ Liste des améliorations ajoutées après la livraison du plan initial.
 | **Version** | 1.2.32 (VERSION, CHANGELOG.md) — plan_suite section 6 Référence rapide : entrées « Contrib » et « Launcher » (CONTRIBUTING.md, section 3, touches [1]-[16], Launcher.bat). |
 | **Version** | 1.2.33 (VERSION, CHANGELOG.md) — plan_suite section 6 Référence rapide : entrée « Add-ons » (addons/README, addons.json, hooks ; Launcher [11]-[15]) ; entrées « Contrib » et « Launcher ». |
 | **Version** | 1.2.34 (VERSION, CHANGELOG.md) — plan_suite section 6 Référence rapide : entrée « Sécurité » (SECURITY.md) ; entrées « Contrib » et « Launcher ». |
+| **Version** | 1.2.35 (VERSION, CHANGELOG.md) — plan_suite section 6 Référence rapide : entrée « src (Core) » (src/README, checkout_runner, injection_engine, etc.) ; entrées « Sécurité », « Contrib », « Launcher ». |
 | **addon-dashboard** (suite) | En-têtes CORS sur les routes API ; OPTIONS preflight ; README (CORS, section Tests). Test test_dashboard_options_api_status_returns_cors. Suite **70 tests**. |
 | **Version** | 1.2.32 (VERSION, CHANGELOG.md) — addon-dashboard CORS (en-têtes, OPTIONS), README/manifest/addons/README, 70 tests. |
 | **Issues** | **.github/ISSUE_TEMPLATE/** : modèles Bug (bug_report.md), Évolution (feature_request.md) ; config.yml (blank_issues_enabled). CONTRIBUTING et README Structure : mention des modèles d'issues. |
