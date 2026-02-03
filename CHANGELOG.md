@@ -6,8 +6,17 @@ Toutes les modifications notables du projet sont consignées ici.
 
 ## [Non publié]
 
+- **Tests** : test_dashboard_api_export_csv_with_query_params_filters (export CSV avec paramètres de requête). Suite à **67 tests**.
 - Prochaines évolutions à définir.
-- **Publication** : pour taguer la version 1.2.25 : `git tag v1.2.25` puis `git push origin v1.2.25` (voir README, section Publication). *Version actuelle en développement : 1.2.25.*
+- **Publication** : pour taguer la version 1.2.26 : `git tag v1.2.26` puis `git push origin v1.2.26` (voir README, section Publication). *Version actuelle en développement : 1.2.26.*
+
+---
+
+## [1.2.26] - 2025-02-03
+
+### Modifié
+
+- **docs/plan_suite.md** : section 6 Référence rapide — entrée « Tests » (lien tests/README, 67 tests, Launcher [15], run_tests.bat, run_tests_with_coverage.bat, commande unittest).
 
 ---
 
@@ -27,7 +36,7 @@ Toutes les modifications notables du projet sont consignées ici.
 
 ### Modifié
 
-- **Tests** : suite à **66 tests**. Documentation mise à jour (README, guide, tests/README, scripts/README, CONTRIBUTING, run_tests.bat, run_tests_with_coverage.bat, .github/workflows/tests.yml).
+- **Tests** : suite à **67 tests**. Documentation mise à jour (README, guide, tests/README, scripts/README, CONTRIBUTING, run_tests.bat, run_tests_with_coverage.bat, .github/workflows/tests.yml).
 
 ---
 

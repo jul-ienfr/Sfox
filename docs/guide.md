@@ -384,7 +384,7 @@ Elles surchargent le fichier si définies :
 
 Depuis la racine du projet : `python -m unittest discover -s tests -p test_*.py` (ajoutez `-v` pour le mode verbeux). Ou Launcher **[15] Lancer les tests**. Sous Windows : double-cliquer sur `run_tests.bat` à la racine.
 
-La suite couvre **66 tests** : addons (diff, lint, validate_selectors, dashboard, api, monitoring, audit, queue, scheduler, notifications, proxy, telemetry, video, i18n, captcha), migration et validation des site_configs. Voir [tests/README.md](../tests/README.md) pour le détail des fichiers de test et des prérequis (`site_configs/kofi.json`, `site_configs/norev.json` pour certains tests).
+La suite couvre **67 tests** : addons (diff, lint, validate_selectors, dashboard, api, monitoring, audit, queue, scheduler, notifications, proxy, telemetry, video, i18n, captcha), migration et validation des site_configs. Voir [tests/README.md](../tests/README.md) pour le détail des fichiers de test et des prérequis (`site_configs/kofi.json`, `site_configs/norev.json` pour certains tests).
 
 **CI (GitHub Actions)** : les tests sont exécutés automatiquement à chaque push et pull request sur les branches `main` et `master`. Workflow : `.github/workflows/tests.yml` (Python 3.10, 3.11, 3.12, 3.13). Un rapport de **couverture** (`coverage report -m`) est affiché dans les logs de la CI.
 
@@ -404,7 +404,7 @@ La suite couvre **66 tests** : addons (diff, lint, validate_selectors, dashboard
 - **Les champs ne sont pas remplis** : la config site peut être obsolète (sélecteurs changés). Utiliser [4] Site Recorder pour réenregistrer un parcours, ou [10] Outils config pour valider/diff les sélecteurs. Tester en mode live : `python scripts/validate_selectors.py site_configs/<site>.json --live [URL]`.
 - **CAPTCHA bloquant** : activer addon-captcha dans `addons/addons.json`, configurer `data/addon_captcha_config.json` (clé API ; fournisseur : 2Captcha, Anti-Captcha ou CapMonster Cloud) et ajouter `addon_captcha` dans `execution_settings.challenge_detection.solvers` de la config site. Voir la section « Add-on CAPTCHA » ci-dessus.
 - **Erreur "config invalide" ou "phases_order vide"** : lancer la migration des configs (Launcher [13] ou `python -B src/auto_to_site_config.py --migrate --dry-run` pour un aperçu).
-- **Les tests échouent** : voir la section [Tests](#tests) ci-dessus (commande, Launcher [15], 66 tests). Vérifier que `site_configs/kofi.json` et `site_configs/norev.json` existent pour certains tests addons.
+- **Les tests échouent** : voir la section [Tests](#tests) ci-dessus (commande, Launcher [15], 67 tests). Vérifier que `site_configs/kofi.json` et `site_configs/norev.json` existent pour certains tests addons.
 - **Menu en anglais** : Launcher [16] affiche le menu dans la locale courante (variable d'environnement `LOCALE=en` pour l'anglais). Ou exécuter `set LOCALE=en` avant de lancer le Launcher.
 
 ---
