@@ -26,6 +26,7 @@ Voir **Démarrage rapide**, **Scripts** et **Dépannage** dans [docs/guide.md](d
 | [site_configs/README.md](site_configs/README.md) | Configurations par site (création, migration, validation) |
 | [scripts/README.md](scripts/README.md) | Liste des scripts CLI et touches Launcher |
 | [tests/README.md](tests/README.md) | Comment lancer les tests, contenu de test_addons et test_migration |
+| [profiles/README.md](profiles/README.md) | Profils (Launcher [1], structure metadata, profile_manager) |
 | [CHANGELOG.md](CHANGELOG.md) | Historique des évolutions et corrections |
 
 ## Structure du projet
@@ -86,3 +87,4 @@ git push origin v1.0.0
 - [scripts/README.md](scripts/README.md) — Scripts CLI et touches Launcher
 - [site_configs/README.md](site_configs/README.md) — Configurations par site
 - [tests/README.md](tests/README.md) — Lancer les tests (Launcher [15])
+- [profiles/README.md](profiles/README.md) — Profils (Launcher [1], structure)
