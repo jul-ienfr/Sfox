@@ -58,7 +58,7 @@ _HTML = """<!DOCTYPE html>
 </head>
 <body>
 <h1 data-i18n="title">Checkout Dashboard</h1>
-<p class="muted"><span data-i18n="metrics_line">Métriques addon-monitoring</span> · <a href="/api/status">/api/status</a> (JSON) · <a href="/api/export/csv" data-i18n="download_csv">Télécharger CSV</a></p>
+<p class="muted"><span data-i18n="metrics_line">Métriques addon-monitoring</span> · <a href="/api/status">/api/status</a> (JSON) · <a href="/api/export/csv" data-i18n="download_csv">Télécharger CSV</a> · <a href="/api/export/json" data-i18n="download_json">Télécharger JSON</a></p>
 <p class="muted" id="last-update-line"><span data-i18n="last_update">Dernière mise à jour :</span> <span id="last-update">-</span></p>
 <div class="refresh-row">
   <button type="button" id="refresh-btn" data-i18n="refresh_btn">Rafraîchir</button>
@@ -113,8 +113,8 @@ _HTML = """<!DOCTYPE html>
   var locale = (params.get('locale') || 'fr').toLowerCase();
   if (locale !== 'en') locale = 'fr';
   var t = {
-    fr: { title: 'Checkout Dashboard', metrics_line: 'Métriques addon-monitoring', download_csv: 'Télécharger CSV', last_update: 'Dernière mise à jour :', refresh_btn: 'Rafraîchir', auto_refresh: 'Rafraîchir auto (30 s)', filter_profile: 'Profil :', filter_status: 'Statut :', filter_period: 'Période :', filter_url: 'Site / URL :', period_all: 'Tous', period_7d: '7 derniers jours', period_30d: '30 derniers jours', total_label: 'Total :', runs_count: 'run(s)', all: 'Tous', success: 'Succès', failures: 'Échecs', failure: 'Échec', running: 'En cours', activity_7d: 'Activité (7 derniers jours)', last_runs_30: 'Derniers runs (30)', th_profile: 'Profil', th_url: 'URL', th_start: 'Début', th_status: 'Statut', th_duration: 'Durée', no_runs: 'Aucun run', no_profile: '(sans profil)', no_url: '(sans URL)', error: 'Erreur : ' },
-    en: { title: 'Checkout Dashboard', metrics_line: 'addon-monitoring metrics', download_csv: 'Download CSV', last_update: 'Last update:', refresh_btn: 'Refresh', auto_refresh: 'Auto refresh (30 s)', filter_profile: 'Profile:', filter_status: 'Status:', filter_period: 'Period:', filter_url: 'Site / URL:', period_all: 'All', period_7d: 'Last 7 days', period_30d: 'Last 30 days', total_label: 'Total:', runs_count: 'run(s)', all: 'All', success: 'Success', failures: 'Failures', failure: 'Failure', running: 'Running', activity_7d: 'Activity (last 7 days)', last_runs_30: 'Last runs (30)', th_profile: 'Profile', th_url: 'URL', th_start: 'Start', th_status: 'Status', th_duration: 'Duration', no_runs: 'No runs', no_profile: '(no profile)', no_url: '(no URL)', error: 'Error: ' }
+    fr: { title: 'Checkout Dashboard', metrics_line: 'Métriques addon-monitoring', download_csv: 'Télécharger CSV', download_json: 'Télécharger JSON', last_update: 'Dernière mise à jour :', refresh_btn: 'Rafraîchir', auto_refresh: 'Rafraîchir auto (30 s)', filter_profile: 'Profil :', filter_status: 'Statut :', filter_period: 'Période :', filter_url: 'Site / URL :', period_all: 'Tous', period_7d: '7 derniers jours', period_30d: '30 derniers jours', total_label: 'Total :', runs_count: 'run(s)', all: 'Tous', success: 'Succès', failures: 'Échecs', failure: 'Échec', running: 'En cours', activity_7d: 'Activité (7 derniers jours)', last_runs_30: 'Derniers runs (30)', th_profile: 'Profil', th_url: 'URL', th_start: 'Début', th_status: 'Statut', th_duration: 'Durée', no_runs: 'Aucun run', no_profile: '(sans profil)', no_url: '(sans URL)', error: 'Erreur : ' },
+    en: { title: 'Checkout Dashboard', metrics_line: 'addon-monitoring metrics', download_csv: 'Download CSV', download_json: 'Download JSON', last_update: 'Last update:', refresh_btn: 'Refresh', auto_refresh: 'Auto refresh (30 s)', filter_profile: 'Profile:', filter_status: 'Status:', filter_period: 'Period:', filter_url: 'Site / URL:', period_all: 'All', period_7d: 'Last 7 days', period_30d: 'Last 30 days', total_label: 'Total:', runs_count: 'run(s)', all: 'All', success: 'Success', failures: 'Failures', failure: 'Failure', running: 'Running', activity_7d: 'Activity (last 7 days)', last_runs_30: 'Last runs (30)', th_profile: 'Profile', th_url: 'URL', th_start: 'Start', th_status: 'Status', th_duration: 'Duration', no_runs: 'No runs', no_profile: '(no profile)', no_url: '(no URL)', error: 'Error: ' }
   };
   window.dashboardLocale = locale;
   window.dashboardI18n = t[locale];
@@ -372,6 +372,21 @@ class _Handler(BaseHTTPRequestHandler):
             self.send_header("Content-Disposition", 'attachment; filename="dashboard_metrics.csv"')
             self.end_headers()
             self.wfile.write(csv_content.encode("utf-8-sig"))
+        elif self.path == "/api/export/json":
+            metrics_path = _BASE_DIR / "data" / "addon_monitoring_metrics.json"
+            data = {"runs": [], "success_count": 0, "failure_count": 0}
+            if metrics_path.exists():
+                try:
+                    with open(metrics_path, "r", encoding="utf-8") as f:
+                        data = json.load(f)
+                except Exception:
+                    pass
+            json_content = json.dumps(data, ensure_ascii=False, indent=2)
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Disposition", 'attachment; filename="dashboard_metrics.json"')
+            self.end_headers()
+            self.wfile.write(json_content.encode("utf-8"))
         else:
             self.send_response(404)
             self.end_headers()
