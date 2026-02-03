@@ -7,7 +7,23 @@ Toutes les modifications notables du projet sont consignées ici.
 ## [Non publié]
 
 - Prochaines évolutions à définir.
-- **Publication** : pour taguer la version 1.2.32 : `git tag v1.2.32` puis `git push origin v1.2.32` (voir README, section Publication). *Version actuelle en développement : 1.2.32.*
+- **Publication** : pour taguer la version 1.2.34 : `git tag v1.2.34` puis `git push origin v1.2.34` (voir README, section Publication). *Version actuelle en développement : 1.2.34.*
+
+---
+
+## [1.2.34] - 2025-02-03
+
+### Modifié
+
+- **docs/plan_suite.md** : section 6 Référence rapide — entrée « Sécurité » (lien SECURITY.md, politique de sécurité) ; entrées « Contrib » et « Launcher » (CONTRIBUTING.md, section 3, touches [1]-[16], Launcher.bat).
+
+---
+
+## [1.2.33] - 2025-02-03
+
+### Modifié
+
+- **docs/plan_suite.md** : section 6 Référence rapide — entrée « Add-ons » (lien addons/README, addons.json, hooks ; Launcher [11] [12] [14] [15]) ; entrées « Contrib » et « Launcher » (CONTRIBUTING.md, section 3, touches [1]-[16], Launcher.bat).
 
 ---
 
