@@ -254,10 +254,34 @@ _HTML = """<!DOCTYPE html>
     if (curProfile && Array.prototype.slice.call(sel.options).some(function(o) { return o.value === curProfile; })) sel.value = curProfile;
   }
 
+  function buildUrlOptions() {
+    var sel = document.getElementById('filter-url');
+    var curUrl = sel.value;
+    var urls = [];
+    var seen = {};
+    allRuns.forEach(function(r) {
+      var u = ((r.urls || [])[0] || '').trim();
+      var key = u === '' ? '\x00none' : u;
+      if (!seen[key]) { seen[key] = true; urls.push(key); }
+    });
+    urls.sort();
+    var noUrl = (window.dashboardI18n && window.dashboardI18n.no_url) ? window.dashboardI18n.no_url : '(sans URL)';
+    var allLabel = (window.dashboardI18n && window.dashboardI18n.all) ? window.dashboardI18n.all : 'Tous';
+    sel.innerHTML = '<option value="" data-i18n="all">' + allLabel + '</option>';
+    urls.forEach(function(u) {
+      var opt = document.createElement('option');
+      opt.value = u === '\x00none' ? '__none__' : u;
+      opt.textContent = u === '\x00none' ? noUrl : (u.length > 50 ? u.slice(0, 47) + '...' : u);
+      sel.appendChild(opt);
+    });
+    if (curUrl && Array.prototype.slice.call(sel.options).some(function(o) { return o.value === curUrl; })) sel.value = curUrl;
+  }
+
   function loadData() {
     fetch('/api/status').then(function(r) { return r.json(); }).then(function(d) {
       allRuns = d.runs || [];
       buildProfileOptions();
+      buildUrlOptions();
       applyFilter();
       var el = document.getElementById('last-update');
       if (el) el.textContent = new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit', second:'2-digit'});
@@ -278,6 +302,7 @@ _HTML = """<!DOCTYPE html>
   document.getElementById('filter-profile').addEventListener('change', applyFilter);
   document.getElementById('filter-status').addEventListener('change', applyFilter);
   document.getElementById('filter-period').addEventListener('change', applyFilter);
+  document.getElementById('filter-url').addEventListener('change', applyFilter);
   loadData();
 })();
 </script>
