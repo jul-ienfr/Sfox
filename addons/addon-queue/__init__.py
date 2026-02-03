@@ -7,7 +7,7 @@ Un script externe ou le Launcher peut consommer la file (pop prochaine URL) et l
 
 import json
 from pathlib import Path
-from datetime import datetime
+from datetime import datetime, timezone
 
 _ADDON_DIR = Path(__file__).resolve().parent
 _BASE_DIR = _ADDON_DIR.parent.parent

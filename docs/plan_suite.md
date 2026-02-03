@@ -1,6 +1,6 @@
 # Plan de suite – Camoufox Optimizer
 
-**Version du plan** : 1.0 (finalisé). **Version du projet** : 1.2.44 (fichier `VERSION` ; détail dans [CHANGELOG.md](../CHANGELOG.md)).  
+**Version du plan** : 1.0 (finalisé). **Version du projet** : 1.2.45 (fichier `VERSION` ; détail dans [CHANGELOG.md](../CHANGELOG.md)).  
 **Document de référence** : livrable Phase 1 + add-ons + Launcher/scripts. Ce qui est livré est considéré comme terminé ; la section 5 liste un backlog optionnel.
 
 ---
@@ -36,7 +36,7 @@
 | addon-monitoring | data/addon_monitoring_metrics.json ; after_run pour runs "running" |
 | addon-notifications | data/addon_notifications_config.json ; webhook + Discord |
 | addon-scheduler | data/schedule.json ; before_run attente start_at |
-| addon-queue | data/addon_queue.json ; push/pop, Launcher [12] |
+| addon-queue | data/addon_queue.json ; push/pop, Launcher [12] ; [addon-queue/README.md](../addons/addon-queue/README.md) |
 | addon-test-selectors | validate_config ; scripts/validate_selectors.py |
 | addon-diff | diff_config ; scripts/diff_config.py |
 | addon-lint | lint_config ; scripts/lint_config.py |
@@ -117,7 +117,9 @@ Non bloquant ; à traiter selon besoin.
 - **Config spéciale core** : _proxy_override (addon-proxy), _record_video_dir (addon-video).
 - **Challenge detection** : execution_settings.challenge_detection ; solvers : flaresolverr, recaptcha_audio, tesseract, 2captcha, addon_captcha.
 - **Docs** : `README.md` (racine), `CHANGELOG.md`, `VERSION`, `docs/guide.md` (dont section Scripts), `addons/README.md`, `data/README.md`.
+- **Guide** : [docs/guide.md](../docs/guide.md) — guide complet (phases, flux paiement, scripts, add-ons API/Dashboard/CAPTCHA, section Tests, dépannage).
 - **Add-ons** : [addons/README.md](../addons/README.md) — liste des add-ons, `addons/addons.json`, hooks ; Launcher [11] dashboard, [12] queue, [14] API, [15] tests.
+- **i18n** : addon-i18n — locales fr/en (`addons/addon-i18n/locales/fr.json`, `en.json`) ; variable d'environnement **LOCALE**=fr|en ; `get_message(key, locale)` ; Launcher [16] menu.
 - **Packaging** : [addons/addon-packaging/README.md](../addons/addon-packaging/README.md) — PyInstaller (`build_pyinstaller.py`), Docker (Dockerfile, requirements.txt).
 - **Data** : [data/README.md](../data/README.md) — fichiers exemple (addon_queue.json.example, schedule.json, addon_proxy_list.json.example, etc.) ; Launcher [5D] ouvrir dossier Data.
 - **Profils** : [profiles/README.md](../profiles/README.md) — profils checkout (identité, fingerprint) ; Launcher [1] créer/gérer profils, [2] ouvrir dossier Profils.
@@ -197,6 +199,8 @@ Liste des améliorations ajoutées après la livraison du plan initial.
 | **Version** | 1.2.42 (VERSION, CHANGELOG.md) — plan_suite section 6 Référence rapide : entrées « Coverage » et « Editorconfig » (.coveragerc, run_tests_with_coverage.bat, requirements-dev.txt, .editorconfig). |
 | **Version** | 1.2.43 (VERSION, CHANGELOG.md) — plan_suite section 6 Référence rapide : entrées « Packaging » et « Coverage » (addon-packaging/README, PyInstaller, Docker ; .coveragerc, run_tests_with_coverage.bat, requirements-dev.txt). |
 | **Version** | 1.2.44 (VERSION, CHANGELOG.md) — plan_suite section 6 Référence rapide : entrées « docs (index) » et « Coverage » (docs/README, .coveragerc, run_tests_with_coverage.bat, requirements-dev.txt). |
+| **Version** | 1.2.45 (VERSION, CHANGELOG.md) — plan_suite section 6 Référence rapide : entrée « i18n » (addon-i18n, locales fr/en, LOCALE, get_message, Launcher [16]). |
+| **Version** | 1.2.46 (VERSION, CHANGELOG.md) — plan_suite section 6 Référence rapide : entrée « Guide » (docs/guide.md, phases, flux paiement, scripts, add-ons, dépannage). |
 | **addon-dashboard** (suite) | En-têtes CORS sur les routes API ; OPTIONS preflight ; README (CORS, section Tests). Test test_dashboard_options_api_status_returns_cors. Suite **70 tests**. |
 | **Version** | 1.2.32 (VERSION, CHANGELOG.md) — addon-dashboard CORS (en-têtes, OPTIONS), README/manifest/addons/README, 70 tests. |
 | **addon-dashboard** (suite) | GET `/api/health` (health check, comme addon-api). README et guide : entrée API. Test test_dashboard_api_health_returns_ok. Suite **70 tests**. |

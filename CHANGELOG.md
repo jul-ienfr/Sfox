@@ -8,8 +8,25 @@ Toutes les modifications notables du projet sont consignées ici.
 
 - **addon-api** : README addon-api (API /health, /status, rate limiting, CORS, run_api_server, stop_api_server). addons/README : lien addon-api/README.md.
 - **addon-monitoring** : README addon-monitoring (données, hooks, activation, consommateurs dashboard/api). addons/README : lien addon-monitoring/README.md. docs/guide.md : liens addon-monitoring/README (section Dashboard, Dépannage).
+- **addon-queue** : correction import `timezone` dans `__init__.py` ; README addon-queue (données, push/pop, hooks, Launcher [12]). addons/README : lien addon-queue/README.md.
 - Prochaines évolutions à définir.
-- **Publication** : pour taguer la version 1.2.44 : `git tag v1.2.44` puis `git push origin v1.2.44` (voir README, section Publication). *Version actuelle en développement : 1.2.44.*
+- **Publication** : pour taguer la version 1.2.46 : `git tag v1.2.46` puis `git push origin v1.2.46` (voir README, section Publication). *Version actuelle en développement : 1.2.46.*
+
+---
+
+## [1.2.46] - 2025-02-03
+
+### Modifié
+
+- **docs/plan_suite.md** : section 6 Référence rapide — entrée « Guide » (lien docs/guide.md, phases, flux paiement, scripts, add-ons, dépannage).
+
+---
+
+## [1.2.45] - 2025-02-03
+
+### Modifié
+
+- **docs/plan_suite.md** : section 6 Référence rapide — entrée « i18n » (addon-i18n, locales fr/en, LOCALE, get_message, Launcher [16]).
 
 ---
 
