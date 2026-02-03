@@ -21,6 +21,7 @@ Voir **Démarrage rapide**, **Scripts** et **Dépannage** dans [docs/guide.md](d
 | [src/README.md](src/README.md) | Modules principaux (checkout_runner, injection_engine, addons_loader, etc.) |
 | [addons/README.md](addons/README.md) | Liste des add-ons, hooks, scripts CLI |
 | [data/README.md](data/README.md) | Fichiers de config (add-ons, settings, exemples) |
+| [docs/README.md](docs/README.md) | Index de la documentation (guide, plan_suite, optimisations, etc.) |
 | [docs/plan_suite.md](docs/plan_suite.md) | Plan de livraison, backlog, **évolutions récentes** (changelog) |
 | [site_configs/README.md](site_configs/README.md) | Configurations par site (création, migration, validation) |
 | [scripts/README.md](scripts/README.md) | Liste des scripts CLI et touches Launcher |
@@ -36,7 +37,7 @@ Voir **Démarrage rapide**, **Scripts** et **Dépannage** dans [docs/guide.md](d
 | `site_configs/` | Configurations JSON par domaine (sélecteurs, phases, paiement) ; voir [site_configs/README.md](site_configs/README.md) |
 | `data/` | Configs add-ons, settings, identités, fingerprints ; voir [data/README.md](data/README.md) |
 | `scripts/` | Scripts CLI (dashboard, API, validation, migration, etc.) ; voir [scripts/README.md](scripts/README.md) |
-| `docs/` | Documentation (guide, plan_suite, optimisations) |
+| `docs/` | Documentation (guide, plan_suite, optimisations) ; voir [docs/README.md](docs/README.md) |
 | `tests/` | Tests unitaires (`test_addons.py`, `test_migration.py`) ; voir [tests/README.md](tests/README.md) |
 | `profiles/` | Profils créés via Launcher [1] (identité, carte, fingerprint) |
 | `Launcher.bat` | Point d’entrée principal (menu interactif) |
