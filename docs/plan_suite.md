@@ -1,6 +1,6 @@
 # Plan de suite – Camoufox Optimizer
 
-**Version du plan** : 1.0 (finalisé). **Version du projet** : 1.2.31 (fichier `VERSION` ; détail dans [CHANGELOG.md](../CHANGELOG.md)).  
+**Version du plan** : 1.0 (finalisé). **Version du projet** : 1.2.32 (fichier `VERSION` ; détail dans [CHANGELOG.md](../CHANGELOG.md)).  
 **Document de référence** : livrable Phase 1 + add-ons + Launcher/scripts. Ce qui est livré est considéré comme terminé ; la section 5 liste un backlog optionnel.
 
 ---
@@ -171,5 +171,8 @@ Liste des améliorations ajoutées après la livraison du plan initial.
 | **Version** | 1.2.28 (VERSION, CHANGELOG.md) — plan_suite section 6 Référence rapide : entrée « Add-ons » (addons/README, addons.json, hooks ; Launcher [11] [12] [14] [15]). |
 | **Version** | 1.2.29 (VERSION, CHANGELOG.md) — plan_suite section 6 Référence rapide : entrée « Data » (data/README, fichiers exemple, Launcher [5D]). |
 | **Version** | 1.2.30 (VERSION, CHANGELOG.md) — plan_suite section 6 Référence rapide : entrées « Data » et « Launcher » (data/README, section 3, touches [1]-[16], Launcher.bat). |
+| **Version** | 1.2.31 (VERSION, CHANGELOG.md) — plan_suite section 6 Référence rapide : entrée « Site configs » (site_configs/README, Launcher [5], [10]) ; entrée « Launcher » (section 3, touches [1]-[16], Launcher.bat). |
+| **Version** | 1.2.32 (VERSION, CHANGELOG.md) — plan_suite section 6 Référence rapide : entrées « Contrib » et « Launcher » (CONTRIBUTING.md, section 3, touches [1]-[16], Launcher.bat). |
 | **addon-dashboard** (suite) | En-têtes CORS sur les routes API ; OPTIONS preflight ; README (CORS, section Tests). Test test_dashboard_options_api_status_returns_cors. Suite **69 tests**. |
+| **Version** | 1.2.32 (VERSION, CHANGELOG.md) — addon-dashboard CORS (en-têtes, OPTIONS), README/manifest/addons/README, 69 tests. |
 | **Issues** | **.github/ISSUE_TEMPLATE/** : modèles Bug (bug_report.md), Évolution (feature_request.md) ; config.yml (blank_issues_enabled). CONTRIBUTING et README Structure : mention des modèles d'issues. |

@@ -6,9 +6,21 @@ Toutes les modifications notables du projet sont consignées ici.
 
 ## [Non publié]
 
-- **addon-dashboard** : en-têtes CORS sur les routes API (status, export/csv, export/json) ; OPTIONS preflight ; README (CORS, section Tests). Tests : test_dashboard_options_api_status_returns_cors (OPTIONS CORS) ; test_dashboard_api_export_csv/json avec paramètres. Suite à **69 tests**.
 - Prochaines évolutions à définir.
-- **Publication** : pour taguer la version 1.2.31 : `git tag v1.2.31` puis `git push origin v1.2.31` (voir README, section Publication). *Version actuelle en développement : 1.2.31.*
+- **Publication** : pour taguer la version 1.2.32 : `git tag v1.2.32` puis `git push origin v1.2.32` (voir README, section Publication). *Version actuelle en développement : 1.2.32.*
+
+---
+
+## [1.2.32] - 2025-02-03
+
+### Ajouté
+
+- **addon-dashboard** : en-têtes CORS sur les routes API (status, export/csv, export/json) ; OPTIONS preflight ; README (CORS, section Tests). Tests : test_dashboard_options_api_status_returns_cors (OPTIONS CORS) ; test_dashboard_api_export_csv/json avec paramètres. manifest : description CORS. addons/README : mention CORS. docs/guide.md : CORS et OPTIONS preflight. docs/plan_suite : entrée addon-dashboard CORS.
+
+### Modifié
+
+- **Tests** : suite à **69 tests**.
+- **docs/plan_suite.md** : section 6 Référence rapide — entrées « Contrib » et « Launcher » (CONTRIBUTING.md, section 3, touches [1]-[16], Launcher.bat).
 
 ---
 
