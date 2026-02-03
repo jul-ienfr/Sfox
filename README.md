@@ -21,6 +21,8 @@ Voir **Démarrage rapide**, **Scripts** et **Dépannage** dans [docs/guide.md](d
 | [addons/README.md](addons/README.md) | Liste des add-ons, hooks, scripts CLI |
 | [data/README.md](data/README.md) | Fichiers de config (add-ons, settings, exemples) |
 | [docs/plan_suite.md](docs/plan_suite.md) | Plan de livraison, backlog, **évolutions récentes** (changelog) |
+| [site_configs/README.md](site_configs/README.md) | Configurations par site (création, migration, validation) |
+| [scripts/README.md](scripts/README.md) | Liste des scripts CLI et touches Launcher |
 | [CHANGELOG.md](CHANGELOG.md) | Historique des évolutions et corrections |
 
 ## Structure du projet
