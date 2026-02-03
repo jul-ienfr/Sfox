@@ -17,7 +17,7 @@ Ou via le Launcher : **[15] Lancer les tests**.
 
 | Fichier | Contenu |
 |---------|---------|
-| `test_addons.py` | Add-ons : diff, lint, validate_selectors, **dashboard** (api/status, api/export/csv, api/export/json, index HTML, 404), **api** (/health, /status, 404), **addon-queue** (push, pop_next, register ; push/pop avec fichier temporaire), **addon-scheduler** (register, _load_schedule sans fichier), i18n (get_message fr/en), captcha (get_solver, _get_sitekey_and_action). |
+| `test_addons.py` | Add-ons : diff, lint, validate_selectors, **dashboard** (api/status, api/export/csv, api/export/json, index HTML, 404), **api** (/health, /status, 404), **addon-monitoring** (register, hooks ; _before_run avec fichier temporaire), **addon-queue** (push, pop_next, register ; push/pop avec fichier temporaire), **addon-scheduler** (register, _load_schedule sans fichier), i18n (get_message fr/en), captcha (get_solver, _get_sitekey_and_action). |
 | `test_migration.py` | **auto_to_site_config** : validation (validate_site_config, config minimale, config existante, champs requis), migration (migrate_site_config_to_defaults, clés manquantes, pas d’écrasement). |
 
 ## Prérequis
