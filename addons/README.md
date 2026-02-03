@@ -15,7 +15,7 @@ Les fonctionnalités optionnelles du checkout sont fournies sous forme d'add-ons
 | addon-diff | Diff entre deux site_config (diff_config) |
 | addon-lint | Lint config, code mort, doublons (lint_config) |
 | addon-api | API REST /health, /status (run_api_server) |
-| addon-dashboard | Page web (résumé, graphique 7 jours, historique) + filtres profil/statut + bouton Rafraîchir + rafraîchissement auto (30 s) + i18n fr/en (?locale=en) + /api/status + /api/export/csv |
+| addon-dashboard | Page web (résumé, graphique 7 jours, historique) + filtres profil/statut/période (7 ou 30 jours) + bouton Rafraîchir + rafraîchissement auto (30 s) + i18n fr/en (?locale=en) + /api/status + /api/export/csv |
 | addon-proxy | Rotation proxy (data/addon_proxy_list.json) |
 | addon-video | Enregistrement vidéo Playwright (data/addon_video_config.json, _record_video_dir) |
 | addon-audit | Audit trail (data/addon_audit.json) |
