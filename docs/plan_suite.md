@@ -156,5 +156,5 @@ Liste des améliorations ajoutées après la livraison du plan initial.
 | **Version** | 1.2.9 (VERSION, CHANGELOG.md) — docs/guide.md Sommaire : lien vers README Publication (checklist avant tag). |
 | **Version** | 1.2.10 (VERSION, CHANGELOG.md) — docs/plan_suite.md section 6 Référence rapide : lien vers README Publication (checklist avant tag). |
 | **Dependabot** | **.github/dependabot.yml** : mises à jour pip et github-actions (mensuel). README Structure : entrée dependabot.yml. |
-| **Version** | 1.2.21 (VERSION, CHANGELOG.md) — Préparation cycle après 1.2.20. |
+| **Version** | 1.2.22 (VERSION, CHANGELOG.md) — addon-diff merge_config, erreurs JSON, README, 65 tests. |
 | **Issues** | **.github/ISSUE_TEMPLATE/** : modèles Bug (bug_report.md), Évolution (feature_request.md) ; config.yml (blank_issues_enabled). CONTRIBUTING et README Structure : mention des modèles d'issues. |

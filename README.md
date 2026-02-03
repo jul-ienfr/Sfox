@@ -2,7 +2,7 @@
 
 Bot de checkout automatisé (Camoufox/Playwright) avec profils, configs par site, add-ons (monitoring, CAPTCHA, notifications, etc.).
 
-**Version** : 1.2.21 (fichier `VERSION` ; détails dans [CHANGELOG.md](CHANGELOG.md)).  
+**Version** : 1.2.22 (fichier `VERSION` ; détails dans [CHANGELOG.md](CHANGELOG.md)).  
 [![Tests](https://github.com/OWNER/REPO/actions/workflows/tests.yml/badge.svg)](https://github.com/OWNER/REPO/actions/workflows/tests.yml) *(remplacer OWNER/REPO par votre dépôt GitHub)*
 
 **Sommaire** : [Démarrage rapide](#démarrage-rapide) · [Documentation](#documentation) · [Structure](#structure-du-projet) · [Prérequis](#prérequis) · [Tests](#tests) · [Référence rapide](#référence-rapide) · [Scripts](#scripts-utiles) · [Packaging](#packaging) · [Publication](#publication-tag) · [Développement](#développement) · [Pour aller plus loin](#pour-aller-plus-loin) · [Voir aussi](#voir-aussi)
@@ -101,8 +101,8 @@ Pour publier une version (ex. v1.2.20) :
 3. **Tag et push** :
 
 ```bash
-git tag v1.2.21
-git push origin v1.2.21
+git tag v1.2.22
+git push origin v1.2.22
 ```
 
 ## Développement

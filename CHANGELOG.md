@@ -6,9 +6,20 @@ Toutes les modifications notables du projet sont consignées ici.
 
 ## [Non publié]
 
-- **addon-diff** : gestion des erreurs JSON/OSError dans diff_config ; ajout de merge_config (merge profond) ; README addon-diff (API, script CLI) ; 6 tests ajoutés (diff JSON invalide, merge_config). addons/README : lien addon-diff/README, mention merge_config.
 - Prochaines évolutions à définir.
-- **Publication** : pour taguer la version 1.2.21 : `git tag v1.2.21` puis `git push origin v1.2.21` (voir README, section Publication). *Version actuelle en développement : 1.2.21.*
+- **Publication** : pour taguer la version 1.2.22 : `git tag v1.2.22` puis `git push origin v1.2.22` (voir README, section Publication). *Version actuelle en développement : 1.2.22.*
+
+---
+
+## [1.2.21] - 2025-02-03
+
+### Ajouté
+
+- **addon-diff** : merge_config (merge profond de deux site_config) ; README addon-diff (API diff_config/merge_config, script CLI). addons/README : lien addon-diff/README, mention merge_config.
+
+### Modifié
+
+- **addon-diff** : gestion des erreurs JSON/OSError dans diff_config. 6 tests ajoutés (diff JSON invalide, merge_config). manifest : description « Diff et merge entre deux site_config ».
 
 ---
 
