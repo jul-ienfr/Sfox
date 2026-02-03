@@ -51,7 +51,8 @@ def _notify(success, profile_name=None, urls=None, **kwargs):
         _send_webhook(webhook, payload)
     discord = _config.get("discord_webhook")
     if discord:
-        text = f"Checkout **{'OK**" if success else "**ÉCHEC**"} - {profile_name}" + (f" - {len(urls or [])} URL(s)" if urls else "")
+        status = "OK" if success else "ÉCHEC"
+        text = f"Checkout **{status}** - {profile_name}" + (f" - {len(urls or [])} URL(s)" if urls else "")
         _send_webhook(discord, {"content": text})
 
 
