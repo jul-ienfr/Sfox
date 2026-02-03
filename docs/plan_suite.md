@@ -1,6 +1,6 @@
 # Plan de suite – Camoufox Optimizer
 
-**Version du plan** : 1.0 (finalisé). **Version du projet** : 1.2.38 (fichier `VERSION` ; détail dans [CHANGELOG.md](../CHANGELOG.md)).  
+**Version du plan** : 1.0 (finalisé). **Version du projet** : 1.2.39 (fichier `VERSION` ; détail dans [CHANGELOG.md](../CHANGELOG.md)).  
 **Document de référence** : livrable Phase 1 + add-ons + Launcher/scripts. Ce qui est livré est considéré comme terminé ; la section 5 liste un backlog optionnel.
 
 ---
@@ -130,6 +130,7 @@ Non bloquant ; à traiter selon besoin.
 - **Publication** : [README — Publication](../README.md#publication-tag) (checklist avant tag : tests, VERSION, CHANGELOG, tag et push).
 - **Sécurité** : [SECURITY.md](../SECURITY.md) — politique de sécurité (signalement des vulnérabilités).
 - **Contrib** : [CONTRIBUTING.md](../CONTRIBUTING.md) — checklist contributeurs (tests, couverture, style, prérequis, liens README/guide/tests).
+- **Issues / PR** : [.github/ISSUE_TEMPLATE/](../.github/ISSUE_TEMPLATE/) (modèles Bug, Évolution) ; [.github/PULL_REQUEST_TEMPLATE.md](../.github/PULL_REQUEST_TEMPLATE.md) (checklist PR).
 - **Launcher** : [plan_suite section 3](#3-launcher-et-scripts--livrés) — touches [1]-[16] ; `Launcher.bat` à la racine.
 
 ---
@@ -186,7 +187,9 @@ Liste des améliorations ajoutées après la livraison du plan initial.
 | **Version** | 1.2.36 (VERSION, CHANGELOG.md) — plan_suite section 6 Référence rapide : entrée « Profils » (profiles/README, profils checkout, Launcher [1] [2]). |
 | **Version** | 1.2.37 (VERSION, CHANGELOG.md) — plan_suite section 6 Référence rapide : entrée « CI » (.github/workflows/tests.yml, tests push/PR, Python 3.10-3.13, couverture). |
 | **Version** | 1.2.38 (VERSION, CHANGELOG.md) — plan_suite section 6 Référence rapide : entrées « CI » et « Issues / PR » (workflows/tests.yml, ISSUE_TEMPLATE, PULL_REQUEST_TEMPLATE). |
+| **Version** | 1.2.39 (VERSION, CHANGELOG.md) — plan_suite section 6 Référence rapide : entrées « Guide » et « Issues / PR » (docs/guide.md, ISSUE_TEMPLATE, PULL_REQUEST_TEMPLATE). |
 | **addon-dashboard** (suite) | En-têtes CORS sur les routes API ; OPTIONS preflight ; README (CORS, section Tests). Test test_dashboard_options_api_status_returns_cors. Suite **70 tests**. |
 | **Version** | 1.2.32 (VERSION, CHANGELOG.md) — addon-dashboard CORS (en-têtes, OPTIONS), README/manifest/addons/README, 70 tests. |
 | **addon-dashboard** (suite) | GET `/api/health` (health check, comme addon-api). README et guide : entrée API. Test test_dashboard_api_health_returns_ok. Suite **70 tests**. |
+| **addon-api** | README addon-api (API /health, /status, rate limiting, CORS, run_api_server, stop_api_server). addons/README : lien addon-api/README.md. |
 | **Issues** | **.github/ISSUE_TEMPLATE/** : modèles Bug (bug_report.md), Évolution (feature_request.md) ; config.yml (blank_issues_enabled). CONTRIBUTING et README Structure : mention des modèles d'issues. |

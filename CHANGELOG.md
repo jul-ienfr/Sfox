@@ -6,8 +6,17 @@ Toutes les modifications notables du projet sont consignées ici.
 
 ## [Non publié]
 
+- **addon-api** : README addon-api (API /health, /status, rate limiting, CORS, run_api_server, stop_api_server). addons/README : lien addon-api/README.md.
 - Prochaines évolutions à définir.
-- **Publication** : pour taguer la version 1.2.38 : `git tag v1.2.38` puis `git push origin v1.2.38` (voir README, section Publication). *Version actuelle en développement : 1.2.38.*
+- **Publication** : pour taguer la version 1.2.39 : `git tag v1.2.39` puis `git push origin v1.2.39` (voir README, section Publication). *Version actuelle en développement : 1.2.39.*
+
+---
+
+## [1.2.39] - 2025-02-03
+
+### Modifié
+
+- **docs/plan_suite.md** : section 6 Référence rapide — entrée « Guide » (lien docs/guide.md, phases, flux paiement, scripts, add-ons, dépannage) ; entrée « Issues / PR » (ISSUE_TEMPLATE, PULL_REQUEST_TEMPLATE).
 
 ---
 
