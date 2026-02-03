@@ -360,8 +360,43 @@ class TestAddonMonitoring(unittest.TestCase):
                 os.unlink(path)
 
 
+class TestAddonAudit(unittest.TestCase):
+    def test_audit_module_has_register_and_hooks(self):
+        mod = _load_addon("addon-audit", "addon_audit")
+        self.assertIsNotNone(mod)
+        self.assertTrue(hasattr(mod, "register"))
+        self.assertTrue(callable(mod.register))
+        self.assertTrue(hasattr(mod, "_before_run"))
+        self.assertTrue(callable(mod._before_run))
+        self.assertTrue(hasattr(mod, "_on_success"))
+        self.assertTrue(callable(mod._on_success))
+        self.assertTrue(hasattr(mod, "_on_failure"))
+        self.assertTrue(callable(mod._on_failure))
+        self.assertTrue(hasattr(mod, "_append"))
+        self.assertTrue(callable(mod._append))
+
+    def test_audit_append_writes_entry(self):
+        import tempfile
+        mod = _load_addon("addon-audit", "addon_audit")
+        self.assertIsNotNone(mod)
+        fd, path = tempfile.mkstemp(suffix=".json")
+        os.close(fd)
+        try:
+            mod._AUDIT_PATH = Path(path)
+            mod._append("test_event", key="value")
+            self.assertTrue(Path(path).exists())
+            with open(path, "r", encoding="utf-8") as f:
+                content = f.read()
+            self.assertIn("test_event", content)
+            self.assertIn("key", content)
+            self.assertIn("value", content)
+            self.assertIn("at", content)
+        finally:
+            if os.path.exists(path):
+                os.unlink(path)
+
+
 class TestAddonQueue(unittest.TestCase):
-    def test_queue_module_has_push_pop_register(self):
         mod = _load_addon("addon-queue", "addon_queue")
         self.assertIsNotNone(mod)
         self.assertTrue(hasattr(mod, "push"))

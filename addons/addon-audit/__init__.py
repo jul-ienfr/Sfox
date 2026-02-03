@@ -6,7 +6,7 @@ Add-on Audit : enregistrement des événements (run, succès/échec, timestamp) 
 
 import json
 from pathlib import Path
-from datetime import datetime
+from datetime import datetime, timezone
 
 _ADDON_DIR = Path(__file__).resolve().parent
 _BASE_DIR = _ADDON_DIR.parent.parent
