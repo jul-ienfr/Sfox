@@ -1,7 +1,7 @@
 {
   "name": "addon-dashboard",
   "version": "1.0.0",
-  "description": "Page web (résumé, graphique 7 j, historique) ; filtres profil/statut/période/URL ; /api/status, /api/export/csv, /api/export/json ; run_dashboard_server, stop_dashboard_server",
+  "description": "Page web (résumé, graphique 7 j, historique) ; filtres profil/statut/période/URL ; /api/status, /api/export/csv, /api/export/json ; CORS (OPTIONS preflight) ; run_dashboard_server, stop_dashboard_server",
   "min_core_version": "1.0",
   "hooks_used": []
 }

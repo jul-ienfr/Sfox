@@ -7,7 +7,7 @@ Ce dossier contient la documentation du projet. **Version du projet** : 1.2.31 (
 | Document | Contenu |
 |----------|---------|
 | [guide.md](guide.md) | **Guide complet** : configuration JSON, phases, flux paiement, scripts, add-ons (API, Dashboard, CAPTCHA), section Tests (69 tests), dépannage. Sommaire et section Voir aussi. |
-| [plan_suite.md](plan_suite.md) | **Plan de livraison** : Phase 1, add-ons, Launcher, scripts, backlog. **Évolutions récentes** (changelog post-plan). Version projet 1.2.30. Référence rapide (hooks, config spéciale). |
+| [plan_suite.md](plan_suite.md) | **Plan de livraison** : Phase 1, add-ons, Launcher, scripts, backlog. **Évolutions récentes** (changelog post-plan). Version projet 1.2.31. Référence rapide (hooks, config spéciale). |
 
 ## Autres documents
 
