@@ -1,6 +1,6 @@
 # Plan de suite – Camoufox Optimizer
 
-**Version du plan** : 1.0 (finalisé). **Version du projet** : 1.2.42 (fichier `VERSION` ; détail dans [CHANGELOG.md](../CHANGELOG.md)).  
+**Version du plan** : 1.0 (finalisé). **Version du projet** : 1.2.43 (fichier `VERSION` ; détail dans [CHANGELOG.md](../CHANGELOG.md)).  
 **Document de référence** : livrable Phase 1 + add-ons + Launcher/scripts. Ce qui est livré est considéré comme terminé ; la section 5 liste un backlog optionnel.
 
 ---
@@ -118,6 +118,7 @@ Non bloquant ; à traiter selon besoin.
 - **Challenge detection** : execution_settings.challenge_detection ; solvers : flaresolverr, recaptcha_audio, tesseract, 2captcha, addon_captcha.
 - **Docs** : `README.md` (racine), `CHANGELOG.md`, `VERSION`, `docs/guide.md` (dont section Scripts), `addons/README.md`, `data/README.md`.
 - **Add-ons** : [addons/README.md](../addons/README.md) — liste des add-ons, `addons/addons.json`, hooks ; Launcher [11] dashboard, [12] queue, [14] API, [15] tests.
+- **Packaging** : [addons/addon-packaging/README.md](../addons/addon-packaging/README.md) — PyInstaller (`build_pyinstaller.py`), Docker (Dockerfile, requirements.txt).
 - **Data** : [data/README.md](../data/README.md) — fichiers exemple (addon_queue.json.example, schedule.json, addon_proxy_list.json.example, etc.) ; Launcher [5D] ouvrir dossier Data.
 - **Profils** : [profiles/README.md](../profiles/README.md) — profils checkout (identité, fingerprint) ; Launcher [1] créer/gérer profils, [2] ouvrir dossier Profils.
 - **Site configs** : [site_configs/README.md](../site_configs/README.md) — configs par site (JSON) ; Launcher [5] Configs sites ; diff/lint/validate via [10].
@@ -193,6 +194,7 @@ Liste des améliorations ajoutées après la livraison du plan initial.
 | **Version** | 1.2.40 (VERSION, CHANGELOG.md) — plan_suite section 6 Référence rapide : entrée « Dependabot » (.github/dependabot.yml, mises à jour pip et github-actions mensuelles). |
 | **Version** | 1.2.41 (VERSION, CHANGELOG.md) — plan_suite section 6 Référence rapide : entrée « Editorconfig » (.editorconfig, style commun). |
 | **Version** | 1.2.42 (VERSION, CHANGELOG.md) — plan_suite section 6 Référence rapide : entrées « Coverage » et « Editorconfig » (.coveragerc, run_tests_with_coverage.bat, requirements-dev.txt, .editorconfig). |
+| **Version** | 1.2.43 (VERSION, CHANGELOG.md) — plan_suite section 6 Référence rapide : entrées « Packaging » et « Coverage » (addon-packaging/README, PyInstaller, Docker ; .coveragerc, run_tests_with_coverage.bat, requirements-dev.txt). |
 | **addon-dashboard** (suite) | En-têtes CORS sur les routes API ; OPTIONS preflight ; README (CORS, section Tests). Test test_dashboard_options_api_status_returns_cors. Suite **70 tests**. |
 | **Version** | 1.2.32 (VERSION, CHANGELOG.md) — addon-dashboard CORS (en-têtes, OPTIONS), README/manifest/addons/README, 70 tests. |
 | **addon-dashboard** (suite) | GET `/api/health` (health check, comme addon-api). README et guide : entrée API. Test test_dashboard_api_health_returns_ok. Suite **70 tests**. |

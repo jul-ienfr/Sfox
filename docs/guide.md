@@ -341,7 +341,7 @@ Exemple : `http://127.0.0.1:8766/?period=7&status=success` affiche uniquement le
 
 Les réponses des routes API incluent les en-têtes CORS (`Access-Control-Allow-Origin: *`) pour permettre les appels depuis un autre domaine ; la méthode `OPTIONS` est gérée pour les requêtes preflight.
 
-Les données proviennent de `data/addon_monitoring_metrics.json` (rempli par addon-monitoring lors des checkouts). Voir aussi [addons/addon-dashboard/README.md](../addons/addon-dashboard/README.md).
+Les données proviennent de `data/addon_monitoring_metrics.json` (rempli par addon-monitoring lors des checkouts). Voir aussi [addons/addon-dashboard/README.md](../addons/addon-dashboard/README.md) et [addons/addon-monitoring/README.md](../addons/addon-monitoring/README.md).
 
 ---
 
@@ -405,7 +405,7 @@ La suite couvre **70 tests** : addons (diff, lint, validate_selectors, dashboard
 
 ## Dépannage
 
-- **Dashboard vide ou « 0 run(s) »** : les données viennent de addon-monitoring. Vérifier que **addon-monitoring** est activé dans `addons/addons.json` (`addons_enabled`) et qu’au moins un checkout a été lancé (Launcher [3]). Les runs sont enregistrés dans `data/addon_monitoring_metrics.json`. Voir la section [Add-on Dashboard](#add-on-dashboard).
+- **Dashboard vide ou « 0 run(s) »** : les données viennent de addon-monitoring. Vérifier que **addon-monitoring** est activé dans `addons/addons.json` (`addons_enabled`) et qu’au moins un checkout a été lancé (Launcher [3]). Les runs sont enregistrés dans `data/addon_monitoring_metrics.json`. Voir la section [Add-on Dashboard](#add-on-dashboard) et [addons/addon-monitoring/README.md](../addons/addon-monitoring/README.md).
 - **Le Launcher ne démarre pas / erreur Python** : vérifier que Python 3 est installé (`python --version` ; 3.10 à 3.13 recommandé, testé en CI). Lancer [6] Installation / réparation des dépendances depuis le Launcher ou exécuter `python -B src/install_dependencies.py`.
 - **Le navigateur ne s'ouvre pas** : s'assurer que Camoufox/Playwright est installé (`playwright install` ou `playwright install chromium`). Vérifier que le chemin vers le navigateur dans le profil ou les settings est correct.
 - **Les champs ne sont pas remplis** : la config site peut être obsolète (sélecteurs changés). Utiliser [4] Site Recorder pour réenregistrer un parcours, ou [10] Outils config pour valider/diff les sélecteurs. Tester en mode live : `python scripts/validate_selectors.py site_configs/<site>.json --live [URL]`.
