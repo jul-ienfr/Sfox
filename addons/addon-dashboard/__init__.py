@@ -464,7 +464,7 @@ class _Handler(BaseHTTPRequestHandler):
     def do_OPTIONS(self):
         """Réponse CORS preflight."""
         path_part, _ = _parse_query_params(self.path)
-        if path_part in ("/", "/index.html", "/api/status", "/api/export/csv", "/api/export/json"):
+        if path_part in ("/", "/index.html", "/api/health", "/api/status", "/api/export/csv", "/api/export/json"):
             self.send_response(204)
             _send_cors_headers(self)
             self.end_headers()
@@ -479,6 +479,14 @@ class _Handler(BaseHTTPRequestHandler):
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.end_headers()
             self.wfile.write(_HTML.encode("utf-8"))
+        elif path_part == "/api/health":
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            _send_cors_headers(self)
+            self.end_headers()
+            self.wfile.write(
+                json.dumps({"status": "ok", "service": "addon-dashboard"}, ensure_ascii=False).encode("utf-8")
+            )
         elif path_part == "/api/status":
             data = _load_metrics()
             runs = data.get("runs", [])
