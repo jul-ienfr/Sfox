@@ -277,11 +277,45 @@ _HTML = """<!DOCTYPE html>
     if (curUrl && Array.prototype.slice.call(sel.options).some(function(o) { return o.value === curUrl; })) sel.value = curUrl;
   }
 
+  function applyParamsToFilters() {
+    var params = new URLSearchParams(window.location.search);
+    var profile = params.get('profile');
+    if (profile !== null && profile !== '') {
+      var sel = document.getElementById('filter-profile');
+      if (sel && Array.prototype.slice.call(sel.options).some(function(o) { return o.value === profile; })) sel.value = profile;
+    } else if (params.get('profile') === '' || params.has('profile')) {
+      var selP = document.getElementById('filter-profile');
+      if (selP && Array.prototype.slice.call(selP.options).some(function(o) { return o.value === '__none__'; })) selP.value = '__none__';
+    }
+    var status = params.get('status');
+    if (status !== null && status !== '') {
+      var selS = document.getElementById('filter-status');
+      if (selS && Array.prototype.slice.call(selS.options).some(function(o) { return o.value === status; })) selS.value = status;
+    }
+    var period = params.get('period');
+    if (period !== null && period !== '') {
+      var selPer = document.getElementById('filter-period');
+      if (selPer && (period === '7' || period === '30')) selPer.value = period;
+    }
+    var url = params.get('url');
+    if (url !== null && url !== '') {
+      var selU = document.getElementById('filter-url');
+      if (selU) {
+        var decoded = decodeURIComponent(url);
+        if (Array.prototype.slice.call(selU.options).some(function(o) { return o.value === decoded; })) selU.value = decoded;
+      }
+    } else if (params.get('url') === '' || params.has('url')) {
+      var selU2 = document.getElementById('filter-url');
+      if (selU2 && Array.prototype.slice.call(selU2.options).some(function(o) { return o.value === '__none__'; })) selU2.value = '__none__';
+    }
+  }
+
   function loadData() {
     fetch('/api/status').then(function(r) { return r.json(); }).then(function(d) {
       allRuns = d.runs || [];
       buildProfileOptions();
       buildUrlOptions();
+      if (!window._dashboardParamsApplied) { applyParamsToFilters(); window._dashboardParamsApplied = true; }
       applyFilter();
       var el = document.getElementById('last-update');
       if (el) el.textContent = new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit', second:'2-digit'});
