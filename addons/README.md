@@ -68,6 +68,7 @@ Format de `data/addon_queue.json` : `{ "items": [ { "profile": "MonProfil", "url
 ## Voir aussi
 
 - [docs/guide.md](../docs/guide.md) : sections **Add-on API (REST)** et **Add-on CAPTCHA**, scripts, dépannage
+- [src/README.md](../src/README.md) : modules principaux (addons_loader, checkout_runner, etc.)
 - [docs/plan_suite.md](../docs/plan_suite.md) : plan de livraison, **évolutions récentes** (changelog)
 - [data/README.md](../data/README.md) : fichiers de config des add-ons
 - [tests/README.md](../tests/README.md) : lancer les tests (addons couverts : diff, lint, validate_selectors, dashboard, api, i18n, captcha)
