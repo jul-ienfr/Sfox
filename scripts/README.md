@@ -15,6 +15,7 @@ Scripts CLI du projet. À lancer depuis la **racine du projet** (ex. `python scr
 | `diff_config.py` | Diff entre deux configs site (usage via [10] ou en CLI) | — |
 | `lint_config.py` | Lint d’une config site (usage via [10] ou en CLI) | — |
 | `print_launcher_menu.py` | Afficher le menu Launcher dans la locale (env LOCALE) | [16] |
+| *Tests* | `python -m unittest discover -s tests -p test_*.py` (suite 59 tests) ; ou `run_tests.bat` / `run_tests_with_coverage.bat` (Windows) | [15] |
 
 ## Exemples
 
@@ -25,6 +26,7 @@ python scripts/run_api.py
 python scripts/validate_selectors.py site_configs/norev.json --live
 python scripts/run_migrate_configs.py
 python -B src/auto_to_site_config.py --migrate --dry-run
+python -m unittest discover -s tests -p test_*.py -v
 ```
 
 ## Voir aussi

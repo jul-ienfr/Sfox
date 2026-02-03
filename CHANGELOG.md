@@ -6,11 +6,200 @@ Toutes les modifications notables du projet sont consignées ici.
 
 ## [Non publié]
 
-- **addon-dashboard** : filtre par période (7 / 30 derniers jours) ; filtre par site/URL ; export JSON `/api/export/json` ; paramètres d’URL pour pré-appliquer les filtres (`?profile=…&status=…&period=7|30&url=…`) ; aria-label pour le filtre période et site/URL.
-- **Documentation** : section « Add-on Dashboard » dans guide.md (filtres, exports CSV/JSON, pré-filtres par URL) ; mise à jour plan_suite.md et addons/README.md (dashboard, tests).
-- **Tests** : addon-monitoring (register, hooks, _before_run avec fichier temporaire) ; addon-queue ; addon-scheduler ; test dashboard index (filter-period, filter-url, applyParamsToFilters) ; test export JSON. Suite totale : 50 tests (addon-audit : register, hooks, _append avec fichier temporaire).
+- **addon-diff** : gestion des erreurs JSON/OSError dans diff_config ; ajout de merge_config (merge profond) ; README addon-diff (API, script CLI) ; 6 tests ajoutés (diff JSON invalide, merge_config). addons/README : lien addon-diff/README, mention merge_config.
+- Prochaines évolutions à définir.
+- **Publication** : pour taguer la version 1.2.21 : `git tag v1.2.21` puis `git push origin v1.2.21` (voir README, section Publication). *Version actuelle en développement : 1.2.21.*
+
+---
+
+## [1.2.20] - 2025-02-03
+
+### Modifié
+
+- **tests/README.md** : Voir aussi — précision sur plan_suite (section 6 Référence rapide : hooks, prérequis Python, publication).
+
+---
+
+## [1.2.19] - 2025-02-03
+
+### Modifié
+
+- **addons/README.md** : Voir aussi — précision sur plan_suite (section 6 Référence rapide : hooks, prérequis Python, publication).
+
+---
+
+## [1.2.18] - 2025-02-03
+
+### Modifié
+
+- **CONTRIBUTING.md** : section Documentation — lien vers docs/plan_suite.md section 6 (Référence rapide : hooks, prérequis Python, publication).
+
+---
+
+## [1.2.17] - 2025-02-03
+
+### Modifié
+
+- **docs/guide.md** : Voir aussi — précision sur plan_suite (section 6 Référence rapide : hooks, prérequis Python, publication).
+
+---
+
+## [1.2.16] - 2025-02-03
+
+### Modifié
+
+- **docs/plan_suite.md** : section 6 Référence rapide — entrée « Prérequis Python » (lien README Prérequis, versions 3.10–3.13).
+
+---
+
+## [1.2.15] - 2025-02-03
+
+### Modifié
+
+- **README** : section Publication — précision : numéro dans VERSION = version à taguer (même X.Y.Z que CHANGELOG).
+
+---
+
+## [1.2.14] - 2025-02-03
+
+### Modifié
+
+- **README, CONTRIBUTING, docs/guide.md** : Prérequis / Dépannage — précision « testé en CI : 3.10 à 3.13 » pour Python. docs/plan_suite.md : ligne Version 1.2.14 mise à jour.
+
+---
+
+## [1.2.13] - 2025-02-03
+
+### Modifié
+
+- **CI** : workflow tests — Python 3.13 ajouté à la matrice (3.10, 3.11, 3.12, 3.13). docs/plan_suite.md, docs/guide.md et tests/README.md : liste des versions Python de la CI (3.10–3.13) mise à jour.
+
+---
+
+## [1.2.12] - 2025-02-03
+
+### Modifié
+
+- **Version** : passage à 1.2.12 (VERSION, README, docs/README.md, docs/plan_suite.md). CHANGELOG : section 1.2.12 et rappel de publication pour la prochaine release.
+
+---
+
+## [1.2.11] - 2025-02-03
+
+### Ajouté
+
+- **Dependabot** : `.github/dependabot.yml` — mises à jour pip et github-actions (mensuel). README Structure : entrée dependabot.yml. docs/plan_suite.md : section 8, entrée « Dependabot ».
+
+---
+
+## [1.2.10] - 2025-02-03
+
+### Modifié
+
+- **docs/plan_suite.md** : section 6 Référence rapide — lien vers README Publication (checklist avant tag).
+
+---
+
+## [1.2.9] - 2025-02-03
+
+### Modifié
+
+- **docs/guide.md** : Sommaire — lien vers README Publication (checklist avant tag).
+
+---
+
+## [1.2.8] - 2025-02-03
+
+### Modifié
+
+- **README** : section Voir aussi — lien vers Publication (checklist avant tag).
+
+---
+
+## [1.2.7] - 2025-02-03
+
+### Modifié
+
+- **docs/README.md** : section Voir aussi — lien vers README Publication (checklist avant tag).
+
+---
+
+## [1.2.6] - 2025-02-03
+
+### Modifié
+
+- **CONTRIBUTING.md** : section Documentation — lien vers README Publication (checklist avant tag).
+
+---
+
+## [1.2.5] - 2025-02-03
+
+### Modifié
+
+- **docs/guide.md** : section Voir aussi — lien vers README Publication (checklist avant tag).
+
+---
+
+## [1.2.4] - 2025-02-03
+
+### Modifié
+
+- **README** : section Publication — checklist avant tag (1. Tests, 2. VERSION et CHANGELOG, 3. Tag et push).
+
+---
+
+## [1.2.3] - 2025-02-03
+
+### Ajouté
+
+- **Issues** : modèles d'issues GitHub (`.github/ISSUE_TEMPLATE/`) — Bug (bug_report.md), Évolution (feature_request.md) ; config.yml (blank_issues_enabled). CONTRIBUTING.md et README Structure : mention des modèles d'issues. docs/plan_suite.md : section 8, entrée « Issues ». docs/README.md : intro — lien vers modèles d'issues.
+
+---
+
+## [1.2.2] - 2025-02-03
+
+### Ajouté
+
+- **PR** : **.github/PULL_REQUEST_TEMPLATE.md** — modèle de PR (description, checklist tests/doc/couverture, lien CONTRIBUTING). CONTRIBUTING.md : mention du modèle PR. README : tableau Structure — entrée `.github/PULL_REQUEST_TEMPLATE.md`. docs/plan_suite.md : section 8, entrée « PR ». docs/README.md : intro — lien vers modèle de PR.
+
+---
+
+## [1.2.1] - 2025-02-03
+
+### Ajouté
+
+- **Documentation** : guide.md — section Tests : paragraphe « Style (contributeurs) » avec lien vers .editorconfig et editorconfig.org ; section Voir aussi — lien vers SECURITY.md. **CONTRIBUTING.md** : checklist contributeurs (tests, couverture, style, prérequis, liens vers README, guide, tests/README) ; section « Installation rapide (développeurs) » (pip install, optionnel requirements-dev, vérification des tests) ; **Sommaire** cliquable ; section Documentation — lien vers SECURITY.md. README Développement et Voir aussi : lien vers CONTRIBUTING.md ; tableau Documentation — entrée CONTRIBUTING.md et SECURITY.md ; tableau Structure — SECURITY.md. **SECURITY.md** : politique de sécurité (signalement des vulnérabilités). **docs/README.md** : intro « Pour contribuer : CONTRIBUTING.md », Voir aussi CONTRIBUTING.md et SECURITY.md ; plan_suite description « Version projet 1.2.0 » puis 1.2.1. **docs/plan_suite.md** : entrée Contrib (CONTRIBUTING.md, liens) ; entrée « Sécurité » (SECURITY.md, liens README et docs/README). Vérification : 59 tests OK.
+
+---
+
+## [1.2.0] - 2025-02-03
+
+### Ajouté
+
+- **CI** : workflow GitHub Actions (`.github/workflows/tests.yml`) exécutant les 59 tests sur push et pull request (branches `main` / `master`) avec Python 3.10, 3.11 et 3.12 ; rapport de couverture (`coverage report -m`) dans les logs. Badge CI dans README (remplacer OWNER/REPO par le dépôt).
+- **Couverture** : documentation (README, guide.md, tests/README.md) pour lancer les tests avec couverture en local (`coverage run` / `coverage report -m`). Fichier **.coveragerc** (source : src, addons, scripts ; omit : tests). Script **run_tests_with_coverage.bat** (Windows) pour tests + rapport de couverture. Fichier **requirements-dev.txt** (coverage) ; CI et script Windows utilisent ces dépendances optionnelles. **run_tests_with_coverage.bat** utilise `pip install -r requirements-dev.txt`. **docs/README.md** : liens run_tests_with_coverage.bat et requirements-dev.txt. **README** : section « Avant de soumettre » (checklist tests / couverture). **.editorconfig** : style commun (indent 4 Python, 2 JSON/YAML/MD, UTF-8, LF, trim trailing whitespace). **docs/plan_suite.md** : entrée Contrib (script, docs/README, Avant de soumettre, .editorconfig).
+- **Documentation** : README et guide.md mis à jour (sections Tests et Développement) pour mentionner la CI.
+
+---
+
+## [1.1.0] - 2025-02-03
+
+### Ajouté
+
+- **addon-dashboard** : filtre par période (7 / 30 derniers jours) ; filtre par site/URL ; export JSON `/api/export/json` ; paramètres d’URL pour pré-appliquer les filtres (`?profile=…&status=…&period=7|30&url=…`) ; aria-label pour les filtres période et site/URL.
+- **Documentation** : section « Add-on Dashboard » dans guide.md (filtres, exports CSV/JSON, pré-filtres par URL) ; section « Tests » dans guide.md (59 tests, Launcher [15], référence rapide Dashboard/API/Tests) ; Dépannage « Dashboard vide » et « Les tests échouent » → lien section Tests ; plan_suite.md et addons/README.md mis à jour.
+- **Tests** : suite étendue à **59 tests** — addon-monitoring, addon-audit, addon-queue, addon-scheduler, addon-notifications, addon-proxy, addon-telemetry, addon-video, addon-packaging ; dashboard (filter-period, filter-url, applyParamsToFilters, export JSON). tests/README.md : intro « 59 tests », tableau addons corrigé.
+- **README** : section « Développement » (tests, add-ons, guide, prérequis pour contribuer) ; section « Référence rapide » (tableau Launcher [11]/[14]/[15], lien vers guide#tests) ; **Sommaire** cliquable (liens vers toutes les sections) ; **Structure du projet** avec run_tests.bat ; section **Pour aller plus loin** (Publication, plan_suite), ajoutée au Sommaire. **guide.md** section Tests : lien vers README#référence-rapide, mention run_tests.bat. **run_tests.bat** : script à la racine pour lancer les tests (59 tests, -v) sous Windows ; doc dans README, guide, scripts/README, tests/README, plan_suite. **scripts/README.md** : entrée Tests (Launcher [15], 59 tests), exemple unittest. **.gitignore** : `recordings/` (sessions, vidéos). **docs/README.md** : intro avec liens Launcher.bat, run_tests.bat à la racine.
+
+### Modifié
+
 - **addon-monitoring, addon-queue, addon-audit** : remplacement de `datetime.utcnow()` par `datetime.now(timezone.utc)` (dépréciation Python 3.12+).
-- **Git** : dépôt initialisé (commit initial, tag v1.0.0) ; commits doc (plan_suite, README, scripts/README, guide).
+- **README** : section Tests (59 tests), « Dernières évolutions » après la version.
+
+### Corrigé
+
+- **addon-notifications** : erreur de syntaxe (f-string imbriquée) dans le message Discord.
+- **addon-audit** : import manquant `timezone` pour `datetime.now(timezone.utc)`.
 
 ---
 

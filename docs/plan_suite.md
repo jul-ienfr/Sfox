@@ -1,6 +1,6 @@
 # Plan de suite – Camoufox Optimizer
 
-**Version** : 1.0 (finalisé)  
+**Version du plan** : 1.0 (finalisé). **Version du projet** : 1.2.21 (fichier `VERSION` ; détail dans [CHANGELOG.md](../CHANGELOG.md)).  
 **Document de référence** : livrable Phase 1 + add-ons + Launcher/scripts. Ce qui est livré est considéré comme terminé ; la section 5 liste un backlog optionnel.
 
 ---
@@ -101,7 +101,7 @@ Non bloquant ; à traiter selon besoin.
 
 | Priorité | Item | Description |
 |----------|------|-------------|
-| P2 | Tests | Tests unitaires ou d'intégration. **Fait** : tests/test_migration.py, tests/test_addons.py (diff, lint, validate_selectors, dashboard, api, addon-monitoring, addon-audit, addon-queue, addon-scheduler, i18n, captcha). |
+| P2 | Tests | Tests unitaires ou d'intégration. **Fait** : tests/test_migration.py, tests/test_addons.py (diff, lint, validate_selectors, dashboard, api, addon-monitoring, addon-audit, addon-notifications, addon-proxy, addon-queue, addon-packaging, addon-scheduler, addon-telemetry, addon-video, i18n, captcha). |
 | P2 | addon-test-selectors (live) | Mode avec navigateur pour vérifier les sélecteurs. **Fait** : `validate_config_live()`, CLI `--live [URL]`. |
 | P3 | addon-captcha | Support reCAPTCHA v3 ou Anti-Captcha. **Fait** : v3 via 2Captcha ; v2/v3 via Anti-Captcha (anticaptcha) ; v2/v3 via CapMonster Cloud (capmonster). |
 | P3 | addon-dashboard | Page plus riche (graphiques, historique). **Fait** : cartes succès/échec/en cours, graphique 7 jours, tableau 30 derniers runs, filtre par profil. |
@@ -117,6 +117,8 @@ Non bloquant ; à traiter selon besoin.
 - **Config spéciale core** : _proxy_override (addon-proxy), _record_video_dir (addon-video).
 - **Challenge detection** : execution_settings.challenge_detection ; solvers : flaresolverr, recaptcha_audio, tesseract, 2captcha, addon_captcha.
 - **Docs** : `README.md` (racine), `CHANGELOG.md`, `VERSION`, `docs/guide.md` (dont section Scripts), `addons/README.md`, `data/README.md`.
+- **Prérequis Python** : [README — Prérequis](../README.md#prérequis) (3.10+, testé en CI : 3.10, 3.11, 3.12, 3.13).
+- **Publication** : [README — Publication](../README.md#publication-tag) (checklist avant tag : tests, VERSION, CHANGELOG, tag et push).
 
 ---
 
@@ -132,9 +134,27 @@ Liste des améliorations ajoutées après la livraison du plan initial.
 
 | Domaine | Évolution |
 |---------|-----------|
+| **Version** | 1.1.0 (VERSION, CHANGELOG.md) — dashboard (filtres, export JSON, pré-filtres URL), 59 tests addons, dépréciation Python corrigée, section Tests dans guide. |
 | **addon-captcha** | Support Anti-Captcha (reCAPTCHA v2/v3) ; support CapMonster Cloud (reCAPTCHA v2/v3) ; paramètres `anticaptcha_min_score`, `capmonster_min_score`. |
 | **addon-dashboard** | Filtres par profil et par statut ; bouton Rafraîchir ; rafraîchissement automatique (30 s) ; i18n fr/en (`?locale=en`) ; export CSV `/api/export/csv` et JSON `/api/export/json` ; indicateur « Dernière mise à jour » (heure du dernier chargement des données). |
-| **Tests** | Suite de tests addon-dashboard (api/status, api/export/csv, api/export/json, index HTML, 404) ; addon-api (/health, /status, 404) ; addon-monitoring (register, hooks, _before_run avec fichier temporaire) ; addon-audit (register, hooks, _append avec fichier temporaire) ; addon-queue (push, pop_next, register, push/pop avec fichier temporaire) ; addon-scheduler (register, _load_schedule sans fichier). |
+| **Tests** | Suite **59 tests** : addon-dashboard, addon-api, addon-monitoring, addon-audit, addon-notifications, addon-proxy, addon-queue, addon-packaging, addon-scheduler, addon-telemetry, addon-video, i18n, captcha, diff, lint, validate_selectors ; test_migration. Section Tests dans guide.md (Launcher [15], référence rapide). |
 | **Documentation** | Add-on API, Add-on Dashboard et Add-on CAPTCHA dans guide.md ; Sommaire et section Voir aussi dans guide.md ; README **docs/**, **src/**, **site_configs/**, **scripts/**, **tests/** et **profiles/** ; section Voir aussi dans README racine ; addons/README, data/README, guide.md, site_configs/README ; Structure du projet et évolutions récentes (changelog) dans README ; Dépannage, Launcher [16], CHANGELOG.md, VERSION, Publication (tag). |
 | **addon-dashboard** (suite) | Indicateur « Total : N run(s) » ; aria-label (accessibilité) pour bouton et filtres ; filtre par période (7 / 30 derniers jours) ; filtre par site/URL ; paramètres d’URL pour pré-appliquer les filtres (?profile=…&status=…&period=7|30&url=…). |
-| **Divers** | README racine ; .gitignore ; section Scripts et Dépannage dans guide.md. |
+| **Divers** | README racine (Sommaire cliquable, Référence rapide [11]/[14]/[15], Développement, Publication v1.1.0, Structure avec run_tests.bat) ; **run_tests.bat** (lancer les tests sous Windows) ; .gitignore (`recordings/`) ; scripts/README, tests/README, guide.md (run_tests.bat) ; section Scripts et Dépannage dans guide.md. |
+| **CI** | **GitHub Actions** : workflow `.github/workflows/tests.yml` exécutant les 59 tests sur push et pull request (branches `main` / `master`) avec Python 3.10, 3.11, 3.12 et 3.13 ; rapport de couverture (`coverage report -m`) dans les logs. Dépendances : `requirements.txt` + **requirements-dev.txt** (coverage). README, guide.md et tests/README.md (sections Tests, couverture) mis à jour. **.coveragerc** (source src/addons/scripts, omit tests). **run_tests_with_coverage.bat** (Windows) pour tests + couverture. |
+| **Contrib** | **run_tests_with_coverage.bat** utilise `requirements-dev.txt`. **docs/README.md** : liens run_tests_with_coverage.bat et requirements-dev.txt. **README** : section « Avant de soumettre » (checklist tests / couverture). **.editorconfig** : style commun (indent 4 pour Python, 2 pour JSON/YAML/MD, UTF-8, LF, trim trailing whitespace). **CONTRIBUTING.md** : checklist contributeurs (tests, couverture, style, prérequis, liens README/guide/tests) ; docs/README et guide.md « Voir aussi » : lien vers CONTRIBUTING.md. |
+| **Sécurité** | **SECURITY.md** : politique de sécurité (signalement des vulnérabilités). README (Documentation, Structure) et docs/README (Voir aussi) : lien vers SECURITY.md. |
+| **Version** | 1.2.1 (VERSION, CHANGELOG.md) — CONTRIBUTING (Installation rapide, Sommaire, lien SECURITY), SECURITY.md, guide Style et Voir aussi SECURITY, README Documentation/Structure, docs/README et plan_suite (Contrib, Sécurité). |
+| **PR** | **.github/PULL_REQUEST_TEMPLATE.md** : modèle de PR (description, checklist tests/doc/couverture, lien CONTRIBUTING). README Structure et CONTRIBUTING : mention du modèle. |
+| **Version** | 1.2.2 (VERSION, CHANGELOG.md) — modèle PR, README Structure, plan_suite entrée PR, docs/README lien modèle PR. |
+| **Version** | 1.2.3 (VERSION, CHANGELOG.md) — modèles d'issues (Bug, Évolution), CONTRIBUTING, README Structure, plan_suite entrée Issues, docs/README lien issues. |
+| **Version** | 1.2.4 (VERSION, CHANGELOG.md) — README section Publication : checklist avant tag (Tests, VERSION/CHANGELOG, Tag et push). |
+| **Version** | 1.2.5 (VERSION, CHANGELOG.md) — docs/guide.md Voir aussi : lien vers README Publication (checklist avant tag). |
+| **Version** | 1.2.6 (VERSION, CHANGELOG.md) — CONTRIBUTING.md Documentation : lien vers README Publication (checklist avant tag). |
+| **Version** | 1.2.7 (VERSION, CHANGELOG.md) — docs/README.md Voir aussi : lien vers README Publication (checklist avant tag). |
+| **Version** | 1.2.8 (VERSION, CHANGELOG.md) — README section Voir aussi : lien vers Publication (checklist avant tag). |
+| **Version** | 1.2.9 (VERSION, CHANGELOG.md) — docs/guide.md Sommaire : lien vers README Publication (checklist avant tag). |
+| **Version** | 1.2.10 (VERSION, CHANGELOG.md) — docs/plan_suite.md section 6 Référence rapide : lien vers README Publication (checklist avant tag). |
+| **Dependabot** | **.github/dependabot.yml** : mises à jour pip et github-actions (mensuel). README Structure : entrée dependabot.yml. |
+| **Version** | 1.2.21 (VERSION, CHANGELOG.md) — Préparation cycle après 1.2.20. |
+| **Issues** | **.github/ISSUE_TEMPLATE/** : modèles Bug (bug_report.md), Évolution (feature_request.md) ; config.yml (blank_issues_enabled). CONTRIBUTING et README Structure : mention des modèles d'issues. |

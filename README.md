@@ -2,7 +2,10 @@
 
 Bot de checkout automatisé (Camoufox/Playwright) avec profils, configs par site, add-ons (monitoring, CAPTCHA, notifications, etc.).
 
-**Version** : 1.0.0 (fichier `VERSION` ; détails dans [CHANGELOG.md](CHANGELOG.md)).
+**Version** : 1.2.21 (fichier `VERSION` ; détails dans [CHANGELOG.md](CHANGELOG.md)).  
+[![Tests](https://github.com/OWNER/REPO/actions/workflows/tests.yml/badge.svg)](https://github.com/OWNER/REPO/actions/workflows/tests.yml) *(remplacer OWNER/REPO par votre dépôt GitHub)*
+
+**Sommaire** : [Démarrage rapide](#démarrage-rapide) · [Documentation](#documentation) · [Structure](#structure-du-projet) · [Prérequis](#prérequis) · [Tests](#tests) · [Référence rapide](#référence-rapide) · [Scripts](#scripts-utiles) · [Packaging](#packaging) · [Publication](#publication-tag) · [Développement](#développement) · [Pour aller plus loin](#pour-aller-plus-loin) · [Voir aussi](#voir-aussi)
 
 ## Démarrage rapide
 
@@ -17,6 +20,7 @@ Voir **Démarrage rapide**, **Scripts** et **Dépannage** dans [docs/guide.md](d
 
 | Document | Contenu |
 |----------|---------|
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Comment contribuer (installation, tests, couverture, style) |
 | [docs/guide.md](docs/guide.md) | Configuration JSON, phases, flux paiement, add-ons, scripts, dépannage |
 | [src/README.md](src/README.md) | Modules principaux (checkout_runner, injection_engine, addons_loader, etc.) |
 | [addons/README.md](addons/README.md) | Liste des add-ons, hooks, scripts CLI |
@@ -28,6 +32,7 @@ Voir **Démarrage rapide**, **Scripts** et **Dépannage** dans [docs/guide.md](d
 | [tests/README.md](tests/README.md) | Comment lancer les tests, contenu de test_addons et test_migration |
 | [profiles/README.md](profiles/README.md) | Profils (Launcher [1], structure metadata, profile_manager) |
 | [CHANGELOG.md](CHANGELOG.md) | Historique des évolutions et corrections |
+| [SECURITY.md](SECURITY.md) | Politique de sécurité (signalement des vulnérabilités) |
 
 ## Structure du projet
 
@@ -42,17 +47,37 @@ Voir **Démarrage rapide**, **Scripts** et **Dépannage** dans [docs/guide.md](d
 | `tests/` | Tests unitaires (`test_addons.py`, `test_migration.py`) ; voir [tests/README.md](tests/README.md) |
 | `profiles/` | Profils créés via Launcher [1] (identité, carte, fingerprint) ; voir [profiles/README.md](profiles/README.md) |
 | `Launcher.bat` | Point d’entrée principal (menu interactif) |
+| `requirements-dev.txt` | Dépendances optionnelles (couverture) ; `pip install -r requirements.txt -r requirements-dev.txt` |
+| `.editorconfig` | Style commun (indent, charset, fin de ligne) pour contributeurs ; voir [editorconfig.org](https://editorconfig.org) |
+| `CONTRIBUTING.md` | Comment contribuer (tests, couverture, style) ; voir section [Développement](#développement) |
+| `SECURITY.md` | Politique de sécurité (signalement des vulnérabilités) |
+| `run_tests.bat` | Lancer les tests (59 tests, mode verbeux) sous Windows |
+| `run_tests_with_coverage.bat` | Lancer les tests avec rapport de couverture (Windows) ; utilise `.coveragerc` |
+| `.github/workflows/` | CI GitHub Actions (tests sur push/PR ; voir [Tests](#tests)) |
+| `.github/dependabot.yml` | Dependabot : mises à jour pip et github-actions (mensuel) |
+| `.github/PULL_REQUEST_TEMPLATE.md` | Modèle de PR (description, checklist tests/doc/couverture) ; voir [CONTRIBUTING.md](CONTRIBUTING.md) |
+| `.github/ISSUE_TEMPLATE/` | Modèles d'issues (Bug, Évolution) pour signaler un bug ou proposer une évolution |
 
 ## Prérequis
 
-- Python 3.10+
+- Python 3.10+ (testé en CI : 3.10, 3.11, 3.12, 3.13)
 - Camoufox / Playwright (`pip install camoufox playwright` puis `playwright install`)
 - Launcher [6] pour installer ou réparer les dépendances
 - **Locale** : variable d'environnement `LOCALE=fr` (défaut) ou `LOCALE=en` pour l'interface en anglais (addon-i18n)
 
 ## Tests
 
-Depuis la racine : `python -m unittest discover -s tests -p test_*.py` (ajoutez `-v` pour le mode verbeux). Ou Launcher [15]. Suite : **50 tests** (addons, migration, i18n, captcha).
+Depuis la racine : `python -m unittest discover -s tests -p test_*.py` (ajoutez `-v` pour le mode verbeux). Ou Launcher [15]. Sous Windows : double-cliquer sur `run_tests.bat` ou `run_tests_with_coverage.bat` (tests + rapport de couverture). Suite : **59 tests** (addons, migration, i18n, captcha). **Couverture** : `pip install -r requirements-dev.txt` (ou `pip install coverage`) puis `coverage run -m unittest discover -s tests -p test_*.py` et `coverage report -m` (ou `run_tests_with_coverage.bat`). Le fichier `.coveragerc` limite le rapport à `src/`, `addons/` et `scripts/`. **CI** : les tests (avec rapport de couverture) sont exécutés automatiquement sur GitHub Actions à chaque push et pull request (branches `main` / `master`) ; voir `.github/workflows/tests.yml`.
+
+## Référence rapide
+
+| Launcher | Service | URL / usage |
+|----------|---------|-------------|
+| [11] | Dashboard | http://127.0.0.1:8766/ |
+| [14] | API | http://127.0.0.1:8765/ |
+| [15] | Tests | 59 tests (addons, migration, i18n, captcha) |
+
+Voir [docs/guide.md](docs/guide.md#tests) pour la référence complète (ports, Launcher).
 
 ## Scripts utiles
 
@@ -69,15 +94,31 @@ Depuis la racine : `python -m unittest discover -s tests -p test_*.py` (ajoutez 
 
 ## Publication (tag)
 
-Pour publier une version (ex. v1.0.0) : vérifier que les tests passent, mettre à jour `VERSION` et [CHANGELOG.md](CHANGELOG.md) si besoin, puis :
+Pour publier une version (ex. v1.2.20) :
+
+1. **Tests** : `python -m unittest discover -s tests -p test_*.py` (ou Launcher [15], ou `run_tests.bat`).
+2. **VERSION et CHANGELOG** : mettre à jour si besoin (section [X.Y.Z] dans CHANGELOG, fichier `VERSION`). Le numéro dans `VERSION` doit correspondre à la version que vous taguez (même X.Y.Z que la section CHANGELOG).
+3. **Tag et push** :
 
 ```bash
-git tag v1.0.0
-git push origin v1.0.0
+git tag v1.2.21
+git push origin v1.2.21
 ```
+
+## Développement
+
+Pour contribuer ou développer : voir [CONTRIBUTING.md](CONTRIBUTING.md) (checklist tests, couverture, style). Lancer les tests (Launcher [15] ou [tests/README.md](tests/README.md)), consulter les add-ons ([addons/README.md](addons/README.md)), config et dépannage ([docs/guide.md](docs/guide.md)). Prérequis : `site_configs/kofi.json` et `site_configs/norev.json` pour certains tests. Optionnel : `pip install -r requirements-dev.txt` pour la couverture (ou utiliser `run_tests_with_coverage.bat` sous Windows). Les tests sont aussi exécutés en CI (GitHub Actions) sur push/PR.
+
+**Avant de soumettre** : exécuter la suite de tests (Launcher [15], `run_tests.bat` ou `python -m unittest discover -s tests -p test_*.py`). Optionnel : `run_tests_with_coverage.bat` ou `coverage report -m` pour vérifier la couverture. Détails dans [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Pour aller plus loin
+
+Publier une version → section [Publication](#publication-tag). Backlog et évolutions → [docs/plan_suite.md](docs/plan_suite.md) (sections 5 et 8).
 
 ## Voir aussi
 
+- [CONTRIBUTING.md](CONTRIBUTING.md) — Comment contribuer (tests, couverture, style)
+- [Publication](#publication-tag) — Checklist avant tag (tests, VERSION, CHANGELOG, tag et push)
 - [src/README.md](src/README.md) — Modules principaux (checkout_runner, injection_engine, addons_loader, etc.)
 - [docs/README.md](docs/README.md) — Index de la documentation (guide, plan_suite, optimisations)
 - [addons/README.md](addons/README.md) — Liste des add-ons et configuration

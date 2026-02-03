@@ -12,8 +12,10 @@ Ce document explique la structure et les options des fichiers de configuration J
 - [Add-on API (REST)](#add-on-api-rest)
 - [Add-on Dashboard](#add-on-dashboard)
 - [Add-on CAPTCHA (reCAPTCHA)](#add-on-captcha-recaptcha)
+- [Tests](#tests)
 - [Dépannage](#dépannage)
 - [Voir aussi](#voir-aussi)
+- [Publication (checklist avant tag)](../README.md#publication-tag)
 
 ---
 
@@ -378,25 +380,44 @@ Elles surchargent le fichier si définies :
 
 ---
 
+## Tests
+
+Depuis la racine du projet : `python -m unittest discover -s tests -p test_*.py` (ajoutez `-v` pour le mode verbeux). Ou Launcher **[15] Lancer les tests**. Sous Windows : double-cliquer sur `run_tests.bat` à la racine.
+
+La suite couvre **59 tests** : addons (diff, lint, validate_selectors, dashboard, api, monitoring, audit, queue, scheduler, notifications, proxy, telemetry, video, i18n, captcha), migration et validation des site_configs. Voir [tests/README.md](../tests/README.md) pour le détail des fichiers de test et des prérequis (`site_configs/kofi.json`, `site_configs/norev.json` pour certains tests).
+
+**CI (GitHub Actions)** : les tests sont exécutés automatiquement à chaque push et pull request sur les branches `main` et `master`. Workflow : `.github/workflows/tests.yml` (Python 3.10, 3.11, 3.12, 3.13). Un rapport de **couverture** (`coverage report -m`) est affiché dans les logs de la CI.
+
+**Couverture en local** : `pip install -r requirements-dev.txt` (ou `pip install coverage`), puis `coverage run -m unittest discover -s tests -p test_*.py` et `coverage report -m` (optionnel : `coverage html` pour un rapport HTML dans `htmlcov/`). Sous Windows : double-cliquer sur **run_tests_with_coverage.bat** à la racine. Le fichier **.coveragerc** limite le rapport à `src/`, `addons/` et `scripts/`.
+
+**Référence rapide** : Dashboard http://127.0.0.1:8766/ (Launcher [11]), API http://127.0.0.1:8765/ (Launcher [14]), Tests Launcher [15]. Voir [README racine](../README.md#référence-rapide) pour le tableau récapitulatif.
+
+**Style (contributeurs)** : le projet utilise [.editorconfig](../.editorconfig) à la racine (indentation, encodage UTF-8, fin de ligne LF) pour un style cohérent. Voir [editorconfig.org](https://editorconfig.org).
+
+---
+
 ## Dépannage
 
 - **Dashboard vide ou « 0 run(s) »** : les données viennent de addon-monitoring. Vérifier que **addon-monitoring** est activé dans `addons/addons.json` (`addons_enabled`) et qu’au moins un checkout a été lancé (Launcher [3]). Les runs sont enregistrés dans `data/addon_monitoring_metrics.json`. Voir la section [Add-on Dashboard](#add-on-dashboard).
-- **Le Launcher ne démarre pas / erreur Python** : vérifier que Python 3 est installé (`python --version`). Lancer [6] Installation / réparation des dépendances depuis le Launcher ou exécuter `python -B src/install_dependencies.py`.
+- **Le Launcher ne démarre pas / erreur Python** : vérifier que Python 3 est installé (`python --version` ; 3.10 à 3.13 recommandé, testé en CI). Lancer [6] Installation / réparation des dépendances depuis le Launcher ou exécuter `python -B src/install_dependencies.py`.
 - **Le navigateur ne s'ouvre pas** : s'assurer que Camoufox/Playwright est installé (`playwright install` ou `playwright install chromium`). Vérifier que le chemin vers le navigateur dans le profil ou les settings est correct.
 - **Les champs ne sont pas remplis** : la config site peut être obsolète (sélecteurs changés). Utiliser [4] Site Recorder pour réenregistrer un parcours, ou [10] Outils config pour valider/diff les sélecteurs. Tester en mode live : `python scripts/validate_selectors.py site_configs/<site>.json --live [URL]`.
 - **CAPTCHA bloquant** : activer addon-captcha dans `addons/addons.json`, configurer `data/addon_captcha_config.json` (clé API ; fournisseur : 2Captcha, Anti-Captcha ou CapMonster Cloud) et ajouter `addon_captcha` dans `execution_settings.challenge_detection.solvers` de la config site. Voir la section « Add-on CAPTCHA » ci-dessus.
 - **Erreur "config invalide" ou "phases_order vide"** : lancer la migration des configs (Launcher [13] ou `python -B src/auto_to_site_config.py --migrate --dry-run` pour un aperçu).
-- **Les tests échouent** : exécuter depuis la racine du projet : `python -m unittest discover -s tests -p test_*.py` (ajoutez `-v` pour le mode verbeux). Vérifier que les fichiers `site_configs/kofi.json`, `site_configs/norev.json` existent pour les tests addons.
+- **Les tests échouent** : voir la section [Tests](#tests) ci-dessus (commande, Launcher [15], 59 tests). Vérifier que `site_configs/kofi.json` et `site_configs/norev.json` existent pour certains tests addons.
 - **Menu en anglais** : Launcher [16] affiche le menu dans la locale courante (variable d'environnement `LOCALE=en` pour l'anglais). Ou exécuter `set LOCALE=en` avant de lancer le Launcher.
 
 ---
 
 ## Voir aussi
 
+- [CONTRIBUTING.md](../CONTRIBUTING.md) — Comment contribuer (tests, couverture, style)
+- [SECURITY.md](../SECURITY.md) — Politique de sécurité (signalement des vulnérabilités)
+- [README — Publication](../README.md#publication-tag) — Checklist avant tag (tests, VERSION, CHANGELOG, tag et push)
 - [README.md](README.md) — Index de la documentation (ce dossier)
 - [src/README.md](../src/README.md) — Modules principaux (checkout_runner, injection_engine, addons_loader, etc.)
 - [addons/README.md](../addons/README.md) — Liste des add-ons et configuration
 - [data/README.md](../data/README.md) — Fichiers de config (add-ons, settings)
 - [site_configs/README.md](../site_configs/README.md) — Configurations par site (création, migration, validation)
 - [tests/README.md](../tests/README.md) — Lancer les tests (Launcher [15])
-- [docs/plan_suite.md](plan_suite.md) — Plan de livraison et évolutions récentes (changelog)
+- [docs/plan_suite.md](plan_suite.md) — Plan de livraison et évolutions récentes (changelog) ; section 6 Référence rapide (hooks, prérequis Python, publication)
