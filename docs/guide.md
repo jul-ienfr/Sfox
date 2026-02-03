@@ -361,4 +361,5 @@ Elles surchargent le fichier si définies :
 - [addons/README.md](../addons/README.md) — Liste des add-ons et configuration
 - [data/README.md](../data/README.md) — Fichiers de config (add-ons, settings)
 - [site_configs/README.md](../site_configs/README.md) — Configurations par site (création, migration, validation)
+- [tests/README.md](../tests/README.md) — Lancer les tests (Launcher [15])
 - [docs/plan_suite.md](plan_suite.md) — Plan de livraison et évolutions récentes (changelog)

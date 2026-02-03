@@ -34,4 +34,5 @@ Fichiers créés automatiquement à l’usage : `addon_monitoring_metrics.json`,
 
 - [docs/guide.md](../docs/guide.md) : configuration JSON, add-ons (API, CAPTCHA), scripts, dépannage
 - [addons/README.md](../addons/README.md) : liste des add-ons et fichiers de config associés
+- [tests/README.md](../tests/README.md) : lancer les tests (Launcher [15])
 - [docs/plan_suite.md](../docs/plan_suite.md) : plan de livraison, évolutions récentes (changelog)

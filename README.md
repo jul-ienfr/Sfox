@@ -23,6 +23,7 @@ Voir **Démarrage rapide**, **Scripts** et **Dépannage** dans [docs/guide.md](d
 | [docs/plan_suite.md](docs/plan_suite.md) | Plan de livraison, backlog, **évolutions récentes** (changelog) |
 | [site_configs/README.md](site_configs/README.md) | Configurations par site (création, migration, validation) |
 | [scripts/README.md](scripts/README.md) | Liste des scripts CLI et touches Launcher |
+| [tests/README.md](tests/README.md) | Comment lancer les tests, contenu de test_addons et test_migration |
 | [CHANGELOG.md](CHANGELOG.md) | Historique des évolutions et corrections |
 
 ## Structure du projet
@@ -35,7 +36,7 @@ Voir **Démarrage rapide**, **Scripts** et **Dépannage** dans [docs/guide.md](d
 | `data/` | Configs add-ons, settings, identités, fingerprints ; voir [data/README.md](data/README.md) |
 | `scripts/` | Scripts CLI (dashboard, API, validation, migration, etc.) ; voir [scripts/README.md](scripts/README.md) |
 | `docs/` | Documentation (guide, plan_suite, optimisations) |
-| `tests/` | Tests unitaires (`test_addons.py`, `test_migration.py`) |
+| `tests/` | Tests unitaires (`test_addons.py`, `test_migration.py`) ; voir [tests/README.md](tests/README.md) |
 | `profiles/` | Profils créés via Launcher [1] (identité, carte, fingerprint) |
 | `Launcher.bat` | Point d’entrée principal (menu interactif) |
 

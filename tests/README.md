@@ -1,0 +1,31 @@
+# Tests
+
+Tests unitaires du projet. À lancer **depuis la racine du projet**.
+
+## Lancer les tests
+
+```bash
+# Depuis la racine du projet
+python -m unittest discover -s tests -p test_*.py
+```
+
+Avec mode verbeux : ajouter `-v`.
+
+Ou via le Launcher : **[15] Lancer les tests**.
+
+## Fichiers de test
+
+| Fichier | Contenu |
+|---------|---------|
+| `test_addons.py` | Add-ons : diff, lint, validate_selectors, **dashboard** (api/status, api/export/csv, index HTML, 404), **api** (/health, /status, 404), i18n (get_message fr/en), captcha (get_solver, _get_sitekey_and_action). |
+| `test_migration.py` | **auto_to_site_config** : validation (validate_site_config, config minimale, config existante, champs requis), migration (migrate_site_config_to_defaults, clés manquantes, pas d’écrasement). |
+
+## Prérequis
+
+- Les fichiers `site_configs/kofi.json` et `site_configs/norev.json` doivent exister pour certains tests addons (diff, lint, validate_selectors).
+
+## Voir aussi
+
+- [docs/guide.md](../docs/guide.md) — Section Dépannage (tests échouent)
+- [README racine](../README.md) — Section Tests, Structure du projet
+- [docs/plan_suite.md](../docs/plan_suite.md) — Backlog P2 Tests, évolutions récentes
