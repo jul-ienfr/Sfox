@@ -450,9 +450,27 @@ _HTML = """<!DOCTYPE html>
 """
 
 
+def _send_cors_headers(handler: BaseHTTPRequestHandler) -> None:
+    """En-têtes CORS pour appels depuis un autre domaine."""
+    handler.send_header("Access-Control-Allow-Origin", "*")
+    handler.send_header("Access-Control-Allow-Methods", "GET, OPTIONS")
+    handler.send_header("Access-Control-Allow-Headers", "Content-Type")
+
+
 class _Handler(BaseHTTPRequestHandler):
     def log_message(self, format, *args):
         pass
+
+    def do_OPTIONS(self):
+        """Réponse CORS preflight."""
+        path_part, _ = _parse_query_params(self.path)
+        if path_part in ("/", "/index.html", "/api/status", "/api/export/csv", "/api/export/json"):
+            self.send_response(204)
+            _send_cors_headers(self)
+            self.end_headers()
+        else:
+            self.send_response(404)
+            self.end_headers()
 
     def do_GET(self):
         path_part, qparams = _parse_query_params(self.path)
@@ -478,6 +496,7 @@ class _Handler(BaseHTTPRequestHandler):
             }
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
+            _send_cors_headers(self)
             self.end_headers()
             self.wfile.write(json.dumps(out, ensure_ascii=False, indent=2).encode("utf-8"))
         elif path_part == "/api/export/csv":
@@ -517,6 +536,7 @@ class _Handler(BaseHTTPRequestHandler):
             self.send_response(200)
             self.send_header("Content-Type", "text/csv; charset=utf-8")
             self.send_header("Content-Disposition", 'attachment; filename="dashboard_metrics.csv"')
+            _send_cors_headers(self)
             self.end_headers()
             self.wfile.write(csv_content.encode("utf-8-sig"))
         elif path_part == "/api/export/json":
@@ -538,6 +558,7 @@ class _Handler(BaseHTTPRequestHandler):
             self.send_response(200)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Content-Disposition", 'attachment; filename="dashboard_metrics.json"')
+            _send_cors_headers(self)
             self.end_headers()
             self.wfile.write(json_content.encode("utf-8"))
         else:

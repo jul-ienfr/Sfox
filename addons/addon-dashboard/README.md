@@ -25,6 +25,8 @@ Interface web pour visualiser les runs enregistrés par **addon-monitoring** : r
 
 Exemple : `/api/export/csv?period=7&status=success` renvoie uniquement les runs en succès des 7 derniers jours.
 
+**CORS** : les réponses des routes API incluent les en-têtes `Access-Control-Allow-Origin: *` pour permettre les appels depuis un autre domaine (navigateur ou script). La méthode `OPTIONS` est gérée pour les requêtes preflight.
+
 ## Page web
 
 - **Pré-filtres par URL** : `?profile=…&status=…&period=7|30&url=…` applique les filtres au chargement.
@@ -40,5 +42,9 @@ Les métriques proviennent de `data/addon_monitoring_metrics.json`, rempli par *
 
 - **`run_dashboard_server(host="127.0.0.1", port=8766)`** : lance le serveur (bloquant).
 - **`stop_dashboard_server()`** : arrête le serveur proprement (utile si le serveur a été démarré dans un thread).
+
+## Tests
+
+Les routes `/api/status`, `/api/export/csv` et `/api/export/json` avec paramètres de requête (profile, status, period, url) sont couvertes par les tests unitaires (tests/test_addons.py, classe TestAddonDashboard).
 
 Détails : `docs/guide.md` (section Add-on Dashboard).
