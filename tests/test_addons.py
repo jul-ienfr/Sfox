@@ -360,6 +360,27 @@ class TestAddonDashboard(unittest.TestCase):
             server.shutdown()
             server.server_close()
 
+    def test_dashboard_options_api_status_returns_cors(self):
+        """Vérifie que OPTIONS /api/status renvoie 204 avec en-têtes CORS."""
+        mod = _load_addon("addon-dashboard", "addon_dashboard")
+        self.assertIsNotNone(mod)
+        server = HTTPServer(("127.0.0.1", 0), mod._Handler)
+        port = server.server_address[1]
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            req = urllib.request.Request(
+                f"http://127.0.0.1:{port}/api/status",
+                method="OPTIONS",
+            )
+            with urllib.request.urlopen(req, timeout=2) as resp:
+                self.assertEqual(resp.status, 204)
+                self.assertEqual(resp.headers.get("Access-Control-Allow-Origin"), "*")
+                self.assertIn("GET", (resp.headers.get("Access-Control-Allow-Methods") or ""))
+        finally:
+            server.shutdown()
+            server.server_close()
+
     def test_dashboard_api_status_with_query_params_filters(self):
         """Vérifie que /api/status?status=... filtre les runs."""
         mod = _load_addon("addon-dashboard", "addon_dashboard")

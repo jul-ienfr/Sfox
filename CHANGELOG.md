@@ -6,7 +6,7 @@ Toutes les modifications notables du projet sont consignées ici.
 
 ## [Non publié]
 
-- **Tests** : test_dashboard_api_export_csv_with_query_params_filters (export CSV avec paramètres) ; test_dashboard_api_export_json_with_query_params_filters (export JSON avec paramètres). Suite à **68 tests**.
+- **addon-dashboard** : en-têtes CORS sur les routes API (status, export/csv, export/json) ; OPTIONS preflight ; README (CORS, section Tests). Tests : test_dashboard_options_api_status_returns_cors (OPTIONS CORS) ; test_dashboard_api_export_csv/json avec paramètres. Suite à **69 tests**.
 - Prochaines évolutions à définir.
 - **Publication** : pour taguer la version 1.2.29 : `git tag v1.2.29` puis `git push origin v1.2.29` (voir README, section Publication). *Version actuelle en développement : 1.2.29.*
 

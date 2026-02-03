@@ -120,7 +120,7 @@ Non bloquant ; à traiter selon besoin.
 - **Scripts** : [scripts/README.md](../scripts/README.md) — run_dashboard [11], run_api [14], run_config_tools [10], run_migrate_configs [13], run_checkout_from_queue [12], merge_config, diff_config, lint_config, validate_selectors.
 - **Dashboard / API** : `scripts/run_dashboard.py` (port 8766), `scripts/run_api.py` (8765) ; addon-dashboard : `run_dashboard_server()`, `stop_dashboard_server()`. Voir [addons/addon-dashboard/README.md](../addons/addon-dashboard/README.md).
 - **Prérequis Python** : [README — Prérequis](../README.md#prérequis) (3.10+, testé en CI : 3.10, 3.11, 3.12, 3.13).
-- **Tests** : [tests/README.md](../tests/README.md) — 68 tests ; Launcher [15] ; `run_tests.bat` / `run_tests_with_coverage.bat` (Windows) ; `python -m unittest discover -s tests -p test_*.py`.
+- **Tests** : [tests/README.md](../tests/README.md) — 69 tests ; Launcher [15] ; `run_tests.bat` / `run_tests_with_coverage.bat` (Windows) ; `python -m unittest discover -s tests -p test_*.py`.
 - **Publication** : [README — Publication](../README.md#publication-tag) (checklist avant tag : tests, VERSION, CHANGELOG, tag et push).
 
 ---
@@ -161,10 +161,10 @@ Liste des améliorations ajoutées après la livraison du plan initial.
 | **Dependabot** | **.github/dependabot.yml** : mises à jour pip et github-actions (mensuel). README Structure : entrée dependabot.yml. |
 | **Version** | 1.2.23 (VERSION, CHANGELOG.md) — scripts/merge_config.py CLI, doc (addons/README Merge de configs). |
 | **addon-dashboard** (suite) | README addon-dashboard (API, paramètres, run/stop) ; /api/status et exports CSV/JSON avec paramètres de requête (profile, status, period, url) ; liens export dynamiques ; stop_dashboard_server() ; tests query params (status, export csv, export json). |
-| **Tests** | Suite **68 tests**. Documentation (README, guide, tests/README, scripts/README, CONTRIBUTING, run_tests.bat, run_tests_with_coverage.bat, CI) mise à jour. |
-| **Version** | 1.2.24 (VERSION, CHANGELOG.md) — addon-dashboard (filtres API, export dynamique, stop_dashboard_server, README), 68 tests, doc mise à jour. |
+| **Tests** | Suite **69 tests**. Documentation (README, guide, tests/README, scripts/README, CONTRIBUTING, run_tests.bat, run_tests_with_coverage.bat, CI) mise à jour. |
+| **Version** | 1.2.24 (VERSION, CHANGELOG.md) — addon-dashboard (filtres API, export dynamique, stop_dashboard_server, README), 69 tests, doc mise à jour. |
 | **Version** | 1.2.25 (VERSION, CHANGELOG.md) — plan_suite section 6 Référence rapide : entrée « Dashboard / API » (run_dashboard, run_api, stop_dashboard_server, lien addon-dashboard/README). |
-| **Version** | 1.2.26 (VERSION, CHANGELOG.md) — plan_suite section 6 Référence rapide : entrée « Tests » (tests/README, 68 tests, Launcher [15], run_tests.bat, run_tests_with_coverage.bat, unittest). |
+| **Version** | 1.2.26 (VERSION, CHANGELOG.md) — plan_suite section 6 Référence rapide : entrée « Tests » (tests/README, 69 tests, Launcher [15], run_tests.bat, run_tests_with_coverage.bat, unittest). |
 | **Version** | 1.2.27 (VERSION, CHANGELOG.md) — plan_suite section 6 Référence rapide : entrée « Scripts » (scripts/README, run_dashboard, run_api, run_config_tools, run_migrate_configs, run_checkout_from_queue, merge_config, diff_config, lint_config, validate_selectors ; Launcher [10]-[14]). |
 | **Version** | 1.2.28 (VERSION, CHANGELOG.md) — plan_suite section 6 Référence rapide : entrée « Add-ons » (addons/README, addons.json, hooks ; Launcher [11] [12] [14] [15]). |
 | **Version** | 1.2.29 (VERSION, CHANGELOG.md) — plan_suite section 6 Référence rapide : entrée « Data » (data/README, fichiers exemple, Launcher [5D]). |

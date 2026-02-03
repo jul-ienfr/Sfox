@@ -1,6 +1,6 @@
 # Tests
 
-Tests unitaires du projet. À lancer **depuis la racine du projet**. Suite : **68 tests** (addons, migration, i18n, captcha).
+Tests unitaires du projet. À lancer **depuis la racine du projet**. Suite : **69 tests** (addons, migration, i18n, captcha).
 
 ## Lancer les tests
 
@@ -17,7 +17,7 @@ Ou via le Launcher : **[15] Lancer les tests**. Sous Windows : double-cliquer su
 
 | Fichier | Contenu |
 |---------|---------|
-| `test_addons.py` | Add-ons : diff, lint, validate_selectors, **dashboard** (api/status, api/export/csv, api/export/json, index HTML, 404, query params filter status/export csv/export json, stop_dashboard_server), **api** (/health, /status, 404), **addon-monitoring** (register, hooks ; _before_run avec fichier temporaire), **addon-audit** (register, hooks, _append avec fichier temporaire), **addon-notifications** (register, hooks, _load_config sans fichier), **addon-proxy** (register, get_next_proxy, _load_proxies sans fichier), **addon-queue** (push, pop_next, register ; push/pop avec fichier temporaire), **addon-packaging** (register), **addon-telemetry** (register, _load_config sans fichier), **addon-video** (register, _load_config, _on_config_loaded sans fichier), **addon-scheduler** (register, _load_schedule sans fichier), i18n (get_message fr/en), captcha (get_solver, _get_sitekey_and_action). |
+| `test_addons.py` | Add-ons : diff, lint, validate_selectors, **dashboard** (api/status, api/export/csv, api/export/json, index HTML, 404, OPTIONS CORS, query params filter status/export csv/export json, stop_dashboard_server), **api** (/health, /status, 404), **addon-monitoring** (register, hooks ; _before_run avec fichier temporaire), **addon-audit** (register, hooks, _append avec fichier temporaire), **addon-notifications** (register, hooks, _load_config sans fichier), **addon-proxy** (register, get_next_proxy, _load_proxies sans fichier), **addon-queue** (push, pop_next, register ; push/pop avec fichier temporaire), **addon-packaging** (register), **addon-telemetry** (register, _load_config sans fichier), **addon-video** (register, _load_config, _on_config_loaded sans fichier), **addon-scheduler** (register, _load_schedule sans fichier), i18n (get_message fr/en), captcha (get_solver, _get_sitekey_and_action). |
 | `test_migration.py` | **auto_to_site_config** : validation (validate_site_config, config minimale, config existante, champs requis), migration (migrate_site_config_to_defaults, clés manquantes, pas d’écrasement). |
 
 ## Prérequis
