@@ -6,7 +6,7 @@ Toutes les modifications notables du projet sont consignées ici.
 
 ## [Non publié]
 
-- **addon-dashboard** : filtres (profil, statut, période 7/30 j, URL) avec paramètres d’URL (?profile=, ?status=, ?period=, ?url=) ; /api/status et exports CSV/JSON appliquent les mêmes filtres.
+- **addon-dashboard** : filtres (profil, statut, période 7/30 j, URL) avec paramètres d’URL (?profile=, ?status=, ?period=, ?url=) ; /api/status et exports CSV/JSON acceptent les mêmes paramètres de requête ; liens « Télécharger CSV » / « Télécharger JSON » mis à jour dynamiquement selon les filtres ; stop_dashboard_server() pour arrêt propre ; README addon-dashboard (API, paramètres, run/stop). Tests : test_dashboard_api_status_with_query_params_filters, vérification stop_dashboard_server. docs/guide.md et addons/README : lien addon-dashboard/README.
 - Prochaines évolutions à définir.
 - **Publication** : pour taguer la version 1.2.23 : `git tag v1.2.23` puis `git push origin v1.2.23` (voir README, section Publication). *Version actuelle en développement : 1.2.23.*
 
