@@ -1,12 +1,12 @@
 # Documentation
 
-Ce dossier contient la documentation du projet. **Version du projet** : 1.2.26 (fichier [VERSION](../VERSION) ; détail dans [CHANGELOG.md](../CHANGELOG.md)). À la racine : [Launcher.bat](../Launcher.bat) (menu principal), [run_tests.bat](../run_tests.bat) (67 tests), [run_tests_with_coverage.bat](../run_tests_with_coverage.bat) (tests + couverture). Optionnel : [requirements-dev.txt](../requirements-dev.txt) (dépendances couverture). Pour contribuer : [CONTRIBUTING.md](../CONTRIBUTING.md). Modèle de PR : [.github/PULL_REQUEST_TEMPLATE.md](../.github/PULL_REQUEST_TEMPLATE.md). Modèles d'issues (Bug, Évolution) : [.github/ISSUE_TEMPLATE/](../.github/ISSUE_TEMPLATE/).
+Ce dossier contient la documentation du projet. **Version du projet** : 1.2.27 (fichier [VERSION](../VERSION) ; détail dans [CHANGELOG.md](../CHANGELOG.md)). À la racine : [Launcher.bat](../Launcher.bat) (menu principal), [run_tests.bat](../run_tests.bat) (68 tests), [run_tests_with_coverage.bat](../run_tests_with_coverage.bat) (tests + couverture). Optionnel : [requirements-dev.txt](../requirements-dev.txt) (dépendances couverture). Pour contribuer : [CONTRIBUTING.md](../CONTRIBUTING.md). Modèle de PR : [.github/PULL_REQUEST_TEMPLATE.md](../.github/PULL_REQUEST_TEMPLATE.md). Modèles d'issues (Bug, Évolution) : [.github/ISSUE_TEMPLATE/](../.github/ISSUE_TEMPLATE/).
 
 ## Documents principaux
 
 | Document | Contenu |
 |----------|---------|
-| [guide.md](guide.md) | **Guide complet** : configuration JSON, phases, flux paiement, scripts, add-ons (API, Dashboard, CAPTCHA), section Tests (67 tests), dépannage. Sommaire et section Voir aussi. |
+| [guide.md](guide.md) | **Guide complet** : configuration JSON, phases, flux paiement, scripts, add-ons (API, Dashboard, CAPTCHA), section Tests (68 tests), dépannage. Sommaire et section Voir aussi. |
 | [plan_suite.md](plan_suite.md) | **Plan de livraison** : Phase 1, add-ons, Launcher, scripts, backlog. **Évolutions récentes** (changelog post-plan). Version projet 1.2.25. Référence rapide (hooks, config spéciale). |
 
 ## Autres documents

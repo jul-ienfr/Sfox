@@ -457,6 +457,52 @@ class TestAddonDashboard(unittest.TestCase):
         finally:
             shutil.rmtree(tmpdir, ignore_errors=True)
 
+    def test_dashboard_api_export_json_with_query_params_filters(self):
+        """Vérifie que /api/export/json?status=... filtre les runs."""
+        mod = _load_addon("addon-dashboard", "addon_dashboard")
+        self.assertIsNotNone(mod)
+        tmpdir = tempfile.mkdtemp()
+        try:
+            metrics_file = Path(tmpdir) / "addon_monitoring_metrics.json"
+            metrics_file.write_text(
+                json.dumps({
+                    "runs": [
+                        {"profile": "P1", "urls": ["https://a.com"], "started_at": "2025-02-01T12:00:00Z", "status": "success", "finished_at": "2025-02-01T12:01:00Z"},
+                        {"profile": "P1", "urls": ["https://b.com"], "started_at": "2025-02-01T13:00:00Z", "status": "failure", "finished_at": "2025-02-01T13:01:00Z"},
+                    ],
+                    "success_count": 1,
+                    "failure_count": 1,
+                },
+                ensure_ascii=False,
+            ),
+                encoding="utf-8",
+            )
+            original_path = getattr(mod, "_METRICS_PATH", None)
+            mod._METRICS_PATH = metrics_file
+            try:
+                server = HTTPServer(("127.0.0.1", 0), mod._Handler)
+                port = server.server_address[1]
+                thread = threading.Thread(target=server.serve_forever, daemon=True)
+                thread.start()
+                try:
+                    with urllib.request.urlopen(
+                        f"http://127.0.0.1:{port}/api/export/json?status=success", timeout=2
+                    ) as resp:
+                        data = json.loads(resp.read().decode("utf-8"))
+                    self.assertIn("runs", data)
+                    self.assertEqual(len(data["runs"]), 1)
+                    self.assertEqual(data["runs"][0]["status"], "success")
+                    self.assertEqual(data["success_count"], 1)
+                    self.assertEqual(data["failure_count"], 0)
+                finally:
+                    server.shutdown()
+                    server.server_close()
+            finally:
+                if original_path is not None:
+                    mod._METRICS_PATH = original_path
+        finally:
+            shutil.rmtree(tmpdir, ignore_errors=True)
+
 
 class TestAddonMonitoring(unittest.TestCase):
     def test_monitoring_module_has_register_and_hooks(self):
