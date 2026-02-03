@@ -11,7 +11,7 @@ import json
 from datetime import datetime as _dt
 from pathlib import Path
 from http.server import HTTPServer, BaseHTTPRequestHandler
-from typing import Any, Optional
+from typing import Optional
 from urllib.parse import parse_qs, urlparse
 
 _ADDON_DIR = Path(__file__).resolve().parent
@@ -414,6 +414,7 @@ _HTML = """<!DOCTYPE html>
       buildUrlOptions();
       if (!window._dashboardParamsApplied) { applyParamsToFilters(); window._dashboardParamsApplied = true; }
       applyFilter();
+      updateExportLinks();
       var el = document.getElementById('last-update');
       if (el) el.textContent = new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit', second:'2-digit'});
     }).catch(function(e) {
