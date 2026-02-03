@@ -1,6 +1,6 @@
 # Plan de suite – Camoufox Optimizer
 
-**Version du plan** : 1.0 (finalisé). **Version du projet** : 1.2.43 (fichier `VERSION` ; détail dans [CHANGELOG.md](../CHANGELOG.md)).  
+**Version du plan** : 1.0 (finalisé). **Version du projet** : 1.2.44 (fichier `VERSION` ; détail dans [CHANGELOG.md](../CHANGELOG.md)).  
 **Document de référence** : livrable Phase 1 + add-ons + Launcher/scripts. Ce qui est livré est considéré comme terminé ; la section 5 liste un backlog optionnel.
 
 ---
@@ -117,7 +117,6 @@ Non bloquant ; à traiter selon besoin.
 - **Config spéciale core** : _proxy_override (addon-proxy), _record_video_dir (addon-video).
 - **Challenge detection** : execution_settings.challenge_detection ; solvers : flaresolverr, recaptcha_audio, tesseract, 2captcha, addon_captcha.
 - **Docs** : `README.md` (racine), `CHANGELOG.md`, `VERSION`, `docs/guide.md` (dont section Scripts), `addons/README.md`, `data/README.md`.
-- **docs (index)** : [docs/README.md](../docs/README.md) — index de la documentation (guide, plan_suite, run_tests, CONTRIBUTING, modèles PR/issues).
 - **Add-ons** : [addons/README.md](../addons/README.md) — liste des add-ons, `addons/addons.json`, hooks ; Launcher [11] dashboard, [12] queue, [14] API, [15] tests.
 - **Packaging** : [addons/addon-packaging/README.md](../addons/addon-packaging/README.md) — PyInstaller (`build_pyinstaller.py`), Docker (Dockerfile, requirements.txt).
 - **Data** : [data/README.md](../data/README.md) — fichiers exemple (addon_queue.json.example, schedule.json, addon_proxy_list.json.example, etc.) ; Launcher [5D] ouvrir dossier Data.
@@ -128,6 +127,7 @@ Non bloquant ; à traiter selon besoin.
 - **Dashboard / API** : `scripts/run_dashboard.py` (port 8766), `scripts/run_api.py` (8765) ; addon-dashboard : `run_dashboard_server()`, `stop_dashboard_server()`. Voir [addons/addon-dashboard/README.md](../addons/addon-dashboard/README.md).
 - **Prérequis Python** : [README — Prérequis](../README.md#prérequis) (3.10+, testé en CI : 3.10, 3.11, 3.12, 3.13).
 - **Tests** : [tests/README.md](../tests/README.md) — 70 tests ; Launcher [15] ; `run_tests.bat` / `run_tests_with_coverage.bat` (Windows) ; `python -m unittest discover -s tests -p test_*.py`.
+- **Coverage** : [.coveragerc](../.coveragerc) — couverture de code (source src/addons/scripts) ; `run_tests_with_coverage.bat` (Windows) ; `requirements-dev.txt` (optionnel).
 - **CI** : [.github/workflows/tests.yml](../.github/workflows/tests.yml) — tests sur push/PR (branches main/master) ; Python 3.10, 3.11, 3.12, 3.13 ; rapport de couverture dans les logs.
 - **Dependabot** : [.github/dependabot.yml](../.github/dependabot.yml) — mises à jour pip et github-actions (mensuel).
 - **Publication** : [README — Publication](../README.md#publication-tag) (checklist avant tag : tests, VERSION, CHANGELOG, tag et push).
@@ -196,6 +196,7 @@ Liste des améliorations ajoutées après la livraison du plan initial.
 | **Version** | 1.2.41 (VERSION, CHANGELOG.md) — plan_suite section 6 Référence rapide : entrée « Editorconfig » (.editorconfig, style commun). |
 | **Version** | 1.2.42 (VERSION, CHANGELOG.md) — plan_suite section 6 Référence rapide : entrées « Coverage » et « Editorconfig » (.coveragerc, run_tests_with_coverage.bat, requirements-dev.txt, .editorconfig). |
 | **Version** | 1.2.43 (VERSION, CHANGELOG.md) — plan_suite section 6 Référence rapide : entrées « Packaging » et « Coverage » (addon-packaging/README, PyInstaller, Docker ; .coveragerc, run_tests_with_coverage.bat, requirements-dev.txt). |
+| **Version** | 1.2.44 (VERSION, CHANGELOG.md) — plan_suite section 6 Référence rapide : entrées « docs (index) » et « Coverage » (docs/README, .coveragerc, run_tests_with_coverage.bat, requirements-dev.txt). |
 | **addon-dashboard** (suite) | En-têtes CORS sur les routes API ; OPTIONS preflight ; README (CORS, section Tests). Test test_dashboard_options_api_status_returns_cors. Suite **70 tests**. |
 | **Version** | 1.2.32 (VERSION, CHANGELOG.md) — addon-dashboard CORS (en-têtes, OPTIONS), README/manifest/addons/README, 70 tests. |
 | **addon-dashboard** (suite) | GET `/api/health` (health check, comme addon-api). README et guide : entrée API. Test test_dashboard_api_health_returns_ok. Suite **70 tests**. |
