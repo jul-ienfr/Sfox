@@ -6,7 +6,7 @@ Toutes les modifications notables du projet sont consignées ici.
 
 ## [Non publié]
 
-_Rien pour l’instant._
+- **Git** : dépôt initialisé (commit initial, tag v1.0.0) ; commits doc (plan_suite, README, scripts/README, guide).
 
 ---
 
