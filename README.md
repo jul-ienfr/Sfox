@@ -79,3 +79,6 @@ git push origin v1.0.0
 - [data/README.md](data/README.md) — Fichiers de config (add-ons, settings)
 - [docs/guide.md](docs/guide.md) — Guide complet (config JSON, scripts, add-ons, dépannage)
 - [docs/plan_suite.md](docs/plan_suite.md) — Plan de livraison et évolutions récentes
+- [scripts/README.md](scripts/README.md) — Scripts CLI et touches Launcher
+- [site_configs/README.md](site_configs/README.md) — Configurations par site
+- [tests/README.md](tests/README.md) — Lancer les tests (Launcher [15])
