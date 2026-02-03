@@ -1,6 +1,6 @@
 # Plan de suite – Camoufox Optimizer
 
-**Version du plan** : 1.0 (finalisé). **Version du projet** : 1.2.29 (fichier `VERSION` ; détail dans [CHANGELOG.md](../CHANGELOG.md)).  
+**Version du plan** : 1.0 (finalisé). **Version du projet** : 1.2.31 (fichier `VERSION` ; détail dans [CHANGELOG.md](../CHANGELOG.md)).  
 **Document de référence** : livrable Phase 1 + add-ons + Launcher/scripts. Ce qui est livré est considéré comme terminé ; la section 5 liste un backlog optionnel.
 
 ---
@@ -117,6 +117,8 @@ Non bloquant ; à traiter selon besoin.
 - **Config spéciale core** : _proxy_override (addon-proxy), _record_video_dir (addon-video).
 - **Challenge detection** : execution_settings.challenge_detection ; solvers : flaresolverr, recaptcha_audio, tesseract, 2captcha, addon_captcha.
 - **Docs** : `README.md` (racine), `CHANGELOG.md`, `VERSION`, `docs/guide.md` (dont section Scripts), `addons/README.md`, `data/README.md`.
+- **Data** : [data/README.md](../data/README.md) — fichiers exemple (addon_queue.json.example, schedule.json, addon_proxy_list.json.example, etc.) ; Launcher [5D] ouvrir dossier Data.
+- **Site configs** : [site_configs/README.md](../site_configs/README.md) — configs par site (JSON) ; Launcher [5] Configs sites ; diff/lint/validate via [10].
 - **Scripts** : [scripts/README.md](../scripts/README.md) — run_dashboard [11], run_api [14], run_config_tools [10], run_migrate_configs [13], run_checkout_from_queue [12], merge_config, diff_config, lint_config, validate_selectors.
 - **Dashboard / API** : `scripts/run_dashboard.py` (port 8766), `scripts/run_api.py` (8765) ; addon-dashboard : `run_dashboard_server()`, `stop_dashboard_server()`. Voir [addons/addon-dashboard/README.md](../addons/addon-dashboard/README.md).
 - **Prérequis Python** : [README — Prérequis](../README.md#prérequis) (3.10+, testé en CI : 3.10, 3.11, 3.12, 3.13).
@@ -168,4 +170,6 @@ Liste des améliorations ajoutées après la livraison du plan initial.
 | **Version** | 1.2.27 (VERSION, CHANGELOG.md) — plan_suite section 6 Référence rapide : entrée « Scripts » (scripts/README, run_dashboard, run_api, run_config_tools, run_migrate_configs, run_checkout_from_queue, merge_config, diff_config, lint_config, validate_selectors ; Launcher [10]-[14]). |
 | **Version** | 1.2.28 (VERSION, CHANGELOG.md) — plan_suite section 6 Référence rapide : entrée « Add-ons » (addons/README, addons.json, hooks ; Launcher [11] [12] [14] [15]). |
 | **Version** | 1.2.29 (VERSION, CHANGELOG.md) — plan_suite section 6 Référence rapide : entrée « Data » (data/README, fichiers exemple, Launcher [5D]). |
+| **Version** | 1.2.30 (VERSION, CHANGELOG.md) — plan_suite section 6 Référence rapide : entrées « Data » et « Launcher » (data/README, section 3, touches [1]-[16], Launcher.bat). |
+| **addon-dashboard** (suite) | En-têtes CORS sur les routes API ; OPTIONS preflight ; README (CORS, section Tests). Test test_dashboard_options_api_status_returns_cors. Suite **69 tests**. |
 | **Issues** | **.github/ISSUE_TEMPLATE/** : modèles Bug (bug_report.md), Évolution (feature_request.md) ; config.yml (blank_issues_enabled). CONTRIBUTING et README Structure : mention des modèles d'issues. |

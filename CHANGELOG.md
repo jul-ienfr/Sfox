@@ -8,7 +8,23 @@ Toutes les modifications notables du projet sont consignées ici.
 
 - **addon-dashboard** : en-têtes CORS sur les routes API (status, export/csv, export/json) ; OPTIONS preflight ; README (CORS, section Tests). Tests : test_dashboard_options_api_status_returns_cors (OPTIONS CORS) ; test_dashboard_api_export_csv/json avec paramètres. Suite à **69 tests**.
 - Prochaines évolutions à définir.
-- **Publication** : pour taguer la version 1.2.29 : `git tag v1.2.29` puis `git push origin v1.2.29` (voir README, section Publication). *Version actuelle en développement : 1.2.29.*
+- **Publication** : pour taguer la version 1.2.31 : `git tag v1.2.31` puis `git push origin v1.2.31` (voir README, section Publication). *Version actuelle en développement : 1.2.31.*
+
+---
+
+## [1.2.31] - 2025-02-03
+
+### Modifié
+
+- **docs/plan_suite.md** : section 6 Référence rapide — entrée « Site configs » (lien site_configs/README, Launcher [5], diff/lint/validate [10]) ; entrée « Launcher » (lien section 3, touches [1]-[16], Launcher.bat).
+
+---
+
+## [1.2.30] - 2025-02-03
+
+### Modifié
+
+- **docs/plan_suite.md** : section 6 Référence rapide — entrée « Data » (lien data/README, fichiers exemple, Launcher [5D]) ; entrée « Launcher » (lien section 3, touches [1]-[16], Launcher.bat).
 
 ---
 

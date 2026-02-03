@@ -15,7 +15,7 @@ Les fonctionnalités optionnelles du checkout sont fournies sous forme d'add-ons
 | addon-diff | Diff et merge entre deux site_config (diff_config, merge_config) ; voir [addon-diff/README.md](addon-diff/README.md) |
 | addon-lint | Lint config, code mort, doublons (lint_config) |
 | addon-api | API REST GET /health, GET /status ; rate limiting (60 req/min par client, 429 si dépassement) ; CORS ; run_api_server / stop_api_server |
-| addon-dashboard | Page web (résumé, graphique 7 jours, historique) + filtres profil/statut/période (7 ou 30 j)/site-URL + pré-filtres par URL (?profile=…&status=…&period=7|30&url=…) + Rafraîchir + auto 30 s + i18n (?locale=en) + /api/status + /api/export/csv + /api/export/json ; voir [addon-dashboard/README.md](addon-dashboard/README.md) |
+| addon-dashboard | Page web (résumé, graphique 7 jours, historique) + filtres profil/statut/période (7 ou 30 j)/site-URL + pré-filtres par URL (?profile=…&status=…&period=7|30&url=…) + Rafraîchir + auto 30 s + i18n (?locale=en) + /api/status + /api/export/csv + /api/export/json + CORS (OPTIONS preflight) ; voir [addon-dashboard/README.md](addon-dashboard/README.md) |
 | addon-proxy | Rotation proxy (data/addon_proxy_list.json) |
 | addon-video | Enregistrement vidéo Playwright (data/addon_video_config.json, _record_video_dir) |
 | addon-audit | Audit trail (data/addon_audit.json) |
