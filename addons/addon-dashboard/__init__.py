@@ -266,6 +266,7 @@ _HTML = """<!DOCTYPE html>
 
   document.getElementById('filter-profile').addEventListener('change', applyFilter);
   document.getElementById('filter-status').addEventListener('change', applyFilter);
+  document.getElementById('filter-period').addEventListener('change', applyFilter);
   loadData();
 })();
 </script>
