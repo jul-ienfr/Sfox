@@ -12,6 +12,7 @@ Ce document explique la structure et les options des fichiers de configuration J
 - [Add-on API (REST)](#add-on-api-rest)
 - [Add-on CAPTCHA (reCAPTCHA)](#add-on-captcha-recaptcha)
 - [Dépannage](#dépannage)
+- [Voir aussi](#voir-aussi)
 
 ---
 
