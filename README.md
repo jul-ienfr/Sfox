@@ -52,7 +52,7 @@ Voir **Démarrage rapide**, **Scripts** et **Dépannage** dans [docs/guide.md](d
 
 ## Tests
 
-Depuis la racine : `python -m unittest discover -s tests -p test_*.py` (ajoutez `-v` pour le mode verbeux). Ou Launcher [15].
+Depuis la racine : `python -m unittest discover -s tests -p test_*.py` (ajoutez `-v` pour le mode verbeux). Ou Launcher [15]. Suite : **48 tests** (addons, migration, i18n, captcha).
 
 ## Scripts utiles
 
