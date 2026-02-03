@@ -38,7 +38,7 @@ def _on_success(profile_name=None, urls=None, **kwargs):
     q = _load_queue()
     q.setdefault("results", []).append({
         "profile": profile_name, "urls": urls, "status": "success",
-        "at": datetime.utcnow().isoformat() + "Z",
+        "at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
     })
     if len(q["results"]) > 200:
         q["results"] = q["results"][-200:]
@@ -49,7 +49,7 @@ def _on_failure(profile_name=None, urls=None, **kwargs):
     q = _load_queue()
     q.setdefault("results", []).append({
         "profile": profile_name, "urls": urls, "status": "failure",
-        "at": datetime.utcnow().isoformat() + "Z",
+        "at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
     })
     if len(q["results"]) > 200:
         q["results"] = q["results"][-200:]

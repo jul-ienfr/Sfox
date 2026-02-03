@@ -15,7 +15,7 @@ _AUDIT_PATH = _BASE_DIR / "data" / "addon_audit.json"
 
 def _append(event: str, **data):
     (_BASE_DIR / "data").mkdir(exist_ok=True)
-    entry = {"event": event, "at": datetime.utcnow().isoformat() + "Z", **data}
+    entry = {"event": event, "at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"), **data}
     try:
         with open(_AUDIT_PATH, "a", encoding="utf-8") as f:
             f.write(json.dumps(entry, ensure_ascii=False) + "\n")
