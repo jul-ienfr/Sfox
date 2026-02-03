@@ -8,7 +8,15 @@ Toutes les modifications notables du projet sont consignées ici.
 
 - **Tests** : test_dashboard_api_export_csv_with_query_params_filters (export CSV avec paramètres) ; test_dashboard_api_export_json_with_query_params_filters (export JSON avec paramètres). Suite à **68 tests**.
 - Prochaines évolutions à définir.
-- **Publication** : pour taguer la version 1.2.27 : `git tag v1.2.27` puis `git push origin v1.2.27` (voir README, section Publication). *Version actuelle en développement : 1.2.27.*
+- **Publication** : pour taguer la version 1.2.28 : `git tag v1.2.28` puis `git push origin v1.2.28` (voir README, section Publication). *Version actuelle en développement : 1.2.28.*
+
+---
+
+## [1.2.28] - 2025-02-03
+
+### Modifié
+
+- **docs/plan_suite.md** : section 6 Référence rapide — entrée « Add-ons » (lien addons/README, addons.json, hooks ; Launcher [11] [12] [14] [15]).
 
 ---
 

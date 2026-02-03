@@ -160,10 +160,11 @@ Liste des améliorations ajoutées après la livraison du plan initial.
 | **Version** | 1.2.10 (VERSION, CHANGELOG.md) — docs/plan_suite.md section 6 Référence rapide : lien vers README Publication (checklist avant tag). |
 | **Dependabot** | **.github/dependabot.yml** : mises à jour pip et github-actions (mensuel). README Structure : entrée dependabot.yml. |
 | **Version** | 1.2.23 (VERSION, CHANGELOG.md) — scripts/merge_config.py CLI, doc (addons/README Merge de configs). |
-| **addon-dashboard** (suite) | README addon-dashboard (API, paramètres, run/stop) ; /api/status et exports CSV/JSON avec paramètres de requête (profile, status, period, url) ; liens export dynamiques ; stop_dashboard_server() ; test_dashboard_api_status_with_query_params_filters. |
+| **addon-dashboard** (suite) | README addon-dashboard (API, paramètres, run/stop) ; /api/status et exports CSV/JSON avec paramètres de requête (profile, status, period, url) ; liens export dynamiques ; stop_dashboard_server() ; tests query params (status, export csv, export json). |
 | **Tests** | Suite **66 tests**. Documentation (README, guide, tests/README, scripts/README, CONTRIBUTING, run_tests.bat, run_tests_with_coverage.bat, CI) mise à jour. |
 | **Version** | 1.2.24 (VERSION, CHANGELOG.md) — addon-dashboard (filtres API, export dynamique, stop_dashboard_server, README), 68 tests, doc mise à jour. |
 | **Version** | 1.2.25 (VERSION, CHANGELOG.md) — plan_suite section 6 Référence rapide : entrée « Dashboard / API » (run_dashboard, run_api, stop_dashboard_server, lien addon-dashboard/README). |
-| **Version** | 1.2.26 (VERSION, CHANGELOG.md) — plan_suite section 6 Référence rapide : entrée « Tests » (tests/README, 66 tests, Launcher [15], run_tests.bat, run_tests_with_coverage.bat, unittest). |
+| **Version** | 1.2.26 (VERSION, CHANGELOG.md) — plan_suite section 6 Référence rapide : entrée « Tests » (tests/README, 68 tests, Launcher [15], run_tests.bat, run_tests_with_coverage.bat, unittest). |
 | **Version** | 1.2.27 (VERSION, CHANGELOG.md) — plan_suite section 6 Référence rapide : entrée « Scripts » (scripts/README, run_dashboard, run_api, run_config_tools, run_migrate_configs, run_checkout_from_queue, merge_config, diff_config, lint_config, validate_selectors ; Launcher [10]-[14]). |
+| **Version** | 1.2.28 (VERSION, CHANGELOG.md) — plan_suite section 6 Référence rapide : entrée « Add-ons » (addons/README, addons.json, hooks ; Launcher [11] [12] [14] [15]). |
 | **Issues** | **.github/ISSUE_TEMPLATE/** : modèles Bug (bug_report.md), Évolution (feature_request.md) ; config.yml (blank_issues_enabled). CONTRIBUTING et README Structure : mention des modèles d'issues. |
