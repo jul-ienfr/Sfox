@@ -117,6 +117,7 @@ Non bloquant ; à traiter selon besoin.
 - **Config spéciale core** : _proxy_override (addon-proxy), _record_video_dir (addon-video).
 - **Challenge detection** : execution_settings.challenge_detection ; solvers : flaresolverr, recaptcha_audio, tesseract, 2captcha, addon_captcha.
 - **Docs** : `README.md` (racine), `CHANGELOG.md`, `VERSION`, `docs/guide.md` (dont section Scripts), `addons/README.md`, `data/README.md`.
+- **docs (index)** : [docs/README.md](../docs/README.md) — index de la documentation (guide, plan_suite, run_tests, CONTRIBUTING, modèles PR/issues).
 - **Add-ons** : [addons/README.md](../addons/README.md) — liste des add-ons, `addons/addons.json`, hooks ; Launcher [11] dashboard, [12] queue, [14] API, [15] tests.
 - **Packaging** : [addons/addon-packaging/README.md](../addons/addon-packaging/README.md) — PyInstaller (`build_pyinstaller.py`), Docker (Dockerfile, requirements.txt).
 - **Data** : [data/README.md](../data/README.md) — fichiers exemple (addon_queue.json.example, schedule.json, addon_proxy_list.json.example, etc.) ; Launcher [5D] ouvrir dossier Data.
@@ -199,4 +200,5 @@ Liste des améliorations ajoutées après la livraison du plan initial.
 | **Version** | 1.2.32 (VERSION, CHANGELOG.md) — addon-dashboard CORS (en-têtes, OPTIONS), README/manifest/addons/README, 70 tests. |
 | **addon-dashboard** (suite) | GET `/api/health` (health check, comme addon-api). README et guide : entrée API. Test test_dashboard_api_health_returns_ok. Suite **70 tests**. |
 | **addon-api** | README addon-api (API /health, /status, rate limiting, CORS, run_api_server, stop_api_server). addons/README : lien addon-api/README.md. docs/guide.md : Add-on API (rate limiting, CORS, lien addon-api/README). |
+| **addon-monitoring** | README addon-monitoring (données, hooks, activation, consommateurs). addons/README : lien addon-monitoring/README.md. docs/guide.md : liens addon-monitoring/README (Dashboard, Dépannage). |
 | **Issues** | **.github/ISSUE_TEMPLATE/** : modèles Bug (bug_report.md), Évolution (feature_request.md) ; config.yml (blank_issues_enabled). CONTRIBUTING et README Structure : mention des modèles d'issues. |

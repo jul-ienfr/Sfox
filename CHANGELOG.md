@@ -7,6 +7,7 @@ Toutes les modifications notables du projet sont consignées ici.
 ## [Non publié]
 
 - **addon-api** : README addon-api (API /health, /status, rate limiting, CORS, run_api_server, stop_api_server). addons/README : lien addon-api/README.md.
+- **addon-monitoring** : README addon-monitoring (données, hooks, activation, consommateurs dashboard/api). addons/README : lien addon-monitoring/README.md. docs/guide.md : liens addon-monitoring/README (section Dashboard, Dépannage).
 - Prochaines évolutions à définir.
 - **Publication** : pour taguer la version 1.2.43 : `git tag v1.2.43` puis `git push origin v1.2.43` (voir README, section Publication). *Version actuelle en développement : 1.2.43.*
 
