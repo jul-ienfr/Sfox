@@ -27,5 +27,7 @@ Ou via le Launcher : **[15] Lancer les tests**.
 ## Voir aussi
 
 - [docs/guide.md](../docs/guide.md) — Section Dépannage (tests échouent)
+- [scripts/README.md](../scripts/README.md) — Launcher [15] pour lancer les tests
+- [site_configs/README.md](../site_configs/README.md) — Configs par site (kofi.json, norev.json requis pour certains tests)
 - [README racine](../README.md) — Section Tests, Structure du projet
 - [docs/plan_suite.md](../docs/plan_suite.md) — Backlog P2 Tests, évolutions récentes
