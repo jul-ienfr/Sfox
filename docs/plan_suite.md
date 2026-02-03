@@ -136,5 +136,5 @@ Liste des améliorations ajoutées après la livraison du plan initial.
 | **addon-dashboard** | Filtres par profil et par statut ; bouton Rafraîchir ; rafraîchissement automatique (30 s) ; i18n fr/en (`?locale=en`) ; export CSV `/api/export/csv` ; indicateur « Dernière mise à jour » (heure du dernier chargement des données). |
 | **Tests** | Suite de tests addon-dashboard (api/status, api/export/csv, index HTML, 404) ; suite de tests addon-api (/health, /status, 404). |
 | **Documentation** | Add-on API et Add-on CAPTCHA dans guide.md ; Sommaire et section Voir aussi dans guide.md ; README **docs/**, **src/**, **site_configs/**, **scripts/**, **tests/** et **profiles/** ; section Voir aussi dans README racine (src, docs, addons, data, guide, plan_suite, scripts, site_configs, tests, profiles), addons/README, data/README, guide.md, site_configs/README ; Structure du projet et évolutions récentes (changelog) dans README ; Dépannage, Launcher [16], CHANGELOG.md, VERSION, Publication (tag). |
-| **addon-dashboard** (suite) | Indicateur « Total : N run(s) » ; aria-label (accessibilité) pour bouton et filtres. |
+| **addon-dashboard** (suite) | Indicateur « Total : N run(s) » ; aria-label (accessibilité) pour bouton et filtres ; filtre par période (7 / 30 derniers jours). |
 | **Divers** | README racine ; .gitignore ; section Scripts et Dépannage dans guide.md. |

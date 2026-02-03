@@ -276,6 +276,7 @@ class TestAddonDashboard(unittest.TestCase):
                 self.assertIn("Checkout Dashboard", body)
                 self.assertIn("filter-profile", body)
                 self.assertIn("filter-status", body)
+                self.assertIn("filter-period", body)
         finally:
             server.shutdown()
             server.server_close()
