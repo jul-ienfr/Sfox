@@ -44,7 +44,7 @@ def _before_run(profile_name=None, urls=None, config=None, **kwargs):
     _metrics["runs"].append({
         "profile": profile_name,
         "urls": urls[:1] if urls else [],
-        "started_at": datetime.utcnow().isoformat() + "Z",
+        "started_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
         "status": "running",
     })
     # Garder les N derniers runs
@@ -58,7 +58,7 @@ def _on_success(profile_name=None, urls=None, **kwargs):
     _metrics["success_count"] = _metrics.get("success_count", 0) + 1
     if _metrics["runs"]:
         _metrics["runs"][-1]["status"] = "success"
-        _metrics["runs"][-1]["finished_at"] = datetime.utcnow().isoformat() + "Z"
+        _metrics["runs"][-1]["finished_at"] = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
     _save_metrics()
 
 
@@ -67,7 +67,7 @@ def _on_failure(profile_name=None, urls=None, **kwargs):
     _metrics["failure_count"] = _metrics.get("failure_count", 0) + 1
     if _metrics["runs"]:
         _metrics["runs"][-1]["status"] = "failure"
-        _metrics["runs"][-1]["finished_at"] = datetime.utcnow().isoformat() + "Z"
+        _metrics["runs"][-1]["finished_at"] = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
     _save_metrics()
 
 
@@ -76,7 +76,7 @@ def _after_run(**kwargs):
     _load_metrics()
     if _metrics["runs"] and _metrics["runs"][-1].get("status") == "running":
         _metrics["runs"][-1]["status"] = "finished"
-        _metrics["runs"][-1]["finished_at"] = datetime.utcnow().isoformat() + "Z"
+        _metrics["runs"][-1]["finished_at"] = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
         _save_metrics()
 
 
