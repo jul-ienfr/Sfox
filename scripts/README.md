@@ -13,6 +13,7 @@ Scripts CLI du projet. À lancer depuis la **racine du projet** (ex. `python scr
 | `run_checkout_from_queue.py` | Checkout depuis la file (addon-queue) | [12] |
 | `validate_selectors.py <config> [--live [URL]]` | Valider les sélecteurs d’une config ; `--live` = test navigateur | — |
 | `diff_config.py` | Diff entre deux configs site (usage via [10] ou en CLI) | — |
+| `merge_config.py` | Fusion base + override (addon-diff) ; `--out result.json` optionnel | — |
 | `lint_config.py` | Lint d’une config site (usage via [10] ou en CLI) | — |
 | `print_launcher_menu.py` | Afficher le menu Launcher dans la locale (env LOCALE) | [16] |
 | *Tests* | `python -m unittest discover -s tests -p test_*.py` (suite 59 tests) ; ou `run_tests.bat` / `run_tests_with_coverage.bat` (Windows) | [15] |
