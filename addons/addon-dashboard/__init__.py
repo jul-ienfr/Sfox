@@ -11,11 +11,88 @@ import json
 from datetime import datetime as _dt
 from pathlib import Path
 from http.server import HTTPServer, BaseHTTPRequestHandler
-from typing import Optional
+from typing import Any, Optional
+from urllib.parse import parse_qs, urlparse
 
 _ADDON_DIR = Path(__file__).resolve().parent
 _BASE_DIR = _ADDON_DIR.parent.parent
 _server: Optional[HTTPServer] = None
+
+_METRICS_PATH = _BASE_DIR / "data" / "addon_monitoring_metrics.json"
+
+
+def _load_metrics() -> dict:
+    """Charge les métriques depuis addon_monitoring_metrics.json."""
+    data: dict = {"runs": [], "success_count": 0, "failure_count": 0}
+    if _METRICS_PATH.exists():
+        try:
+            with open(_METRICS_PATH, "r", encoding="utf-8") as f:
+                data = json.load(f)
+        except Exception:
+            pass
+    return data
+
+
+def _filter_runs(
+    runs: list,
+    profile: Optional[str],
+    status: Optional[str],
+    period_days: Optional[int],
+    url_filter: Optional[str],
+) -> list:
+    """Filtre les runs selon profil, statut, période et URL."""
+    out = list(runs)
+    if period_days is not None and period_days > 0:
+        cutoff = _dt.now().replace(hour=0, minute=0, second=0, microsecond=0)
+        try:
+            from datetime import timedelta
+            cutoff = cutoff - timedelta(days=period_days)
+        except Exception:
+            pass
+        cutoff_iso = cutoff.isoformat()
+        out = [r for r in out if (r.get("started_at") or "") >= cutoff_iso]
+    if profile is not None:
+        if profile == "__none__":
+            out = [r for r in out if (r.get("profile") or "").strip() == ""]
+        else:
+            out = [r for r in out if (r.get("profile") or "").strip() == profile]
+    if status is not None and status != "":
+        out = [r for r in out if (r.get("status") or "") == status]
+    if url_filter is not None:
+        if url_filter == "__none__":
+            out = [r for r in out if not ((r.get("urls") or [""])[0] or "").strip()]
+        else:
+            out = [r for r in out if ((r.get("urls") or [""])[0] or "") == url_filter]
+    return out
+
+
+def _parse_query_params(path: str) -> tuple[str, dict]:
+    """Retourne (chemin_sans_query, dict des paramètres)."""
+    parsed = urlparse(path)
+    path_part = parsed.path or "/"
+    params = parse_qs(parsed.query)
+    # parse_qs retourne des listes ; on prend la première valeur
+    def first(key: str, default: Optional[str] = None) -> Optional[str]:
+        if key not in params or not params[key]:
+            return default
+        val = params[key][0]
+        return val.strip() if isinstance(val, str) else str(val).strip()
+
+    profile = first("profile")
+    status = first("status")
+    period_s = first("period")
+    period_days: Optional[int] = None
+    if period_s in ("7", "30"):
+        period_days = int(period_s)
+    url_filter = first("url")
+    if url_filter is not None and url_filter == "":
+        url_filter = "__none__"
+    return path_part, {
+        "profile": profile,
+        "status": status,
+        "period_days": period_days,
+        "url": url_filter,
+    }
 
 _HTML = """<!DOCTYPE html>
 <html><head><meta charset="utf-8"><title>Checkout Dashboard</title>
@@ -58,7 +135,7 @@ _HTML = """<!DOCTYPE html>
 </head>
 <body>
 <h1 data-i18n="title">Checkout Dashboard</h1>
-<p class="muted"><span data-i18n="metrics_line">Métriques addon-monitoring</span> · <a href="/api/status">/api/status</a> (JSON) · <a href="/api/export/csv" data-i18n="download_csv">Télécharger CSV</a> · <a href="/api/export/json" data-i18n="download_json">Télécharger JSON</a></p>
+<p class="muted"><span data-i18n="metrics_line">Métriques addon-monitoring</span> · <a href="/api/status">/api/status</a> (JSON) · <a id="export-csv" href="/api/export/csv" data-i18n="download_csv">Télécharger CSV</a> · <a id="export-json" href="/api/export/json" data-i18n="download_json">Télécharger JSON</a></p>
 <p class="muted" id="last-update-line"><span data-i18n="last_update">Dernière mise à jour :</span> <span id="last-update">-</span></p>
 <div class="refresh-row">
   <button type="button" id="refresh-btn" data-i18n="refresh_btn">Rafraîchir</button>
@@ -156,6 +233,25 @@ _HTML = """<!DOCTYPE html>
     return Math.floor(sec / 60) + ' min ' + (sec % 60) + ' s';
   }
 
+  function buildExportQuery() {
+    var profile = (document.getElementById('filter-profile').value || '').trim();
+    var status = (document.getElementById('filter-status').value || '').trim();
+    var period = (document.getElementById('filter-period').value || '').trim();
+    var urlFilter = (document.getElementById('filter-url').value || '').trim();
+    var q = [];
+    if (profile) q.push('profile=' + encodeURIComponent(profile));
+    if (status) q.push('status=' + encodeURIComponent(status));
+    if (period) q.push('period=' + encodeURIComponent(period));
+    if (urlFilter) q.push('url=' + encodeURIComponent(urlFilter));
+    return q.length ? '?' + q.join('&') : '';
+  }
+  function updateExportLinks() {
+    var q = buildExportQuery();
+    var csvEl = document.getElementById('export-csv');
+    var jsonEl = document.getElementById('export-json');
+    if (csvEl) csvEl.href = '/api/export/csv' + q;
+    if (jsonEl) jsonEl.href = '/api/export/json' + q;
+  }
   function applyFilter() {
     var profile = (document.getElementById('filter-profile').value || '').trim();
     var status = (document.getElementById('filter-status').value || '').trim();
@@ -192,6 +288,7 @@ _HTML = """<!DOCTYPE html>
     document.getElementById('cnt-running').textContent = runningCount;
     var totalEl = document.getElementById('total-runs-count');
     if (totalEl) totalEl.textContent = runs.length;
+    updateExportLinks();
 
     var now = new Date();
     var dayKeys = [];
@@ -349,34 +446,41 @@ class _Handler(BaseHTTPRequestHandler):
         pass
 
     def do_GET(self):
-        if self.path == "/" or self.path == "/index.html":
+        path_part, qparams = _parse_query_params(self.path)
+        if path_part == "/" or path_part == "/index.html":
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.end_headers()
             self.wfile.write(_HTML.encode("utf-8"))
-        elif self.path == "/api/status":
-            metrics_path = _BASE_DIR / "data" / "addon_monitoring_metrics.json"
-            data = {"runs": [], "success_count": 0, "failure_count": 0}
-            if metrics_path.exists():
-                try:
-                    with open(metrics_path, "r", encoding="utf-8") as f:
-                        data = json.load(f)
-                except Exception:
-                    pass
+        elif path_part == "/api/status":
+            data = _load_metrics()
+            runs = data.get("runs", [])
+            runs = _filter_runs(
+                runs,
+                qparams.get("profile"),
+                qparams.get("status"),
+                qparams.get("period_days"),
+                qparams.get("url"),
+            )
+            out = {
+                "runs": runs,
+                "success_count": sum(1 for r in runs if r.get("status") == "success"),
+                "failure_count": sum(1 for r in runs if r.get("status") == "failure"),
+            }
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
             self.end_headers()
-            self.wfile.write(json.dumps(data, ensure_ascii=False, indent=2).encode("utf-8"))
-        elif self.path == "/api/export/csv":
-            metrics_path = _BASE_DIR / "data" / "addon_monitoring_metrics.json"
-            data = {"runs": [], "success_count": 0, "failure_count": 0}
-            if metrics_path.exists():
-                try:
-                    with open(metrics_path, "r", encoding="utf-8") as f:
-                        data = json.load(f)
-                except Exception:
-                    pass
+            self.wfile.write(json.dumps(out, ensure_ascii=False, indent=2).encode("utf-8"))
+        elif path_part == "/api/export/csv":
+            data = _load_metrics()
             runs = data.get("runs", [])
+            runs = _filter_runs(
+                runs,
+                qparams.get("profile"),
+                qparams.get("status"),
+                qparams.get("period_days"),
+                qparams.get("url"),
+            )
             buf = io.StringIO()
             writer = csv.writer(buf)
             writer.writerow(["profile", "url", "started_at", "status", "finished_at", "duration_sec"])
@@ -406,16 +510,22 @@ class _Handler(BaseHTTPRequestHandler):
             self.send_header("Content-Disposition", 'attachment; filename="dashboard_metrics.csv"')
             self.end_headers()
             self.wfile.write(csv_content.encode("utf-8-sig"))
-        elif self.path == "/api/export/json":
-            metrics_path = _BASE_DIR / "data" / "addon_monitoring_metrics.json"
-            data = {"runs": [], "success_count": 0, "failure_count": 0}
-            if metrics_path.exists():
-                try:
-                    with open(metrics_path, "r", encoding="utf-8") as f:
-                        data = json.load(f)
-                except Exception:
-                    pass
-            json_content = json.dumps(data, ensure_ascii=False, indent=2)
+        elif path_part == "/api/export/json":
+            data = _load_metrics()
+            runs = data.get("runs", [])
+            runs = _filter_runs(
+                runs,
+                qparams.get("profile"),
+                qparams.get("status"),
+                qparams.get("period_days"),
+                qparams.get("url"),
+            )
+            out = {
+                "runs": runs,
+                "success_count": sum(1 for r in runs if r.get("status") == "success"),
+                "failure_count": sum(1 for r in runs if r.get("status") == "failure"),
+            }
+            json_content = json.dumps(out, ensure_ascii=False, indent=2)
             self.send_response(200)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Content-Disposition", 'attachment; filename="dashboard_metrics.json"')
@@ -427,11 +537,21 @@ class _Handler(BaseHTTPRequestHandler):
 
 
 def run_dashboard_server(host: str = "127.0.0.1", port: int = 8766):
-    """Lance le serveur dashboard (page + /api/status)."""
+    """Lance le serveur dashboard (page + /api/status, /api/export/csv, /api/export/json)."""
     global _server
     _server = HTTPServer((host, port), _Handler)
     _server.serve_forever()
 
 
+def stop_dashboard_server() -> None:
+    """Arrête le serveur dashboard proprement (shutdown + server_close)."""
+    global _server
+    if _server is not None:
+        _server.shutdown()
+        _server.server_close()
+        _server = None
+
+
 def register(register_hook):
+    """Enregistrement add-on ; le serveur est démarré via scripts/run_dashboard.py ou Launcher [11]."""
     pass
