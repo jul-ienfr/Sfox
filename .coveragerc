@@ -1,0 +1,12 @@
+# Couverture limitée au code applicatif (src, addons, scripts)
+# Voir README et docs/guide.md section Tests.
+
+[run]
+source = src, addons, scripts
+omit = tests/*
+
+[report]
+exclude_lines =
+    pragma: no cover
+    def __repr__
+    raise NotImplementedError

@@ -39,6 +39,9 @@ data/addon_proxy_list.json
 data/addon_telemetry_config.json
 data/addon_video_config.json
 
+# Enregistrements (sessions, vidéos)
+recordings/
+
 # Données générées par les add-ons (optionnel : les versionner ou non)
 # data/addon_monitoring_metrics.json
 # data/addon_audit.json

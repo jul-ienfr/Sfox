@@ -1,0 +1,5 @@
+# Dépendances optionnelles pour développement et tests
+# Installer avec : pip install -r requirements.txt -r requirements-dev.txt
+# Utilisé par la CI (couverture) et par run_tests_with_coverage.bat
+
+coverage>=7.0.0
