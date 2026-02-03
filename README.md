@@ -76,6 +76,7 @@ git push origin v1.0.0
 
 ## Voir aussi
 
+- [src/README.md](src/README.md) — Modules principaux (checkout_runner, injection_engine, addons_loader, etc.)
 - [addons/README.md](addons/README.md) — Liste des add-ons et configuration
 - [data/README.md](data/README.md) — Fichiers de config (add-ons, settings)
 - [docs/guide.md](docs/guide.md) — Guide complet (config JSON, scripts, add-ons, dépannage)
