@@ -1,7 +1,7 @@
 {
   "name": "addon-diff",
   "version": "1.0.0",
-  "description": "Diff / merge de configs (ancienne vs nouvelle version)",
+  "description": "Diff et merge entre deux site_config (diff_config, merge_config)",
   "min_core_version": "1.0",
   "hooks_used": []
 }
