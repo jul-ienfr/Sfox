@@ -8,7 +8,15 @@ Toutes les modifications notables du projet sont consignées ici.
 
 - **Tests** : test_dashboard_api_export_csv_with_query_params_filters (export CSV avec paramètres de requête). Suite à **67 tests**.
 - Prochaines évolutions à définir.
-- **Publication** : pour taguer la version 1.2.26 : `git tag v1.2.26` puis `git push origin v1.2.26` (voir README, section Publication). *Version actuelle en développement : 1.2.26.*
+- **Publication** : pour taguer la version 1.2.27 : `git tag v1.2.27` puis `git push origin v1.2.27` (voir README, section Publication). *Version actuelle en développement : 1.2.27.*
+
+---
+
+## [1.2.27] - 2025-02-03
+
+### Modifié
+
+- **docs/plan_suite.md** : section 6 Référence rapide — entrée « Scripts » (lien scripts/README, run_dashboard, run_api, run_config_tools, run_migrate_configs, run_checkout_from_queue, merge_config, diff_config, lint_config, validate_selectors ; Launcher [10]-[14]).
 
 ---
 
