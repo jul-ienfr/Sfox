@@ -358,6 +358,7 @@ Elles surchargent le fichier si définies :
 
 ## Voir aussi
 
+- [src/README.md](../src/README.md) — Modules principaux (checkout_runner, injection_engine, addons_loader, etc.)
 - [addons/README.md](../addons/README.md) — Liste des add-ons et configuration
 - [data/README.md](../data/README.md) — Fichiers de config (add-ons, settings)
 - [site_configs/README.md](../site_configs/README.md) — Configurations par site (création, migration, validation)

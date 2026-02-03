@@ -18,6 +18,7 @@ Voir **Démarrage rapide**, **Scripts** et **Dépannage** dans [docs/guide.md](d
 | Document | Contenu |
 |----------|---------|
 | [docs/guide.md](docs/guide.md) | Configuration JSON, phases, flux paiement, add-ons, scripts, dépannage |
+| [src/README.md](src/README.md) | Modules principaux (checkout_runner, injection_engine, addons_loader, etc.) |
 | [addons/README.md](addons/README.md) | Liste des add-ons, hooks, scripts CLI |
 | [data/README.md](data/README.md) | Fichiers de config (add-ons, settings, exemples) |
 | [docs/plan_suite.md](docs/plan_suite.md) | Plan de livraison, backlog, **évolutions récentes** (changelog) |
