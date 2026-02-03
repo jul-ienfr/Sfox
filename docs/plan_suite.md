@@ -121,10 +121,14 @@ Non bloquant ; à traiter selon besoin.
 - **Data** : [data/README.md](../data/README.md) — fichiers exemple (addon_queue.json.example, schedule.json, addon_proxy_list.json.example, etc.) ; Launcher [5D] ouvrir dossier Data.
 - **Site configs** : [site_configs/README.md](../site_configs/README.md) — configs par site (JSON) ; Launcher [5] Configs sites ; diff/lint/validate via [10].
 - **Scripts** : [scripts/README.md](../scripts/README.md) — run_dashboard [11], run_api [14], run_config_tools [10], run_migrate_configs [13], run_checkout_from_queue [12], merge_config, diff_config, lint_config, validate_selectors.
+- **src (Core)** : [src/README.md](../src/README.md) — checkout_runner, injection_engine, auto_to_site_config, site_recorder, session_to_auto, auto_to_playwright, migrate_fingerprints ; modules appelés par les scripts et le Launcher.
 - **Dashboard / API** : `scripts/run_dashboard.py` (port 8766), `scripts/run_api.py` (8765) ; addon-dashboard : `run_dashboard_server()`, `stop_dashboard_server()`. Voir [addons/addon-dashboard/README.md](../addons/addon-dashboard/README.md).
 - **Prérequis Python** : [README — Prérequis](../README.md#prérequis) (3.10+, testé en CI : 3.10, 3.11, 3.12, 3.13).
-- **Tests** : [tests/README.md](../tests/README.md) — 69 tests ; Launcher [15] ; `run_tests.bat` / `run_tests_with_coverage.bat` (Windows) ; `python -m unittest discover -s tests -p test_*.py`.
+- **Tests** : [tests/README.md](../tests/README.md) — 70 tests ; Launcher [15] ; `run_tests.bat` / `run_tests_with_coverage.bat` (Windows) ; `python -m unittest discover -s tests -p test_*.py`.
 - **Publication** : [README — Publication](../README.md#publication-tag) (checklist avant tag : tests, VERSION, CHANGELOG, tag et push).
+- **Sécurité** : [SECURITY.md](../SECURITY.md) — politique de sécurité (signalement des vulnérabilités).
+- **Contrib** : [CONTRIBUTING.md](../CONTRIBUTING.md) — checklist contributeurs (tests, couverture, style, prérequis, liens README/guide/tests).
+- **Launcher** : [plan_suite section 3](#3-launcher-et-scripts--livrés) — touches [1]-[16] ; `Launcher.bat` à la racine.
 
 ---
 
@@ -164,10 +168,10 @@ Liste des améliorations ajoutées après la livraison du plan initial.
 | **Dependabot** | **.github/dependabot.yml** : mises à jour pip et github-actions (mensuel). README Structure : entrée dependabot.yml. |
 | **Version** | 1.2.23 (VERSION, CHANGELOG.md) — scripts/merge_config.py CLI, doc (addons/README Merge de configs). |
 | **addon-dashboard** (suite) | README addon-dashboard (API, paramètres, run/stop) ; /api/status et exports CSV/JSON avec paramètres de requête (profile, status, period, url) ; liens export dynamiques ; stop_dashboard_server() ; tests query params (status, export csv, export json). |
-| **Tests** | Suite **69 tests**. Documentation (README, guide, tests/README, scripts/README, CONTRIBUTING, run_tests.bat, run_tests_with_coverage.bat, CI) mise à jour. |
-| **Version** | 1.2.24 (VERSION, CHANGELOG.md) — addon-dashboard (filtres API, export dynamique, stop_dashboard_server, README), 69 tests, doc mise à jour. |
+| **Tests** | Suite **70 tests**. Documentation (README, guide, tests/README, scripts/README, CONTRIBUTING, run_tests.bat, run_tests_with_coverage.bat, CI) mise à jour. |
+| **Version** | 1.2.24 (VERSION, CHANGELOG.md) — addon-dashboard (filtres API, export dynamique, stop_dashboard_server, README), 70 tests, doc mise à jour. |
 | **Version** | 1.2.25 (VERSION, CHANGELOG.md) — plan_suite section 6 Référence rapide : entrée « Dashboard / API » (run_dashboard, run_api, stop_dashboard_server, lien addon-dashboard/README). |
-| **Version** | 1.2.26 (VERSION, CHANGELOG.md) — plan_suite section 6 Référence rapide : entrée « Tests » (tests/README, 69 tests, Launcher [15], run_tests.bat, run_tests_with_coverage.bat, unittest). |
+| **Version** | 1.2.26 (VERSION, CHANGELOG.md) — plan_suite section 6 Référence rapide : entrée « Tests » (tests/README, 70 tests, Launcher [15], run_tests.bat, run_tests_with_coverage.bat, unittest). |
 | **Version** | 1.2.27 (VERSION, CHANGELOG.md) — plan_suite section 6 Référence rapide : entrée « Scripts » (scripts/README, run_dashboard, run_api, run_config_tools, run_migrate_configs, run_checkout_from_queue, merge_config, diff_config, lint_config, validate_selectors ; Launcher [10]-[14]). |
 | **Version** | 1.2.28 (VERSION, CHANGELOG.md) — plan_suite section 6 Référence rapide : entrée « Add-ons » (addons/README, addons.json, hooks ; Launcher [11] [12] [14] [15]). |
 | **Version** | 1.2.29 (VERSION, CHANGELOG.md) — plan_suite section 6 Référence rapide : entrée « Data » (data/README, fichiers exemple, Launcher [5D]). |
@@ -175,6 +179,7 @@ Liste des améliorations ajoutées après la livraison du plan initial.
 | **Version** | 1.2.31 (VERSION, CHANGELOG.md) — plan_suite section 6 Référence rapide : entrée « Site configs » (site_configs/README, Launcher [5], [10]) ; entrée « Launcher » (section 3, touches [1]-[16], Launcher.bat). |
 | **Version** | 1.2.32 (VERSION, CHANGELOG.md) — plan_suite section 6 Référence rapide : entrées « Contrib » et « Launcher » (CONTRIBUTING.md, section 3, touches [1]-[16], Launcher.bat). |
 | **Version** | 1.2.33 (VERSION, CHANGELOG.md) — plan_suite section 6 Référence rapide : entrée « Add-ons » (addons/README, addons.json, hooks ; Launcher [11]-[15]) ; entrées « Contrib » et « Launcher ». |
-| **addon-dashboard** (suite) | En-têtes CORS sur les routes API ; OPTIONS preflight ; README (CORS, section Tests). Test test_dashboard_options_api_status_returns_cors. Suite **69 tests**. |
-| **Version** | 1.2.32 (VERSION, CHANGELOG.md) — addon-dashboard CORS (en-têtes, OPTIONS), README/manifest/addons/README, 69 tests. |
+| **Version** | 1.2.34 (VERSION, CHANGELOG.md) — plan_suite section 6 Référence rapide : entrée « Sécurité » (SECURITY.md) ; entrées « Contrib » et « Launcher ». |
+| **addon-dashboard** (suite) | En-têtes CORS sur les routes API ; OPTIONS preflight ; README (CORS, section Tests). Test test_dashboard_options_api_status_returns_cors. Suite **70 tests**. |
+| **Version** | 1.2.32 (VERSION, CHANGELOG.md) — addon-dashboard CORS (en-têtes, OPTIONS), README/manifest/addons/README, 70 tests. |
 | **Issues** | **.github/ISSUE_TEMPLATE/** : modèles Bug (bug_report.md), Évolution (feature_request.md) ; config.yml (blank_issues_enabled). CONTRIBUTING et README Structure : mention des modèles d'issues. |

@@ -2,7 +2,7 @@
 
 Bot de checkout automatisé (Camoufox/Playwright) avec profils, configs par site, add-ons (monitoring, CAPTCHA, notifications, etc.).
 
-**Version** : 1.2.33 (fichier `VERSION` ; détails dans [CHANGELOG.md](CHANGELOG.md)).  
+**Version** : 1.2.35 (fichier `VERSION` ; détails dans [CHANGELOG.md](CHANGELOG.md)).  
 [![Tests](https://github.com/OWNER/REPO/actions/workflows/tests.yml/badge.svg)](https://github.com/OWNER/REPO/actions/workflows/tests.yml) *(remplacer OWNER/REPO par votre dépôt GitHub)*
 
 **Sommaire** : [Démarrage rapide](#démarrage-rapide) · [Documentation](#documentation) · [Structure](#structure-du-projet) · [Prérequis](#prérequis) · [Tests](#tests) · [Référence rapide](#référence-rapide) · [Scripts](#scripts-utiles) · [Packaging](#packaging) · [Publication](#publication-tag) · [Développement](#développement) · [Pour aller plus loin](#pour-aller-plus-loin) · [Voir aussi](#voir-aussi)
@@ -51,7 +51,7 @@ Voir **Démarrage rapide**, **Scripts** et **Dépannage** dans [docs/guide.md](d
 | `.editorconfig` | Style commun (indent, charset, fin de ligne) pour contributeurs ; voir [editorconfig.org](https://editorconfig.org) |
 | `CONTRIBUTING.md` | Comment contribuer (tests, couverture, style) ; voir section [Développement](#développement) |
 | `SECURITY.md` | Politique de sécurité (signalement des vulnérabilités) |
-| `run_tests.bat` | Lancer les tests (69 tests, mode verbeux) sous Windows |
+| `run_tests.bat` | Lancer les tests (70 tests, mode verbeux) sous Windows |
 | `run_tests_with_coverage.bat` | Lancer les tests avec rapport de couverture (Windows) ; utilise `.coveragerc` |
 | `.github/workflows/` | CI GitHub Actions (tests sur push/PR ; voir [Tests](#tests)) |
 | `.github/dependabot.yml` | Dependabot : mises à jour pip et github-actions (mensuel) |
@@ -67,7 +67,7 @@ Voir **Démarrage rapide**, **Scripts** et **Dépannage** dans [docs/guide.md](d
 
 ## Tests
 
-Depuis la racine : `python -m unittest discover -s tests -p test_*.py` (ajoutez `-v` pour le mode verbeux). Ou Launcher [15]. Sous Windows : double-cliquer sur `run_tests.bat` ou `run_tests_with_coverage.bat` (tests + rapport de couverture). Suite : **69 tests** (addons, migration, i18n, captcha). **Couverture** : `pip install -r requirements-dev.txt` (ou `pip install coverage`) puis `coverage run -m unittest discover -s tests -p test_*.py` et `coverage report -m` (ou `run_tests_with_coverage.bat`). Le fichier `.coveragerc` limite le rapport à `src/`, `addons/` et `scripts/`. **CI** : les tests (avec rapport de couverture) sont exécutés automatiquement sur GitHub Actions à chaque push et pull request (branches `main` / `master`) ; voir `.github/workflows/tests.yml`.
+Depuis la racine : `python -m unittest discover -s tests -p test_*.py` (ajoutez `-v` pour le mode verbeux). Ou Launcher [15]. Sous Windows : double-cliquer sur `run_tests.bat` ou `run_tests_with_coverage.bat` (tests + rapport de couverture). Suite : **70 tests** (addons, migration, i18n, captcha). **Couverture** : `pip install -r requirements-dev.txt` (ou `pip install coverage`) puis `coverage run -m unittest discover -s tests -p test_*.py` et `coverage report -m` (ou `run_tests_with_coverage.bat`). Le fichier `.coveragerc` limite le rapport à `src/`, `addons/` et `scripts/`. **CI** : les tests (avec rapport de couverture) sont exécutés automatiquement sur GitHub Actions à chaque push et pull request (branches `main` / `master`) ; voir `.github/workflows/tests.yml`.
 
 ## Référence rapide
 
@@ -75,7 +75,7 @@ Depuis la racine : `python -m unittest discover -s tests -p test_*.py` (ajoutez 
 |----------|---------|-------------|
 | [11] | Dashboard | http://127.0.0.1:8766/ |
 | [14] | API | http://127.0.0.1:8765/ |
-| [15] | Tests | 69 tests (addons, migration, i18n, captcha) |
+| [15] | Tests | 70 tests (addons, migration, i18n, captcha) |
 
 Voir [docs/guide.md](docs/guide.md#tests) pour la référence complète (ports, Launcher).
 
@@ -94,15 +94,15 @@ Voir [docs/guide.md](docs/guide.md#tests) pour la référence complète (ports, 
 
 ## Publication (tag)
 
-Pour publier une version (ex. v1.2.34) :
+Pour publier une version (ex. v1.2.33) :
 
 1. **Tests** : `python -m unittest discover -s tests -p test_*.py` (ou Launcher [15], ou `run_tests.bat`).
 2. **VERSION et CHANGELOG** : mettre à jour si besoin (section [X.Y.Z] dans CHANGELOG, fichier `VERSION`). Le numéro dans `VERSION` doit correspondre à la version que vous taguez (même X.Y.Z que la section CHANGELOG).
 3. **Tag et push** :
 
 ```bash
-git tag v1.2.33
-git push origin v1.2.33
+git tag v1.2.34
+git push origin v1.2.34
 ```
 
 ## Développement

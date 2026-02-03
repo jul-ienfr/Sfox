@@ -12,6 +12,7 @@ Interface web pour visualiser les runs enregistrés par **addon-monitoring** : r
 | Méthode | Chemin | Description |
 |---------|--------|-------------|
 | GET | `/` ou `/index.html` | Page du dashboard (HTML). |
+| GET | `/api/health` | Health check. Réponse : `{"status": "ok", "service": "addon-dashboard"}`. |
 | GET | `/api/status` | JSON : `runs`, `success_count`, `failure_count`. Accepte les paramètres de requête pour filtrer (voir ci-dessous). |
 | GET | `/api/export/csv` | Téléchargement CSV (profile, url, started_at, status, finished_at, duration_sec). Accepte les mêmes paramètres de filtrage. |
 | GET | `/api/export/json` | Téléchargement JSON (même structure que `/api/status`). Accepte les mêmes paramètres de filtrage. |

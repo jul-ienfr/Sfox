@@ -1,4 +1,4 @@
-# Exécute la suite de tests (69 tests) sur push et pull_request.
+# Exécute la suite de tests (70 tests) sur push et pull_request.
 # Voir tests/README.md et README.md section Tests.
 
 name: Tests

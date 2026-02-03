@@ -253,6 +253,26 @@ class TestAddonDashboard(unittest.TestCase):
         self.assertTrue(hasattr(mod, "register"))
         self.assertTrue(callable(mod.register))
 
+    def test_dashboard_api_health_returns_ok(self):
+        mod = _load_addon("addon-dashboard", "addon_dashboard")
+        self.assertIsNotNone(mod)
+        server = HTTPServer(("127.0.0.1", 0), mod._Handler)
+        port = server.server_address[1]
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            with urllib.request.urlopen(
+                f"http://127.0.0.1:{port}/api/health", timeout=2
+            ) as resp:
+                self.assertEqual(resp.status, 200)
+                self.assertIn("application/json", resp.headers.get("Content-Type", ""))
+                data = json.loads(resp.read().decode("utf-8"))
+                self.assertEqual(data.get("status"), "ok")
+                self.assertEqual(data.get("service"), "addon-dashboard")
+        finally:
+            server.shutdown()
+            server.server_close()
+
     def test_dashboard_api_status_returns_json_structure(self):
         mod = _load_addon("addon-dashboard", "addon_dashboard")
         self.assertIsNotNone(mod)

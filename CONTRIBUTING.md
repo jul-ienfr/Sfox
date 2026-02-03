@@ -18,7 +18,7 @@ Vérifier que les tests passent : `python -m unittest discover -s tests -p test_
 
 ## Avant de soumettre
 
-1. **Tests** : exécuter la suite de tests (69 tests).
+1. **Tests** : exécuter la suite de tests (70 tests).
    - En ligne de commande : `python -m unittest discover -s tests -p test_*.py` (ajoutez `-v` pour le mode verbeux).
    - Launcher : option **[15] Lancer les tests**.
    - Windows : double-cliquer sur [run_tests.bat](run_tests.bat).
