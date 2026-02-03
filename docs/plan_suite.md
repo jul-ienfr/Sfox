@@ -127,6 +127,7 @@ Non bloquant ; à traiter selon besoin.
 - **Prérequis Python** : [README — Prérequis](../README.md#prérequis) (3.10+, testé en CI : 3.10, 3.11, 3.12, 3.13).
 - **Tests** : [tests/README.md](../tests/README.md) — 70 tests ; Launcher [15] ; `run_tests.bat` / `run_tests_with_coverage.bat` (Windows) ; `python -m unittest discover -s tests -p test_*.py`.
 - **CI** : [.github/workflows/tests.yml](../.github/workflows/tests.yml) — tests sur push/PR (branches main/master) ; Python 3.10, 3.11, 3.12, 3.13 ; rapport de couverture dans les logs.
+- **Dependabot** : [.github/dependabot.yml](../.github/dependabot.yml) — mises à jour pip et github-actions (mensuel).
 - **Publication** : [README — Publication](../README.md#publication-tag) (checklist avant tag : tests, VERSION, CHANGELOG, tag et push).
 - **Sécurité** : [SECURITY.md](../SECURITY.md) — politique de sécurité (signalement des vulnérabilités).
 - **Contrib** : [CONTRIBUTING.md](../CONTRIBUTING.md) — checklist contributeurs (tests, couverture, style, prérequis, liens README/guide/tests).
@@ -188,8 +189,10 @@ Liste des améliorations ajoutées après la livraison du plan initial.
 | **Version** | 1.2.37 (VERSION, CHANGELOG.md) — plan_suite section 6 Référence rapide : entrée « CI » (.github/workflows/tests.yml, tests push/PR, Python 3.10-3.13, couverture). |
 | **Version** | 1.2.38 (VERSION, CHANGELOG.md) — plan_suite section 6 Référence rapide : entrées « CI » et « Issues / PR » (workflows/tests.yml, ISSUE_TEMPLATE, PULL_REQUEST_TEMPLATE). |
 | **Version** | 1.2.39 (VERSION, CHANGELOG.md) — plan_suite section 6 Référence rapide : entrées « Guide » et « Issues / PR » (docs/guide.md, ISSUE_TEMPLATE, PULL_REQUEST_TEMPLATE). |
+| **Version** | 1.2.40 (VERSION, CHANGELOG.md) — plan_suite section 6 Référence rapide : entrée « Dependabot » (.github/dependabot.yml, mises à jour pip et github-actions mensuelles). |
+| **Version** | 1.2.41 (VERSION, CHANGELOG.md) — plan_suite section 6 Référence rapide : entrée « Editorconfig » (.editorconfig, style commun). |
 | **addon-dashboard** (suite) | En-têtes CORS sur les routes API ; OPTIONS preflight ; README (CORS, section Tests). Test test_dashboard_options_api_status_returns_cors. Suite **70 tests**. |
 | **Version** | 1.2.32 (VERSION, CHANGELOG.md) — addon-dashboard CORS (en-têtes, OPTIONS), README/manifest/addons/README, 70 tests. |
 | **addon-dashboard** (suite) | GET `/api/health` (health check, comme addon-api). README et guide : entrée API. Test test_dashboard_api_health_returns_ok. Suite **70 tests**. |
-| **addon-api** | README addon-api (API /health, /status, rate limiting, CORS, run_api_server, stop_api_server). addons/README : lien addon-api/README.md. |
+| **addon-api** | README addon-api (API /health, /status, rate limiting, CORS, run_api_server, stop_api_server). addons/README : lien addon-api/README.md. docs/guide.md : Add-on API (rate limiting, CORS, lien addon-api/README). |
 | **Issues** | **.github/ISSUE_TEMPLATE/** : modèles Bug (bug_report.md), Évolution (feature_request.md) ; config.yml (blank_issues_enabled). CONTRIBUTING et README Structure : mention des modèles d'issues. |

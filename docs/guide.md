@@ -303,6 +303,10 @@ L’add-on **addon-api** expose un serveur HTTP minimal (port 8765 par défaut) 
 
 Base URL par défaut : `http://127.0.0.1:8765`. Toute autre route renvoie 404.
 
+**Rate limiting** : 60 requêtes par minute et par client (adresse IP) ; au-delà, réponse **429 Too Many Requests** avec en-tête `Retry-After`. **CORS** : en-têtes `Access-Control-Allow-Origin: *` ; méthode `OPTIONS` gérée pour les requêtes preflight.
+
+Voir aussi [addons/addon-api/README.md](../addons/addon-api/README.md).
+
 ---
 
 ## Add-on Dashboard

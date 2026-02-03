@@ -8,7 +8,23 @@ Toutes les modifications notables du projet sont consignées ici.
 
 - **addon-api** : README addon-api (API /health, /status, rate limiting, CORS, run_api_server, stop_api_server). addons/README : lien addon-api/README.md.
 - Prochaines évolutions à définir.
-- **Publication** : pour taguer la version 1.2.39 : `git tag v1.2.39` puis `git push origin v1.2.39` (voir README, section Publication). *Version actuelle en développement : 1.2.39.*
+- **Publication** : pour taguer la version 1.2.41 : `git tag v1.2.41` puis `git push origin v1.2.41` (voir README, section Publication). *Version actuelle en développement : 1.2.41.*
+
+---
+
+## [1.2.41] - 2025-02-03
+
+### Modifié
+
+- **docs/plan_suite.md** : section 6 Référence rapide — entrée « Editorconfig » (lien .editorconfig, style commun indent/UTF-8/LF).
+
+---
+
+## [1.2.40] - 2025-02-03
+
+### Modifié
+
+- **docs/plan_suite.md** : section 6 Référence rapide — entrée « Dependabot » (lien .github/dependabot.yml, mises à jour pip et github-actions mensuelles).
 
 ---
 
