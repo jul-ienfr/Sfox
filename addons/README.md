@@ -7,7 +7,7 @@ Les fonctionnalités optionnelles du checkout sont fournies sous forme d'add-ons
 | Add-on | Description |
 |--------|-------------|
 | addon-captcha | reCAPTCHA v2/v3 via 2Captcha, Anti-Captcha ou CapMonster Cloud (captcha_provider: 2captcha | anticaptcha | capmonster) |
-| addon-monitoring | Métriques et surveillance dispo produit |
+| addon-monitoring | Métriques et surveillance dispo produit ; voir [addon-monitoring/README.md](addon-monitoring/README.md) |
 | addon-notifications | Webhooks, Discord, alertes succès/échec |
 | addon-scheduler | Planification globale (data/schedule.json) |
 | addon-queue | File d'URLs (data/addon_queue.json) |

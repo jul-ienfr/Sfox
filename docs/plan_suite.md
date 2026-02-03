@@ -1,6 +1,6 @@
 # Plan de suite – Camoufox Optimizer
 
-**Version du plan** : 1.0 (finalisé). **Version du projet** : 1.2.40 (fichier `VERSION` ; détail dans [CHANGELOG.md](../CHANGELOG.md)).  
+**Version du plan** : 1.0 (finalisé). **Version du projet** : 1.2.42 (fichier `VERSION` ; détail dans [CHANGELOG.md](../CHANGELOG.md)).  
 **Document de référence** : livrable Phase 1 + add-ons + Launcher/scripts. Ce qui est livré est considéré comme terminé ; la section 5 liste un backlog optionnel.
 
 ---
@@ -131,6 +131,7 @@ Non bloquant ; à traiter selon besoin.
 - **Publication** : [README — Publication](../README.md#publication-tag) (checklist avant tag : tests, VERSION, CHANGELOG, tag et push).
 - **Sécurité** : [SECURITY.md](../SECURITY.md) — politique de sécurité (signalement des vulnérabilités).
 - **Contrib** : [CONTRIBUTING.md](../CONTRIBUTING.md) — checklist contributeurs (tests, couverture, style, prérequis, liens README/guide/tests).
+- **Editorconfig** : [.editorconfig](../.editorconfig) — style commun (indent 4 Python, 2 JSON/YAML/MD ; UTF-8, LF, trim trailing whitespace).
 - **Issues / PR** : [.github/ISSUE_TEMPLATE/](../.github/ISSUE_TEMPLATE/) (modèles Bug, Évolution) ; [.github/PULL_REQUEST_TEMPLATE.md](../.github/PULL_REQUEST_TEMPLATE.md) (checklist PR).
 - **Launcher** : [plan_suite section 3](#3-launcher-et-scripts--livrés) — touches [1]-[16] ; `Launcher.bat` à la racine.
 
@@ -190,6 +191,8 @@ Liste des améliorations ajoutées après la livraison du plan initial.
 | **Version** | 1.2.38 (VERSION, CHANGELOG.md) — plan_suite section 6 Référence rapide : entrées « CI » et « Issues / PR » (workflows/tests.yml, ISSUE_TEMPLATE, PULL_REQUEST_TEMPLATE). |
 | **Version** | 1.2.39 (VERSION, CHANGELOG.md) — plan_suite section 6 Référence rapide : entrées « Guide » et « Issues / PR » (docs/guide.md, ISSUE_TEMPLATE, PULL_REQUEST_TEMPLATE). |
 | **Version** | 1.2.40 (VERSION, CHANGELOG.md) — plan_suite section 6 Référence rapide : entrée « Dependabot » (.github/dependabot.yml, mises à jour pip et github-actions mensuelles). |
+| **Version** | 1.2.41 (VERSION, CHANGELOG.md) — plan_suite section 6 Référence rapide : entrée « Editorconfig » (.editorconfig, style commun). |
+| **Version** | 1.2.42 (VERSION, CHANGELOG.md) — plan_suite section 6 Référence rapide : entrées « Coverage » et « Editorconfig » (.coveragerc, run_tests_with_coverage.bat, requirements-dev.txt, .editorconfig). |
 | **addon-dashboard** (suite) | En-têtes CORS sur les routes API ; OPTIONS preflight ; README (CORS, section Tests). Test test_dashboard_options_api_status_returns_cors. Suite **70 tests**. |
 | **Version** | 1.2.32 (VERSION, CHANGELOG.md) — addon-dashboard CORS (en-têtes, OPTIONS), README/manifest/addons/README, 70 tests. |
 | **addon-dashboard** (suite) | GET `/api/health` (health check, comme addon-api). README et guide : entrée API. Test test_dashboard_api_health_returns_ok. Suite **70 tests**. |
