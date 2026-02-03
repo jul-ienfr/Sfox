@@ -6,6 +6,9 @@ Toutes les modifications notables du projet sont consignées ici.
 
 ## [Non publié]
 
+- **addon-dashboard** : filtre par période (7 / 30 derniers jours) ; filtre par site/URL ; export JSON `/api/export/json` ; paramètres d’URL pour pré-appliquer les filtres (`?profile=…&status=…&period=7|30&url=…`) ; aria-label pour le filtre période et site/URL.
+- **Documentation** : section « Add-on Dashboard » dans guide.md (filtres, exports CSV/JSON, pré-filtres par URL) ; mise à jour plan_suite.md et addons/README.md (dashboard, tests).
+- **Tests** : addon-queue (push, pop_next, register ; push/pop avec fichier temporaire) ; addon-scheduler (register, _load_schedule sans fichier) ; test dashboard index vérifie `filter-period`, `filter-url`, `applyParamsToFilters` ; test `test_dashboard_api_export_json_returns_json`. Suite totale : 46 tests.
 - **Git** : dépôt initialisé (commit initial, tag v1.0.0) ; commits doc (plan_suite, README, scripts/README, guide).
 
 ---

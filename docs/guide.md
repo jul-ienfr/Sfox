@@ -380,6 +380,7 @@ Elles surchargent le fichier si définies :
 
 ## Dépannage
 
+- **Dashboard vide ou « 0 run(s) »** : les données viennent de addon-monitoring. Vérifier que **addon-monitoring** est activé dans `addons/addons.json` (`addons_enabled`) et qu’au moins un checkout a été lancé (Launcher [3]). Les runs sont enregistrés dans `data/addon_monitoring_metrics.json`. Voir la section [Add-on Dashboard](#add-on-dashboard).
 - **Le Launcher ne démarre pas / erreur Python** : vérifier que Python 3 est installé (`python --version`). Lancer [6] Installation / réparation des dépendances depuis le Launcher ou exécuter `python -B src/install_dependencies.py`.
 - **Le navigateur ne s'ouvre pas** : s'assurer que Camoufox/Playwright est installé (`playwright install` ou `playwright install chromium`). Vérifier que le chemin vers le navigateur dans le profil ou les settings est correct.
 - **Les champs ne sont pas remplis** : la config site peut être obsolète (sélecteurs changés). Utiliser [4] Site Recorder pour réenregistrer un parcours, ou [10] Outils config pour valider/diff les sélecteurs. Tester en mode live : `python scripts/validate_selectors.py site_configs/<site>.json --live [URL]`.
