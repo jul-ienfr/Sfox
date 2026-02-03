@@ -1,6 +1,6 @@
 # Plan de suite – Camoufox Optimizer
 
-**Version du plan** : 1.0 (finalisé). **Version du projet** : 1.2.36 (fichier `VERSION` ; détail dans [CHANGELOG.md](../CHANGELOG.md)).  
+**Version du plan** : 1.0 (finalisé). **Version du projet** : 1.2.37 (fichier `VERSION` ; détail dans [CHANGELOG.md](../CHANGELOG.md)).  
 **Document de référence** : livrable Phase 1 + add-ons + Launcher/scripts. Ce qui est livré est considéré comme terminé ; la section 5 liste un backlog optionnel.
 
 ---
@@ -183,6 +183,7 @@ Liste des améliorations ajoutées après la livraison du plan initial.
 | **Version** | 1.2.34 (VERSION, CHANGELOG.md) — plan_suite section 6 Référence rapide : entrée « Sécurité » (SECURITY.md) ; entrées « Contrib » et « Launcher ». |
 | **Version** | 1.2.35 (VERSION, CHANGELOG.md) — plan_suite section 6 Référence rapide : entrée « src (Core) » (src/README, checkout_runner, injection_engine, etc.) ; entrées « Sécurité », « Contrib », « Launcher ». |
 | **Version** | 1.2.36 (VERSION, CHANGELOG.md) — plan_suite section 6 Référence rapide : entrée « Profils » (profiles/README, profils checkout, Launcher [1] [2]). |
+| **Version** | 1.2.37 (VERSION, CHANGELOG.md) — plan_suite section 6 Référence rapide : entrée « CI » (.github/workflows/tests.yml, tests push/PR, Python 3.10-3.13, couverture). |
 | **addon-dashboard** (suite) | En-têtes CORS sur les routes API ; OPTIONS preflight ; README (CORS, section Tests). Test test_dashboard_options_api_status_returns_cors. Suite **70 tests**. |
 | **Version** | 1.2.32 (VERSION, CHANGELOG.md) — addon-dashboard CORS (en-têtes, OPTIONS), README/manifest/addons/README, 70 tests. |
 | **addon-dashboard** (suite) | GET `/api/health` (health check, comme addon-api). README et guide : entrée API. Test test_dashboard_api_health_returns_ok. Suite **70 tests**. |

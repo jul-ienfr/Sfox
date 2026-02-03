@@ -7,11 +7,23 @@ Toutes les modifications notables du projet sont consignées ici.
 ## [Non publié]
 
 - Prochaines évolutions à définir.
-- **Publication** : pour taguer la version 1.2.36 : `git tag v1.2.36` puis `git push origin v1.2.36` (voir README, section Publication). *Version actuelle en développement : 1.2.36.*
+- **Publication** : pour taguer la version 1.2.37 : `git tag v1.2.37` puis `git push origin v1.2.37` (voir README, section Publication). *Version actuelle en développement : 1.2.37.*
+
+---
+
+## [1.2.37] - 2025-02-03
+
+### Modifié
+
+- **docs/plan_suite.md** : section 6 Référence rapide — entrée « CI » (lien .github/workflows/tests.yml, tests sur push/PR, Python 3.10-3.13, couverture).
 
 ---
 
 ## [1.2.36] - 2025-02-03
+
+### Ajouté
+
+- **addon-dashboard** : GET `/api/health` (health check, réponse `{"status": "ok", "service": "addon-dashboard"}`). README et guide : entrée API. addons/README : mention /api/health. Test test_dashboard_api_health_returns_ok. docs/plan_suite : entrée addon-dashboard /api/health. Suite à **70 tests**.
 
 ### Modifié
 
