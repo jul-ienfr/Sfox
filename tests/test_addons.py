@@ -8,6 +8,8 @@ Tests des addons diff, lint, validate_selectors, dashboard, api.
 import importlib.util
 import json
 import os
+import shutil
+import tempfile
 import threading
 import unittest
 import urllib.error
@@ -246,6 +248,8 @@ class TestAddonDashboard(unittest.TestCase):
         self.assertIsNotNone(mod)
         self.assertTrue(hasattr(mod, "run_dashboard_server"))
         self.assertTrue(callable(mod.run_dashboard_server))
+        self.assertTrue(hasattr(mod, "stop_dashboard_server"))
+        self.assertTrue(callable(mod.stop_dashboard_server))
         self.assertTrue(hasattr(mod, "register"))
         self.assertTrue(callable(mod.register))
 
@@ -355,6 +359,56 @@ class TestAddonDashboard(unittest.TestCase):
         finally:
             server.shutdown()
             server.server_close()
+
+    def test_dashboard_api_status_with_query_params_filters(self):
+        """Vérifie que /api/status?status=... filtre les runs."""
+        mod = _load_addon("addon-dashboard", "addon_dashboard")
+        self.assertIsNotNone(mod)
+        tmpdir = tempfile.mkdtemp()
+        try:
+            metrics_file = Path(tmpdir) / "addon_monitoring_metrics.json"
+            metrics_file.write_text(
+                json.dumps({
+                    "runs": [
+                        {"profile": "P1", "urls": ["https://a.com"], "started_at": "2025-02-01T12:00:00Z", "status": "success", "finished_at": "2025-02-01T12:01:00Z"},
+                        {"profile": "P1", "urls": ["https://b.com"], "started_at": "2025-02-01T13:00:00Z", "status": "failure", "finished_at": "2025-02-01T13:01:00Z"},
+                    ],
+                    "success_count": 1,
+                    "failure_count": 1,
+                },
+                ensure_ascii=False,
+            ),
+                encoding="utf-8",
+            )
+            original_path = getattr(mod, "_METRICS_PATH", None)
+            mod._METRICS_PATH = metrics_file
+            try:
+                server = HTTPServer(("127.0.0.1", 0), mod._Handler)
+                port = server.server_address[1]
+                thread = threading.Thread(target=server.serve_forever, daemon=True)
+                thread.start()
+                try:
+                    with urllib.request.urlopen(
+                        f"http://127.0.0.1:{port}/api/status?status=success", timeout=2
+                    ) as resp:
+                        data = json.loads(resp.read().decode("utf-8"))
+                    self.assertEqual(len(data["runs"]), 1)
+                    self.assertEqual(data["runs"][0]["status"], "success")
+                    self.assertEqual(data["success_count"], 1)
+                    self.assertEqual(data["failure_count"], 0)
+                    with urllib.request.urlopen(
+                        f"http://127.0.0.1:{port}/api/status?profile=P1", timeout=2
+                    ) as resp:
+                        data2 = json.loads(resp.read().decode("utf-8"))
+                    self.assertEqual(len(data2["runs"]), 2)
+                finally:
+                    server.shutdown()
+                    server.server_close()
+            finally:
+                if original_path is not None:
+                    mod._METRICS_PATH = original_path
+        finally:
+            shutil.rmtree(tmpdir, ignore_errors=True)
 
 
 class TestAddonMonitoring(unittest.TestCase):

@@ -2,7 +2,7 @@
 
 Bot de checkout automatisé (Camoufox/Playwright) avec profils, configs par site, add-ons (monitoring, CAPTCHA, notifications, etc.).
 
-**Version** : 1.2.22 (fichier `VERSION` ; détails dans [CHANGELOG.md](CHANGELOG.md)).  
+**Version** : 1.2.23 (fichier `VERSION` ; détails dans [CHANGELOG.md](CHANGELOG.md)).  
 [![Tests](https://github.com/OWNER/REPO/actions/workflows/tests.yml/badge.svg)](https://github.com/OWNER/REPO/actions/workflows/tests.yml) *(remplacer OWNER/REPO par votre dépôt GitHub)*
 
 **Sommaire** : [Démarrage rapide](#démarrage-rapide) · [Documentation](#documentation) · [Structure](#structure-du-projet) · [Prérequis](#prérequis) · [Tests](#tests) · [Référence rapide](#référence-rapide) · [Scripts](#scripts-utiles) · [Packaging](#packaging) · [Publication](#publication-tag) · [Développement](#développement) · [Pour aller plus loin](#pour-aller-plus-loin) · [Voir aussi](#voir-aussi)
@@ -94,15 +94,15 @@ Voir [docs/guide.md](docs/guide.md#tests) pour la référence complète (ports, 
 
 ## Publication (tag)
 
-Pour publier une version (ex. v1.2.22) :
+Pour publier une version (ex. v1.2.23) :
 
 1. **Tests** : `python -m unittest discover -s tests -p test_*.py` (ou Launcher [15], ou `run_tests.bat`).
 2. **VERSION et CHANGELOG** : mettre à jour si besoin (section [X.Y.Z] dans CHANGELOG, fichier `VERSION`). Le numéro dans `VERSION` doit correspondre à la version que vous taguez (même X.Y.Z que la section CHANGELOG).
 3. **Tag et push** :
 
 ```bash
-git tag v1.2.22
-git push origin v1.2.22
+git tag v1.2.23
+git push origin v1.2.23
 ```
 
 ## Développement
