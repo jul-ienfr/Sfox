@@ -330,11 +330,11 @@ Exemple : `http://127.0.0.1:8766/?period=7&status=success` affiche uniquement le
 
 | Lien / Endpoint | Description |
 |-----------------|-------------|
-| `/api/status` | Données brutes (JSON) : `runs`, `success_count`, `failure_count`. |
-| `/api/export/csv` | Téléchargement CSV (profile, url, started_at, status, finished_at, duration_sec). |
-| `/api/export/json` | Téléchargement JSON (même structure que `/api/status`, fichier `dashboard_metrics.json`). |
+| `/api/status` | Données brutes (JSON) : `runs`, `success_count`, `failure_count`. Accepte les paramètres de requête `profile`, `status`, `period` (7 ou 30), `url` pour filtrer. |
+| `/api/export/csv` | Téléchargement CSV (profile, url, started_at, status, finished_at, duration_sec). Mêmes paramètres de filtrage. Les liens « Télécharger CSV » / « Télécharger JSON » de la page utilisent automatiquement les filtres en cours. |
+| `/api/export/json` | Téléchargement JSON (même structure que `/api/status`, fichier `dashboard_metrics.json`). Mêmes paramètres de filtrage. |
 
-Les données proviennent de `data/addon_monitoring_metrics.json` (rempli par addon-monitoring lors des checkouts).
+Les données proviennent de `data/addon_monitoring_metrics.json` (rempli par addon-monitoring lors des checkouts). Voir aussi [addons/addon-dashboard/README.md](../addons/addon-dashboard/README.md).
 
 ---
 
