@@ -6,6 +6,7 @@ Toutes les modifications notables du projet sont consignées ici.
 
 ## [Non publié]
 
+- **scripts/merge_config.py** : CLI pour addon-diff merge_config (base + override ; option `--out result.json`). scripts/README, addons/README, addon-diff/README mis à jour.
 - Prochaines évolutions à définir.
 - **Publication** : pour taguer la version 1.2.22 : `git tag v1.2.22` puis `git push origin v1.2.22` (voir README, section Publication). *Version actuelle en développement : 1.2.22.*
 

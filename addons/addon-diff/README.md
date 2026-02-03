@@ -35,5 +35,6 @@ Aucun hook utilisé ; l’add-on est une utilitaire appelée par les scripts.
 ## Voir aussi
 
 - [addons/README.md](../README.md) — Liste des add-ons et scripts CLI
-- [scripts/diff_config.py](../../scripts/diff_config.py) — Script CLI
+- [scripts/diff_config.py](../../scripts/diff_config.py) — Script CLI diff  
+- [scripts/merge_config.py](../../scripts/merge_config.py) — Script CLI merge
 - [scripts/run_config_tools.py](../../scripts/run_config_tools.py) — Menu diff / lint / validate
