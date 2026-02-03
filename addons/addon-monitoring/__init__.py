@@ -7,7 +7,7 @@ Stocke les runs dans data/addon_monitoring_metrics.json.
 
 import json
 from pathlib import Path
-from datetime import datetime
+from datetime import datetime, timezone
 
 _ADDON_DIR = Path(__file__).resolve().parent
 _BASE_DIR = _ADDON_DIR.parent.parent
