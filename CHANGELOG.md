@@ -7,7 +7,15 @@ Toutes les modifications notables du projet sont consignées ici.
 ## [Non publié]
 
 - Prochaines évolutions à définir.
-- **Publication** : pour taguer la version 1.2.37 : `git tag v1.2.37` puis `git push origin v1.2.37` (voir README, section Publication). *Version actuelle en développement : 1.2.37.*
+- **Publication** : pour taguer la version 1.2.38 : `git tag v1.2.38` puis `git push origin v1.2.38` (voir README, section Publication). *Version actuelle en développement : 1.2.38.*
+
+---
+
+## [1.2.38] - 2025-02-03
+
+### Modifié
+
+- **docs/plan_suite.md** : section 6 Référence rapide — entrée « CI » (lien .github/workflows/tests.yml, tests push/PR, Python 3.10-3.13, couverture) ; entrée « Issues / PR » (ISSUE_TEMPLATE, PULL_REQUEST_TEMPLATE).
 
 ---
 
