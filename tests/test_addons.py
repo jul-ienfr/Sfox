@@ -259,6 +259,27 @@ class TestAddonDashboard(unittest.TestCase):
             server.shutdown()
             server.server_close()
 
+    def test_dashboard_api_export_json_returns_json(self):
+        mod = _load_addon("addon-dashboard", "addon_dashboard")
+        self.assertIsNotNone(mod)
+        server = HTTPServer(("127.0.0.1", 0), mod._Handler)
+        port = server.server_address[1]
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            with urllib.request.urlopen(
+                f"http://127.0.0.1:{port}/api/export/json", timeout=2
+            ) as resp:
+                self.assertEqual(resp.status, 200)
+                self.assertIn("application/json", resp.headers.get("Content-Type", ""))
+                body = resp.read().decode("utf-8")
+                data = json.loads(body)
+                self.assertIn("runs", data)
+                self.assertIsInstance(data["runs"], list)
+        finally:
+            server.shutdown()
+            server.server_close()
+
     def test_dashboard_index_returns_html(self):
         mod = _load_addon("addon-dashboard", "addon_dashboard")
         self.assertIsNotNone(mod)
