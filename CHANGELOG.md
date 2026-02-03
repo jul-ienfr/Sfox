@@ -7,7 +7,15 @@ Toutes les modifications notables du projet sont consignées ici.
 ## [Non publié]
 
 - Prochaines évolutions à définir.
-- **Publication** : pour taguer la version 1.2.35 : `git tag v1.2.35` puis `git push origin v1.2.35` (voir README, section Publication). *Version actuelle en développement : 1.2.35.*
+- **Publication** : pour taguer la version 1.2.36 : `git tag v1.2.36` puis `git push origin v1.2.36` (voir README, section Publication). *Version actuelle en développement : 1.2.36.*
+
+---
+
+## [1.2.36] - 2025-02-03
+
+### Modifié
+
+- **docs/plan_suite.md** : section 6 Référence rapide — entrée « Profils » (lien profiles/README, profils checkout, Launcher [1] [2]).
 
 ---
 
