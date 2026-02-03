@@ -17,6 +17,7 @@ Principaux blocs : `domains`, `settings`, `phases_order`, `checkout_methods`, `s
 ## Voir aussi
 
 - [docs/guide.md](../docs/guide.md) — Guide complet (structure JSON, phases, add-ons)
+- [src/README.md](../src/README.md) — Modules principaux (auto_to_site_config pour migration/validation)
 - [tests/README.md](../tests/README.md) — Lancer les tests (nécessite kofi.json, norev.json pour certains tests)
 - [addons/README.md](../addons/README.md) — Add-ons (captcha, dashboard, etc.)
 - [data/README.md](../data/README.md) — Fichiers de config des add-ons
