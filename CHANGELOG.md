@@ -8,7 +8,7 @@ Toutes les modifications notables du projet sont consignées ici.
 
 - **addon-dashboard** : filtre par période (7 / 30 derniers jours) ; filtre par site/URL ; export JSON `/api/export/json` ; paramètres d’URL pour pré-appliquer les filtres (`?profile=…&status=…&period=7|30&url=…`) ; aria-label pour le filtre période et site/URL.
 - **Documentation** : section « Add-on Dashboard » dans guide.md (filtres, exports CSV/JSON, pré-filtres par URL) ; mise à jour plan_suite.md et addons/README.md (dashboard, tests).
-- **Tests** : addon-monitoring (register, hooks, _before_run avec fichier temporaire) ; addon-queue ; addon-scheduler ; test dashboard index (filter-period, filter-url, applyParamsToFilters) ; test export JSON. Suite totale : 48 tests.
+- **Tests** : addon-monitoring (register, hooks, _before_run avec fichier temporaire) ; addon-queue ; addon-scheduler ; test dashboard index (filter-period, filter-url, applyParamsToFilters) ; test export JSON. Suite totale : 50 tests (addon-audit : register, hooks, _append avec fichier temporaire).
 - **addon-monitoring, addon-queue, addon-audit** : remplacement de `datetime.utcnow()` par `datetime.now(timezone.utc)` (dépréciation Python 3.12+).
 - **Git** : dépôt initialisé (commit initial, tag v1.0.0) ; commits doc (plan_suite, README, scripts/README, guide).
 
