@@ -16,7 +16,7 @@ Scripts CLI du projet. À lancer depuis la **racine du projet** (ex. `python scr
 | `merge_config.py` | Fusion base + override (addon-diff) ; `--out result.json` optionnel | — |
 | `lint_config.py` | Lint d’une config site (usage via [10] ou en CLI) | — |
 | `print_launcher_menu.py` | Afficher le menu Launcher dans la locale (env LOCALE) | [16] |
-| *Tests* | `python -m unittest discover -s tests -p test_*.py` (suite 67 tests) ; ou `run_tests.bat` / `run_tests_with_coverage.bat` (Windows) | [15] |
+| *Tests* | `python -m unittest discover -s tests -p test_*.py` (suite 68 tests) ; ou `run_tests.bat` / `run_tests_with_coverage.bat` (Windows) | [15] |
 
 ## Exemples
 

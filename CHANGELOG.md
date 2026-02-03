@@ -6,7 +6,7 @@ Toutes les modifications notables du projet sont consignées ici.
 
 ## [Non publié]
 
-- **Tests** : test_dashboard_api_export_csv_with_query_params_filters (export CSV avec paramètres de requête). Suite à **67 tests**.
+- **Tests** : test_dashboard_api_export_csv_with_query_params_filters (export CSV avec paramètres) ; test_dashboard_api_export_json_with_query_params_filters (export JSON avec paramètres). Suite à **68 tests**.
 - Prochaines évolutions à définir.
 - **Publication** : pour taguer la version 1.2.27 : `git tag v1.2.27` puis `git push origin v1.2.27` (voir README, section Publication). *Version actuelle en développement : 1.2.27.*
 
@@ -24,7 +24,7 @@ Toutes les modifications notables du projet sont consignées ici.
 
 ### Modifié
 
-- **docs/plan_suite.md** : section 6 Référence rapide — entrée « Tests » (lien tests/README, 67 tests, Launcher [15], run_tests.bat, run_tests_with_coverage.bat, commande unittest).
+- **docs/plan_suite.md** : section 6 Référence rapide — entrée « Tests » (lien tests/README, 68 tests, Launcher [15], run_tests.bat, run_tests_with_coverage.bat, commande unittest).
 
 ---
 
@@ -44,7 +44,7 @@ Toutes les modifications notables du projet sont consignées ici.
 
 ### Modifié
 
-- **Tests** : suite à **67 tests**. Documentation mise à jour (README, guide, tests/README, scripts/README, CONTRIBUTING, run_tests.bat, run_tests_with_coverage.bat, .github/workflows/tests.yml).
+- **Tests** : suite à **68 tests**. Documentation mise à jour (README, guide, tests/README, scripts/README, CONTRIBUTING, run_tests.bat, run_tests_with_coverage.bat, .github/workflows/tests.yml).
 
 ---
 
