@@ -8,7 +8,7 @@ La création de profils se fait via profile_manager.py (menu du launcher).
 """
 
 import sys
-Je voudrais savoir, est-ce qu'il serait possible de créer un navigateur anti-détect sur la base de Camufox, en fait avoir toutes les mêmes options, toutes les mêmes fonctionnalités que Camufox. Donc il faut que tu regardes la documentation de Camufox. mais ce navigateur moi je voudrais qu'il soit sous Chrome à la place de Camufox qui est basé sur Firefox à la basefrom typing import Any, Optional
+from typing import Any, Optional
 
 # Cache des timeouts globaux depuis settings.json
 _dropdown_timeouts_cache: Optional[dict] = None

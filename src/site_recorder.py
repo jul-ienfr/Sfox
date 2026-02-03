@@ -148,7 +148,7 @@ def generate_site_config_from_session(session_path: Path, session_data: dict):
         
     except ImportError as e:
         print(f"  {Colors.RED}[!] {_msg('rec_module_not_found', 'Module auto_to_site_config non trouvé: {err}').format(err=e)}{Colors.RESET}")
-        print(f"  {Colors.YELLOW}    {_msg('rec_use_option_9', 'Utilisez l\'option 9 du menu pour générer manuellement.')}{Colors.RESET}")
+        print("  " + Colors.YELLOW + "    " + _msg("rec_use_option_9", "Utilisez l'option 9 du menu pour générer manuellement.") + Colors.RESET)
     except Exception as e:
         print(f"  {Colors.RED}[!] {_msg('rec_error', 'Erreur lors de la génération: {err}').format(err=e)}{Colors.RESET}")
         import traceback

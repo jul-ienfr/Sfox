@@ -1145,7 +1145,7 @@ def main():
     
     if not auto_files:
         print(f"\n  {Colors.RED}[!] {_msg('atsc_no_auto', 'Aucun fichier auto.json trouvé.')}{Colors.RESET}")
-        print(f"      {_msg('atsc_no_auto_hint', 'Lancez d\'abord session_to_auto.py ou site_recorder.py')}")
+        print("      " + _msg("atsc_no_auto_hint", "Lancez d'abord session_to_auto.py ou site_recorder.py"))
         return 1
     
     print(f"\n  {_msg('atsc_files_available', 'Fichiers disponibles :')}")
