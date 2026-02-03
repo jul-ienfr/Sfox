@@ -1,0 +1,34 @@
+# Scripts
+
+Scripts CLI du projet. À lancer depuis la **racine du projet** (ex. `python scripts/run_dashboard.py`).
+
+## Liste des scripts
+
+| Script | Description | Launcher |
+|--------|-------------|----------|
+| `run_dashboard.py` | Dashboard web (http://127.0.0.1:8766/) | [11] |
+| `run_api.py` | API REST (http://127.0.0.1:8765/), endpoints /health, /status | [14] |
+| `run_config_tools.py` | Menu interactif diff / lint / validate des configs site | [10] |
+| `run_migrate_configs.py` | Migrer site_configs vers les paramètres par défaut | [13] |
+| `run_checkout_from_queue.py` | Checkout depuis la file (addon-queue) | [12] |
+| `validate_selectors.py <config> [--live [URL]]` | Valider les sélecteurs d’une config ; `--live` = test navigateur | — |
+| `diff_config.py` | Diff entre deux configs site (usage via [10] ou en CLI) | — |
+| `lint_config.py` | Lint d’une config site (usage via [10] ou en CLI) | — |
+| `print_launcher_menu.py` | Afficher le menu Launcher dans la locale (env LOCALE) | [16] |
+
+## Exemples
+
+```bash
+# Depuis la racine du projet
+python scripts/run_dashboard.py
+python scripts/run_api.py
+python scripts/validate_selectors.py site_configs/norev.json --live
+python scripts/run_migrate_configs.py
+python -B src/auto_to_site_config.py --migrate --dry-run
+```
+
+## Voir aussi
+
+- [docs/guide.md](../docs/guide.md) — Section **Scripts**, add-ons, dépannage
+- [addons/README.md](../addons/README.md) — Add-ons (dashboard, api, queue, etc.)
+- [site_configs/README.md](../site_configs/README.md) — Configurations par site

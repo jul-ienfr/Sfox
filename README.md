@@ -31,7 +31,7 @@ Voir **Démarrage rapide**, **Scripts** et **Dépannage** dans [docs/guide.md](d
 | `addons/` | Add-ons (captcha, dashboard, api, i18n, queue, etc.) ; voir [addons/README.md](addons/README.md) |
 | `site_configs/` | Configurations JSON par domaine (sélecteurs, phases, paiement) ; voir [site_configs/README.md](site_configs/README.md) |
 | `data/` | Configs add-ons, settings, identités, fingerprints ; voir [data/README.md](data/README.md) |
-| `scripts/` | Scripts CLI (dashboard, API, validation sélecteurs, migration, etc.) |
+| `scripts/` | Scripts CLI (dashboard, API, validation, migration, etc.) ; voir [scripts/README.md](scripts/README.md) |
 | `docs/` | Documentation (guide, plan_suite, optimisations) |
 | `tests/` | Tests unitaires (`test_addons.py`, `test_migration.py`) |
 | `profiles/` | Profils créés via Launcher [1] (identité, carte, fingerprint) |
