@@ -1,0 +1,43 @@
+{
+  "name": "addon-sandbox",
+  "version": "1.0.0",
+  "description": "Environnement de test isolé pour dry-run, mock API, tests A/B et profiling performance. Permet de tester les configurations sans exécution réelle.",
+  "min_core_version": "1.0",
+  "hooks_used": ["before_run", "after_run"],
+  "dashboard_integration": {
+    "tab_id": "sandbox",
+    "tab_name": "🧪 Sandbox",
+    "tab_order": 8,
+    "sections": [
+      {
+        "id": "sandbox-testing",
+        "title": "🧪 Environnement de Test",
+        "order": 1,
+        "component": "SandboxSection"
+      },
+      {
+        "id": "sandbox-mock-api",
+        "title": "🎭 Mock API Responses",
+        "order": 2,
+        "component": "SandboxSection"
+      },
+      {
+        "id": "sandbox-results",
+        "title": "📊 Résultats de Test",
+        "order": 3,
+        "component": "SandboxSection"
+      }
+    ]
+  },
+  "api_endpoints": [
+    "GET /api/sandbox/status",
+    "POST /api/sandbox/run",
+    "POST /api/sandbox/stop",
+    "GET /api/sandbox/mocks",
+    "POST /api/sandbox/mocks",
+    "DELETE /api/sandbox/mocks/<endpoint>",
+    "GET /api/sandbox/results",
+    "DELETE /api/sandbox/results"
+  ],
+  "dependencies": []
+}

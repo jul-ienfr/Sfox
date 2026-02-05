@@ -499,6 +499,20 @@ def _wait_after_selector(page: Page, s_data: Dict[str, Any], key: str = "wait_fo
         time.sleep(fallback_sec)
 
 
+def _effective_selectors(s_data: Dict[str, Any], merged_config: Dict[str, Any]) -> tuple:
+    """Retourne (selector, selector_alt) en tenant compte du mode mobile (section 39 : selector_mobile, selector_alt_mobile)."""
+    is_mobile = merged_config.get("_is_mobile", False)
+    if is_mobile and (s_data.get("selector_mobile") or s_data.get("selector_alt_mobile")):
+        sel = s_data.get("selector_mobile") or s_data.get("selector", "")
+        alt = s_data.get("selector_alt_mobile") or s_data.get("selector_alt", [])
+    else:
+        sel = s_data.get("selector", "")
+        alt = s_data.get("selector_alt", [])
+    if isinstance(alt, str):
+        alt = [alt]
+    return (sel, alt)
+
+
 def _is_challenge_page(page: Page, challenge_config: Dict[str, Any]) -> bool:
     """Détecte si la page affiche un challenge (Cloudflare, CAPTCHA, etc.)."""
     if not challenge_config or not challenge_config.get("enabled", True):
@@ -1513,15 +1527,21 @@ def wait_for_phase_elements_ready(page: Page, steps: List[str], selectors: Dict[
     """
     Attend que les éléments nécessaires pour la phase soient prêts.
     Pour les iframes (Mollie/Stripe), attend que l'iframe ET son input interne soient visibles.
+    Exige au moins phase_min_visible_elements éléments visibles (execution_settings), via _check_phase_elements_exist.
     
     OPTIMISÉ:
     - Vérification rapide d'existence avant attente
     - Reload intelligent si éléments absents (comportement humain: F5)
     
-    Retourne True si au moins un élément critique est prêt, False sinon.
+    Retourne True si au moins min_visible éléments sont prêts, False sinon.
     """
     if not steps:
         return True
+    
+    # min_visible configurable via execution_settings (plan robustesse phases)
+    exec_settings = (merged_config or {}).get("execution_settings", {})
+    min_visible = exec_settings.get("phase_min_visible_elements", 1)
+    checkboxes = (merged_config or {}).get("checkboxes", {})
     
     # Récupérer timeouts du profil
     phase_element_wait = _get_timeout(merged_config, "phase_element_wait_ms", 800)
@@ -1533,11 +1553,11 @@ def wait_for_phase_elements_ready(page: Page, steps: List[str], selectors: Dict[
     start_time = time.time()
     timeout_sec = phase_ready_timeout / 1000.0
     
-    # Collecter tous les sélecteurs de la phase
+    # Collecter tous les sélecteurs de la phase (section 39 : mode mobile = selector_mobile)
     selectors_to_check = []
     for step_name in steps:
         s_data = selectors.get(step_name, {})
-        selector = s_data.get("selector", "")
+        selector, _ = _effective_selectors(s_data, merged_config or {})
         if selector:
             is_iframe = "iframe" in selector.lower()
             # Pour les iframes : extraire le sélecteur iframe seul (frame_locator requiert uniquement l'iframe)
@@ -1577,8 +1597,9 @@ def wait_for_phase_elements_ready(page: Page, steps: List[str], selectors: Dict[
                     try:
                         input_loc = frame.locator("input").first
                         input_loc.wait_for(state="visible", timeout=phase_element_wait)
-                        logger.write("OK", f"Éléments de paiement prêts", "GREEN")
-                        return True
+                        if _check_phase_elements_exist(page, steps, selectors, checkboxes, min_visible=min_visible, check_visibility=True):
+                            logger.write("OK", f"Éléments de paiement prêts", "GREEN")
+                            return True
                     except Exception:
                         pass  # Input pas encore prêt, on réessaie
             else:
@@ -1586,8 +1607,9 @@ def wait_for_phase_elements_ready(page: Page, steps: List[str], selectors: Dict[
                 if element_exists_fast(page, first_check["selector"]):
                     loc = page.locator(first_check["selector"]).first
                     loc.wait_for(state="attached", timeout=phase_element_wait)
-                    logger.write("OK", "Contenu phase visible", "GREEN")
-                    return True
+                    if _check_phase_elements_exist(page, steps, selectors, checkboxes, min_visible=min_visible, check_visibility=True):
+                        logger.write("OK", "Contenu phase visible", "GREEN")
+                        return True
         except Exception:
             pass
         
@@ -1800,11 +1822,8 @@ def secure_fill_input(page: Page, s_data: Dict[str, Any], value: Any, field_name
     - Retry intelligent avec possibilité de reload si champ critique absent
     """
     max_field_retries = config.get("execution_settings", {}).get("max_field_retries", 3)
-    selector = s_data.get("selector", "")
-    selector_alt = s_data.get("selector_alt", [])
+    selector, selector_alt = _effective_selectors(s_data, merged_config)
     nth = s_data.get("nth")
-    if isinstance(selector_alt, str):
-        selector_alt = [selector_alt]
     
     # Timeouts depuis profil de vitesse
     timeouts = merged_config.get("engine_settings", {}).get("timeouts", {})
@@ -1906,6 +1925,10 @@ def secure_fill_input(page: Page, s_data: Dict[str, Any], value: Any, field_name
         delay_max = typing.get('delay_max_ms', 110)
         wait_min = typing.get('wait_after_fill_min', 0.3)
         wait_max = typing.get('wait_after_fill_max', 0.7)
+    # Section 38 : champs autocomplete (dropdown navigateur) — attente plus longue après fill
+    if s_data.get("autocomplete_aware"):
+        wait_min = typing.get('wait_after_fill_min_autocomplete', 0.6)
+        wait_max = typing.get('wait_after_fill_max_autocomplete', 1.2)
     tab_after = typing.get('tab_after_fill', True)
     typo_rate = float(typing.get('typo_rate_mobile', typing.get('typo_rate', 0))) if is_mobile else float(typing.get('typo_rate', 0))
     
@@ -1963,11 +1986,7 @@ def handle_dropdown_input(page: Page, s_data: Dict[str, Any], value: Any, field_
         logger.write("WARN", f"{field_name} : valeur vide", "YELLOW")
         return False
     
-    selector = s_data.get("selector", "")
-    selector_alt = s_data.get("selector_alt", [])
-    if isinstance(selector_alt, str):
-        selector_alt = [selector_alt]
-    
+    selector, selector_alt = _effective_selectors(s_data, merged_config)
     el = find_element(page, selector, merged_config=merged_config)
     if not el and selector_alt:
         for alt_sel in selector_alt:
@@ -2074,17 +2093,16 @@ def handle_dropdown_input(page: Page, s_data: Dict[str, Any], value: Any, field_
 
 def human_click(page: Page, s_data: Dict[str, Any], logger: Logger, config: Dict[str, Any], merged_config: Dict[str, Any], current_url: str = "") -> bool:
     """Clique sur un bouton avec recherche dynamique depuis AppConfig"""
-    if not s_data or not s_data.get("selector"):
+    if not s_data:
+        logger.write("ERR", "Données de sélecteur invalides pour human_click", "RED")
+        return False
+    selector, selector_alt_list = _effective_selectors(s_data, merged_config)
+    if not selector:
         logger.write("ERR", "Données de sélecteur invalides pour human_click", "RED")
         return False
 
-    selector = s_data["selector"]
     product_selector_template = s_data.get("product_selector")
     nth = s_data.get("nth")
-
-    selector_alt_list = s_data.get("selector_alt")
-    if isinstance(selector_alt_list, str):
-        selector_alt_list = [selector_alt_list]
 
     try:
         element = find_element(page, selector, nth=nth, merged_config=merged_config)
@@ -2773,7 +2791,7 @@ def _get_current_field_value(page: Page, s_data: Dict[str, Any], field_name: str
     """Lit la valeur actuelle d'un champ (input ou select) sur la page. Retourne None si absent ou vide.
     Pour les iframes (Mollie/Stripe), vérifie les indicateurs de validation du conteneur parent.
     OPTIMISÉ: Utilise une méthode rapide sans attente pour la vérification des cookies."""
-    selector = s_data.get("selector", "")
+    selector, selector_alt = _effective_selectors(s_data, merged_config or {})
     
     # Pour les iframes de paiement : vérifier les indicateurs de validation Mollie/Stripe
     if "iframe" in selector.lower():
@@ -2814,9 +2832,6 @@ def _get_current_field_value(page: Page, s_data: Dict[str, Any], field_name: str
     except Exception:
         pass
 
-    selector_alt = s_data.get("selector_alt", [])
-    if isinstance(selector_alt, str):
-        selector_alt = [selector_alt]
     for alt_sel in selector_alt:
         try:
             result = page.evaluate(_read_script, [alt_sel, field_name == "email"])
@@ -3098,7 +3113,8 @@ def verify_and_retry_phase(page: Page, config: Dict[str, Any], logger: Logger, d
                             if field_name not in filled_fields:
                                 continue
                             s_data = sel.get(field_name, {})
-                            el = find_element(page, s_data["selector"], merged_config=merged_config)
+                            eff_sel, _ = _effective_selectors(s_data, merged_config)
+                            el = find_element(page, eff_sel, merged_config=merged_config)
                             if el and el.is_editable():
                                 current_val = el.input_value()
                                 if not current_val or current_val.strip() == "":
@@ -3113,7 +3129,8 @@ def verify_and_retry_phase(page: Page, config: Dict[str, Any], logger: Logger, d
                             logger.write("OK", f"Checkbox {rule_name} OK (champs remplis)", "GREEN")
                     continue
                 
-                if not find_element(page, chk_data["selector"], merged_config=merged_config):
+                chk_sel, _ = _effective_selectors(chk_data, merged_config)
+                if not find_element(page, chk_sel, merged_config=merged_config):
                     continue
                 if not is_checkbox_checked(page, chk_data["selector"], merged_config):
                     checkboxes_to_retry.append(rule_name)
@@ -3214,7 +3231,7 @@ def verify_and_retry_phase(page: Page, config: Dict[str, Any], logger: Logger, d
             for field_name in fields_safe:
                 value_to_retry = data_map.get(field_name)
                 s_data = sel.get(field_name, {})
-                selector = s_data.get("selector", "")
+                selector, _ = _effective_selectors(s_data, merged_config)
                 # Utiliser fill_iframe_input pour les champs iframe (Mollie/Stripe)
                 if "iframe" in selector.lower():
                     fill_iframe_input(page, selector, value_to_retry, field_name, logger, merged_config)
@@ -3231,7 +3248,7 @@ def verify_and_retry_phase(page: Page, config: Dict[str, Any], logger: Logger, d
             for field_name in fields_risky:
                 value_to_retry = data_map.get(field_name)
                 s_data = sel.get(field_name, {})
-                selector = s_data.get("selector", "")
+                selector, _ = _effective_selectors(s_data, merged_config)
                 # Utiliser fill_iframe_input pour les champs iframe (Mollie/Stripe)
                 if "iframe" in selector.lower():
                     fill_iframe_input(page, selector, value_to_retry, field_name, logger, merged_config)
@@ -4159,9 +4176,10 @@ def run_injection(page: Page, pm: 'ProfileManager', config: Dict[str, Any], logg
                     time.sleep(wait_sec)
             ready_timeout = payment_phase_timeout if is_payment_phase else phase_ready_timeout
             
-            # Attendre que la page soit au moins en domcontentloaded avant de vérifier les éléments (toutes phases, y compris phase 1)
+            # Attendre que la page soit chargée (load ou domcontentloaded) avant de vérifier les éléments (toutes phases, y compris phase 1)
+            load_state = exec_settings.get("phase_wait_load_state", "domcontentloaded")
             try:
-                page.wait_for_load_state("domcontentloaded", timeout=min(10000, phase_ready_timeout))
+                page.wait_for_load_state(load_state, timeout=min(10000, phase_ready_timeout))
             except Exception:
                 pass
             
@@ -4399,7 +4417,8 @@ def run_injection(page: Page, pm: 'ProfileManager', config: Dict[str, Any], logg
                     click_ok = human_click(page, s_data, logger, config, merged_config)
                     if not click_ok:
                         # Si le clic échoue, vérifier si c'est parce que l'élément n'existe pas (déjà configuré?)
-                        el = find_element(page, s_data.get("selector", ""), merged_config=merged_config)
+                        sel_eff, _ = _effective_selectors(s_data, merged_config)
+                        el = find_element(page, sel_eff, merged_config=merged_config)
                         if not el:
                             logger.write("WARN", f"Élément '{step_name}' non trouvé, peut-être déjà configuré", "YELLOW")
                             # Continuer au lieu d'échouer
@@ -4475,7 +4494,8 @@ def run_injection(page: Page, pm: 'ProfileManager', config: Dict[str, Any], logg
             
             # Vérifier si le champ est déjà rempli (cookies / session) pour éviter de réécrire
             interaction = s_data.get("interaction", "input")
-            if interaction in ("input", "dropdown") and s_data.get("selector"):
+            eff_sel, _ = _effective_selectors(s_data, merged_config)
+            if interaction in ("input", "dropdown") and eff_sel:
                 expected_raw = get_field_value(step_name, {"identity": full_identity, "payment": full_identity, "_site_domain": merged_config.get("_site_domain", "")}, s_data, country_codes) or val
                 expected_raw = _apply_field_transforms(step_name, expected_raw, config)
                 current_raw = _get_current_field_value(page, s_data, step_name, merged_config)
@@ -4495,9 +4515,9 @@ def run_injection(page: Page, pm: 'ProfileManager', config: Dict[str, Any], logg
                 success = handle_dropdown_paytr(page, step_name, value_for_dropdown, s_data, logger, merged_config)
             elif s_data.get("interaction") == "dropdown":
                 success = handle_dropdown_input(page, s_data, val, step_name, logger, config, merged_config)
-            elif "iframe" in s_data.get("selector", "").lower():
+            elif "iframe" in eff_sel.lower():
                 # Champ dans une iframe (Mollie, Stripe, etc.)
-                success = fill_iframe_input(page, s_data["selector"], val, step_name, logger, merged_config)
+                success = fill_iframe_input(page, eff_sel, val, step_name, logger, merged_config)
             else:
                 success = secure_fill_input(page, s_data, val, step_name, logger, full_identity, config, country_codes, merged_config)
             
@@ -4517,8 +4537,8 @@ def run_injection(page: Page, pm: 'ProfileManager', config: Dict[str, Any], logg
                                 success = handle_dropdown_paytr(page, step_name, data_map.get(step_name), s_data, logger, merged_config)
                             elif s_data.get("interaction") == "dropdown":
                                 success = handle_dropdown_input(page, s_data, val, step_name, logger, config, merged_config)
-                            elif "iframe" in s_data.get("selector", "").lower():
-                                success = fill_iframe_input(page, s_data["selector"], val, step_name, logger, merged_config)
+                            elif "iframe" in eff_sel.lower():
+                                success = fill_iframe_input(page, eff_sel, val, step_name, logger, merged_config)
                             else:
                                 success = secure_fill_input(page, s_data, val, step_name, logger, full_identity, config, country_codes, merged_config)
                             if success:
@@ -4539,10 +4559,13 @@ def run_injection(page: Page, pm: 'ProfileManager', config: Dict[str, Any], logg
         
         # Étendre la liste des champs à vérifier : tous les steps non-bouton (input/dropdown/checkbox), pas uniquement ceux remplis
         all_fillable_steps = []
+        checkboxes_config = config.get("checkboxes", {})
         for s in steps:
             s_data = sel.get(s, {})
             interaction = (s_data.get("interaction") or "")
             if interaction in ("input", "dropdown", "dropdown_paytr", "type", "fill"):
+                all_fillable_steps.append(s)
+            elif s in checkboxes_config:
                 all_fillable_steps.append(s)
         fields_to_verify = list(dict.fromkeys(filled_fields_in_phase + all_fillable_steps))
         if not verify_and_retry_phase(page, config, logger, data_map, full_identity, fields_to_verify, phase_active_rules, country_codes, merged_config, phase=phase):
@@ -4582,11 +4605,24 @@ def run_injection(page: Page, pm: 'ProfileManager', config: Dict[str, Any], logg
                     continue
                 s_in = sel.get("promo_code_input", {})
                 s_btn = sel.get("promo_code_apply_button", {})
-                el_in = find_element(page, s_in.get("selector", "")) if s_in else None
+                # Section 40 : sélecteurs effectifs (mobile) et merged_config pour find_element
+                sel_in, alt_in = _effective_selectors(s_in, merged_config) if s_in else ("", [])
+                el_in = find_element(page, sel_in, merged_config=merged_config) if sel_in else None
+                if not el_in and alt_in:
+                    for alt in alt_in:
+                        el_in = find_element(page, alt, merged_config=merged_config)
+                        if el_in:
+                            break
                 if el_in:
                     el_in.fill(promo_val)
                     logger.write(">>", f"Code promo : {promo_val}", "CYAN")
-                    el_btn = find_element(page, s_btn.get("selector", "")) if s_btn else None
+                    sel_btn, alt_btn = _effective_selectors(s_btn, merged_config) if s_btn else ("", [])
+                    el_btn = find_element(page, sel_btn, merged_config=merged_config) if sel_btn else None
+                    if not el_btn and alt_btn:
+                        for alt in alt_btn:
+                            el_btn = find_element(page, alt, merged_config=merged_config)
+                            if el_btn:
+                                break
                     if el_btn:
                         _click_or_tap(page, el_btn, merged_config, timeout=_get_timeout(merged_config, "click_or_tap_timeout_ms", 5000))
                         logger.write("OK", "Code promo appliqué", "GREEN")

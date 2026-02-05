@@ -1,0 +1,35 @@
+{
+  "name": "addon-database",
+  "display_name": "Database Manager",
+  "version": "1.0.0",
+  "description": "Gestion avancée des données - SQLite, ETL, Query Builder, Backup/Restore",
+  "author": "Camoufox Team",
+  "category": "advanced",
+  "icon": "💾",
+  "enabled": true,
+  "priority": 220,
+  "dashboard_integration": {
+    "tab": "advanced",
+    "section": {
+      "id": "database",
+      "title": "💾 Database",
+      "order": 20,
+      "collapsible": true
+    }
+  },
+  "api_routes": [
+    "/api/database/status",
+    "/api/database/query",
+    "/api/database/etl",
+    "/api/database/backup",
+    "/api/database/restore",
+    "/api/database/backups"
+  ],
+  "dependencies": [],
+  "settings": {
+    "db_type": "sqlite",
+    "auto_backup": true,
+    "backup_interval_hours": 24,
+    "retention_days": 30
+  }
+}

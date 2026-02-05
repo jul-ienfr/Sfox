@@ -3,8 +3,8 @@
 Synthèse issue de la doc [Camoufox](https://camoufox.com/python/usage) et [Playwright](https://playwright.dev/docs/best-practices), et ce qui est appliqué dans le projet.
 
 **Références officielles** :
-- Playwright : [Best practices](https://playwright.dev/docs/best-practices), [Locators](https://playwright.dev/docs/locators), [Waiting](https://playwright.dev/docs/actionability).
-- Camoufox : [Python usage](https://camoufox.com/python/usage).
+- Playwright : [Best practices](https://playwright.dev/docs/best-practices), [Locators](https://playwright.dev/docs/locators), [Waiting](https://playwright.dev/docs/actionability), [Locator.wait_for](https://playwright.dev/docs/api/class-locator#locator-wait-for).
+- Camoufox : [Python usage](https://camoufox.com/python/usage) ; options navigateur (humanize, headless, block_images, disable_coop) dans la doc du projet.
 
 Pour **isolation des profils** et **indétectabilité** (écran, GPU, fingerprint, comportement), voir [ISOLATION_INDETECTABILITE.md](ISOLATION_INDETECTABILITE.md).
 
@@ -31,6 +31,7 @@ Pour **isolation des profils** et **indétectabilité** (écran, GPU, fingerprin
 | **enable_cache** | Cache pages/requêtes. Désactivé par défaut (économie mémoire). | Non utilisé ; pas de `go_back` / `go_forward` → laisser désactivé. |
 | **humanize** | `True` ou durée max (s) pour le mouvement de souris. | Configurable via `app_config.json` → `browser.humanize` (défaut `true`). |
 | **headless** | `True` pour sans interface. | Configurable via `app_config.json` → `browser.headless` (défaut `false`). |
+| **disable_coop** | Permet les clics dans les iframes cross-origin (ex. paiement Mollie, Stripe, Cloudflare Turnstile). | Non utilisé par défaut ; à activer si les clics en iframe échouent. Voir [guide.md](guide.md) section « Iframes paiement ». |
 
 ---
 
@@ -40,8 +41,8 @@ Pour **isolation des profils** et **indétectabilité** (écran, GPU, fingerprin
 |----------|---------|--------|
 | **Éviter `page.wait_for_timeout()`** | Les attentes fixes ralentissent et ne garantissent pas que la page est prête. Mieux : `wait_for_selector`, `wait_for_load_state`, ou `locator.wait_for(state="visible")`. | Partiellement appliqué : plusieurs `wait_for_timeout` / `time.sleep` restent dans engine (délais volontaires après clic/remplissage). Quelques suppressions ciblées (dropdown PayTR) pour les cas où une attente conditionnelle suffit. |
 | **Utiliser les locators** | Auto-wait et retry avant les actions. | Déjà le cas : `page.locator(...)`, `locator.click()`, `locator.fill()`, etc. |
-| **Préférer `wait_for_load_state`** | Pour attendre `domcontentloaded` ou `networkidle` au lieu d’un délai fixe. | Utilisé avant chaque phase : `wait_for_load_state("domcontentloaded")` puis `wait_for_phase_elements_ready` ; attente sélecteurs avec `state="visible"` ou `attached`. |
-| **Priorité des sélecteurs** | Préférer locators user-facing : `data-testid`, getByLabel, getByPlaceholder, getByRole. | En génération site.json : `data-testid` en tête des alternatives ; label/placeholder/aria-label dans `auto_to_site_config.generate_selector_config`. |
+| **Préférer `wait_for_load_state`** | Pour attendre `domcontentloaded` ou `networkidle` au lieu d’un délai fixe. | Utilisé dans `injection_engine` : avant chaque phase `wait_for_load_state(phase_wait_load_state)` (défaut `domcontentloaded`), puis `wait_for_phase_elements_ready` ; en phase finale `wait_for_load_state("networkidle")` puis attente des `confirmation_selectors` avec `wait_for_selector(..., state="visible")`. |
+| **Priorité des sélecteurs** | Ordre (robuste → fragile) : 1) data-testid (getByTestId), 2) getByRole/getByLabel, 3) name, 4) id, 5) CSS. | Appliqué dans recorder_script (getAlternativeSelectors, getRichSelectors), auto_to_site_config (generate_selector_config), session_to_auto (extract_best_selector). Voir guide.md § selectors. |
 | **Réutiliser un navigateur, plusieurs contextes** | Un seul lancement de navigateur, un contexte par profil, au lieu d’un “with Camoufox()” par run. | Volontairement non fait : un navigateur par profil garantit l'isolation du fingerprint ; avec un seul browser et plusieurs contextes, des caractéristiques pourraient être partagées et permettre à un site de lier les profils. Chaque run garde donc une instance Camoufox dédiée. |
 
 ---

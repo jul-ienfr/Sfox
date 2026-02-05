@@ -1,0 +1,38 @@
+# Vérification des configs (data/, site_configs/, structure) sur push/PR.
+# Complète la CI tests (.github/workflows/tests.yml) sans lancer le navigateur.
+# Usage : python scripts/cli.py verify-env --site-configs
+
+name: Config check
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  config-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Verify environment and site configs
+        run: python scripts/cli.py verify-env --site-configs
+
+      - name: Lint site configs
+        run: |
+          for f in site_configs/*.json; do
+            if [ -f "$f" ]; then
+              python scripts/cli.py lint "$f" || exit 1
+            fi
+          done

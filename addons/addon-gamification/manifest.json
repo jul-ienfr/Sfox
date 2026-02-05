@@ -1,0 +1,34 @@
+{
+  "name": "addon-gamification",
+  "display_name": "Gamification",
+  "version": "1.0.0",
+  "description": "Système de points, badges, leaderboards et récompenses",
+  "author": "Camoufox Team",
+  "category": "bonus",
+  "icon": "🎮",
+  "enabled": true,
+  "priority": 320,
+  "dashboard_integration": {
+    "tab": "about",
+    "section": {
+      "id": "gamification",
+      "title": "🎮 Gamification",
+      "order": 40,
+      "collapsible": true
+    }
+  },
+  "api_routes": [
+    "/api/gamification/stats",
+    "/api/gamification/badges",
+    "/api/gamification/leaderboard",
+    "/api/gamification/challenges",
+    "/api/gamification/streak"
+  ],
+  "hooks": ["after_run"],
+  "dependencies": [],
+  "settings": {
+    "enabled": true,
+    "show_notifications": true,
+    "leaderboard_public": false
+  }
+}

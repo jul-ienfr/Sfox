@@ -29,9 +29,9 @@ Modules principaux du bot. Les scripts et le Launcher appellent ces modules depu
 ## Voir aussi
 
 - [docs/README.md](../docs/README.md) — Index de la documentation (guide, plan_suite)
-- [docs/guide.md](../docs/guide.md) — Configuration JSON, phases, add-ons
+- [docs/guide.md](../docs/guide.md) — Configuration JSON, phases, add-ons, **Validation des configs en local** (verify-env, lint)
 - [addons/README.md](../addons/README.md) — Add-ons et hooks
-- [scripts/README.md](../scripts/README.md) — Scripts CLI qui appellent les modules src (Launcher)
+- [scripts/README.md](../scripts/README.md) — Scripts CLI qui appellent les modules src (Launcher, **CLI unifié** : backup, diff, merge, lint, validate, verify-env)
 - [site_configs/README.md](../site_configs/README.md) — Configurations par site
 - [tests/README.md](../tests/README.md) — Tests unitaires (test_addons, test_migration)
 - [README racine](../README.md) — Structure du projet

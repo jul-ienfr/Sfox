@@ -1,0 +1,42 @@
+{
+  "name": "addon-json-editor",
+  "version": "1.0.0",
+  "description": "Universal JSON editor with Monaco Editor",
+  "author": "Camoufox Team",
+  "category": "tools",
+  "priority": 95,
+  "dependencies": [],
+  "dashboard_integration": {
+    "tab": "json-editor",
+    "tab_label": "📁 JSON Editor",
+    "sections": [
+      {
+        "id": "editor",
+        "label": "Éditeur",
+        "order": 1
+      },
+      {
+        "id": "browser",
+        "label": "Explorateur",
+        "order": 2
+      }
+    ],
+    "api_routes": [
+      "/api/json/browse",
+      "/api/json/read",
+      "/api/json/write",
+      "/api/json/delete",
+      "/api/json/validate",
+      "/api/json/create",
+      "/api/json/rename",
+      "/api/json/search"
+    ]
+  },
+  "config": {
+    "allowed_paths": ["data", "site_configs", "addons"],
+    "max_file_size_mb": 10,
+    "auto_backup": true,
+    "editor_theme": "vs-dark"
+  },
+  "enabled": true
+}

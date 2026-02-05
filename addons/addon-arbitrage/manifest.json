@@ -1,0 +1,36 @@
+{
+  "name": "addon-arbitrage",
+  "version": "1.0.0",
+  "description": "Scanne les catalogues de sites e-commerce, compare les prix entre plateformes, calcule la marge potentielle et déclenche automatiquement l'achat si rentable",
+  "author": "Camoufox_Optimizer",
+  "hooks": [
+    "before_run",
+    "on_product_found",
+    "on_price_comparison_complete",
+    "on_arbitrage_opportunity"
+  ],
+  "dependencies": [
+    "addon-monitoring",
+    "addon-queue",
+    "addon-notifications"
+  ],
+  "optional_dependencies": [
+    "crawlee>=0.3.0",
+    "crawl4ai>=0.2.0",
+    "price-parser>=0.3.0"
+  ],
+  "config_file": "data/addon_arbitrage_config.json",
+  "enabled_by_default": false,
+  "category": "automation",
+  "dashboard_integration": {
+    "tab_id": "addons",
+    "sections": [
+      {
+        "id": "arbitrage-config",
+        "title": "💰 Arbitrage",
+        "order": 2,
+        "component": "arbitrage-config"
+      }
+    ]
+  }
+}

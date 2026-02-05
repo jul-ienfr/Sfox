@@ -1,0 +1,42 @@
+{
+  "_comment": "Template minimal (plan §54) - point de départ pour un nouveau site. Copier et renommer puis personnaliser.",
+  "domains": ["example.com"],
+  "phases_order": ["phase_1", "phase_2"],
+  "injection_phases": {
+    "phase_1": {
+      "steps": ["email", "submit_phase_1"],
+      "confirmation_selectors": []
+    },
+    "phase_2": {
+      "steps": ["submit_final"],
+      "confirmation_selectors": ["[class*='confirmation']", "[class*='thank-you']"]
+    }
+  },
+  "selectors": {
+    "email": {
+      "selector": "input[name='email'], input[type='email']",
+      "interaction": "input"
+    },
+    "submit_phase_1": {
+      "selector": "button[type='submit'], input[type='submit']",
+      "interaction": "button"
+    },
+    "submit_final": {
+      "selector": "button[type='submit']",
+      "interaction": "button"
+    }
+  },
+  "execution_settings": {
+    "phase_ready_timeout_ms": 6000,
+    "wait_between_phases": 0.5,
+    "final_phase_wait": {
+      "enabled": true,
+      "wait_seconds": 5,
+      "confirmation_selectors": ["[class*='confirmation']", "[class*='thank-you']"]
+    }
+  },
+  "retry": {
+    "phase_max_attempts": 3,
+    "field_max_attempts": 3
+  }
+}

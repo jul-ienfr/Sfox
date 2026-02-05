@@ -1,0 +1,884 @@
+{
+  "config_version": "10.3",
+  "domains": [
+    "norev.com"
+  ],
+  "speed_profile": "rapide",
+  "_speed_profile_comment": "Profils: rapide | moyen | lent (définis dans settings.json)",
+  "human_behavior": {
+    "mouse_steps": 3,
+    "click_duration": 0.1,
+    "typing_delay": [
+      28,
+      85
+    ],
+    "after_step_delay": [
+      0.2,
+      0.55
+    ],
+    "scroll_before_click": true,
+    "_comment": "Comportement humain simulé"
+  },
+  "engine_settings": {
+    "scroll_into_view_center": true,
+    "scroll_iframes_into_view": true,
+    "scroll_into_view_timeout_ms": 5000,
+    "_comment": "Paramètres moteur d'injection",
+    "wait_after_button_click": 2.5,
+    "wait_after_phase_verify": 1.2,
+    "wait_after_verify": 1.0,
+    "click_timeout_ms": 5000,
+    "find_element_iframe_timeout_ms": 2000,
+    "check_errors_after_verify": true,
+    "pre_purchase_wait": {
+      "_comment": "Attente avant disponibilité produit (drops)",
+      "enabled": true,
+      "wait_for_selector": "button[name='add']:not([disabled])",
+      "check_interval_seconds": 5,
+      "timeout_seconds": 3600,
+      "verbose_wait": true
+    },
+    "error_handlers": [
+      {
+        "trigger_text": "incorrect",
+        "fatal_if_match": false,
+        "check_timing": "after_verify"
+      },
+      {
+        "trigger_text": "paiement a échoué",
+        "fatal_if_match": true,
+        "check_timing": "after_verify"
+      }
+    ]
+  },
+  "execution_settings": {
+    "max_retries": 2,
+    "max_field_retries": 5,
+    "wait_between_phases": 0.1,
+    "wait_after_verify": 0.1,
+    "phase_ready_timeout_ms": 4000,
+    "log_mode": "ALL",
+    "check_errors_per_field": false,
+    "check_errors_after_verify": true,
+    "digit_keywords": [
+      "phone",
+      "zip",
+      "postal",
+      "cvv",
+      "card_number",
+      "expiry"
+    ],
+    "final_phase_wait": {
+      "enabled": true,
+      "wait_seconds": 8,
+      "network_idle_timeout_ms": 15000,
+      "confirmation_timeout_ms": 12000,
+      "confirmation_selectors": [
+        "[class*='order-confirmation']",
+        "[class*='confirmation']",
+        "[class*='thank-you']",
+        "h1:has-text('Merci')",
+        "h1:has-text('Commande')",
+        "[class*='success']",
+        "[class*='error']"
+      ],
+      "_comment": "Attente confirmation après paiement"
+    },
+    "checkbox_verification_method": "visual",
+    "start_condition": {
+      "selector": "#t-customAmountInput",
+      "wait_after_visible": 1,
+      "nth_if_multiple": 1,
+      "click_before_start": [
+        "button:has-text('Donate')",
+        "a:has-text('Donate')",
+        "button:has-text('Support')",
+        "[data-testid='donate-button']"
+      ]
+    },
+    "phase_detection": {
+      "phase_2": {
+        "enabled": true,
+        "wait_max_seconds": 20,
+        "check_interval_seconds": 2,
+        "stability_wait_seconds": 2,
+        "max_retries": 10,
+        "selectors": [
+          ".paypal-button-card",
+          "[data-funding-source='card']",
+          "button:has-text('Debit or Credit Card')",
+          ".paypal-button",
+          "iframe[title*='PayPal']"
+        ],
+        "on_timeout": "warn_and_continue"
+      },
+      "phase_3": {
+        "enabled": true,
+        "wait_max_seconds": 15,
+        "check_interval_seconds": 1.5,
+        "stability_wait_seconds": 1,
+        "max_retries": 10,
+        "selectors": [
+          "input[name='cardnumber']",
+          "#credit-card-number",
+          "input[autocomplete='cc-number']"
+        ],
+        "on_timeout": "warn"
+      }
+    },
+    "post_field_actions": {
+      "cvv": {
+        "wait_seconds": 5,
+        "detect_billing_fields": true,
+        "billing_wait_retries": 5,
+        "billing_retry_interval": 2,
+        "billing_selectors": [
+          "input[name='givenName']",
+          "input[placeholder='First name']",
+          "#billingAddress\\.givenName",
+          "input[name='line1']",
+          "input[placeholder*='Address line 1']"
+        ],
+        "on_billing_not_found": "warn"
+      }
+    },
+    "error_handlers": [
+      {
+        "trigger_text": "Your card was declined",
+        "target_field": null,
+        "fatal_if_match": true,
+        "check_timing": "after_verify"
+      },
+      {
+        "trigger_text": "carte a été refusée",
+        "target_field": null,
+        "fatal_if_match": true,
+        "check_timing": "after_verify"
+      }
+    ],
+    "_comment": "Paramètres d'exécution des phases",
+    "cart_verification": {
+      "_comment": "Vérification du panier avant checkout",
+      "enabled": true,
+      "smart_cart_enabled": true,
+      "max_retries": 3,
+      "wait_after_goto_seconds": 4,
+      "cart_item_container_selector": "form[action*='/cart'] tr, .cart-item, .cart__item, .CartItem, .line-item, .LineItem, .product-item",
+      "cart_item_link_selector": "a[href*='/products/']:not(:has(img))",
+      "remove_item_selector": "button[aria-label*='Supprimer'], button[aria-label*='Remove'], a[href*='remove'], .cart-remove, [data-action='remove'], button.cart__remove, a.cart__remove",
+      "cart_drawer_selector": "#CartDrawer, .drawer.active, .drawer.visible, [class*='drawer'][class*='open'], .drawer--is-open, .cart-drawer, [id*='cart-drawer'], [class*='cart-drawer'], .drawer[open], details.drawer[open]",
+      "cart_drawer_visible_timeout_ms": 4000,
+      "cart_drawer_optional": true,
+      "add_to_cart_max_retries": 1
+    },
+    "challenge_detection": {
+      "_comment": "Détection anti-bot (Cloudflare, reCAPTCHA)",
+      "enabled": true,
+      "solvers": [
+        "flaresolverr",
+        "recaptcha_audio",
+        "tesseract"
+      ],
+      "flaresolverr_url": "http://localhost:8191/v1",
+      "action": "pause_manual",
+      "trigger_selectors": [
+        "#challenge-running",
+        ".cf-browser-verification",
+        "iframe[src*='challenges.cloudflare.com']",
+        "iframe[src*='recaptcha']",
+        "[data-ray-id]",
+        "#challenge-stage",
+        ".cf-turnstile"
+      ],
+      "trigger_text": [
+        "Checking your browser",
+        "Just a moment",
+        "Cloudflare",
+        "Verify you are human",
+        "Attention Required",
+        "Enable JavaScript and cookies"
+      ],
+      "check_interval_seconds": 3,
+      "wait_resolve_timeout_seconds": 120
+    }
+  },
+  "settings": {
+    "use_full_country_name": true,
+    "quantity_to_inject": 10000,
+    "base_quantity": 10000,
+    "is_monthly_donation": false,
+    "enable_message": true,
+    "make_message_private": true,
+    "_comment": "Préférences par défaut (surchargeables par profil)",
+    "max_limited_edition_pieces": 150,
+    "checkout_method_preference": "guest",
+    "shipping_method_preference": "chronopost_pickup",
+    "payment_method_preference": "mollie_card"
+  },
+  "phases_order": [
+    "phase_1_cart",
+    "phase_0_checkout_method_selection",
+    "phase_2_checkout_info",
+    "phase_3_shipping_choice",
+    "phase_4_payment"
+  ],
+  "logic_rules": {
+    "should_change_quantity": {
+      "condition": "settings_differ",
+      "value": [
+        "quantity_to_inject",
+        "base_quantity"
+      ]
+    },
+    "activate_monthly": {
+      "condition": "setting_is",
+      "value": "is_monthly_donation"
+    },
+    "write_message": {
+      "condition": "setting_is",
+      "value": "enable_message"
+    },
+    "activate_private": {
+      "condition": "setting_is",
+      "value": "make_message_private"
+    }
+  },
+  "checkboxes": {
+    "activate_monthly": {
+      "selector": "label:has-text('Monthly')",
+      "wait_after": 0.5,
+      "recheck_clears_fields": false,
+      "verify_by_fields": false,
+      "linked_fields": [],
+      "verification_method": "visual"
+    },
+    "activate_private": {
+      "selector": "label:has-text('Private message')",
+      "wait_after": 0.2,
+      "recheck_clears_fields": false,
+      "verify_by_fields": false,
+      "linked_fields": [],
+      "verification_method": "visual"
+    }
+  },
+  "injection_phases": {
+    "phase_1": [
+      "activate_monthly",
+      "should_change_quantity",
+      "quantity_input",
+      "reveal_guest_form",
+      "first_name",
+      "donation_message",
+      "activate_private",
+      "screenshot_after_phase_1",
+      "submit_button"
+    ],
+    "phase_2": [
+      "email",
+      "screenshot_after_phase_2",
+      "paypal_card_button"
+    ],
+    "phase_3": [
+      "card_number",
+      "expiry",
+      "cvv",
+      "country_paypal",
+      "first_name_paypal",
+      "last_name_paypal",
+      "address_line_1_paypal",
+      "address_line_2_paypal",
+      "zip_code_paypal",
+      "city_paypal",
+      "phone_paypal",
+      "email_paypal",
+      "screenshot_final",
+      "final_pay_button"
+    ],
+    "_comment": "Champs à remplir par phase",
+    "phase_1_cart": [
+      "add_to_cart_button",
+      "proceed_to_checkout_button"
+    ],
+    "phase_0_checkout_method_selection": [],
+    "phase_2_checkout_info": [
+      "email",
+      "country",
+      "first_name",
+      "last_name",
+      "address",
+      "zip_code",
+      "city",
+      "phone",
+      "apply_promo_code"
+    ],
+    "phase_3_shipping_choice": [],
+    "phase_4_payment": []
+  },
+  "selectors": {
+    "should_change_quantity": {
+      "selector": "body",
+      "interaction": "none"
+    },
+    "quantity_input": {
+      "selector": "#t-customAmountInput",
+      "nth": 1,
+      "interaction": "fill",
+      "linked_to_rule": "should_change_quantity",
+      "wait_after": 0.5,
+      "verify_as": "digits_only"
+    },
+    "reveal_guest_form": {
+      "selector": "button:has-text('Donate')",
+      "selector_alt": [
+        "a:has-text('Donate')",
+        "button:has-text('Support')",
+        "button:has-text('Continue')",
+        "[data-testid='donate-button']",
+        "input[type='submit'][value*='Donate']",
+        "input[type='submit'][value*='Continue']"
+      ],
+      "interaction": "button",
+      "execute_in_order": true,
+      "wait_after": 2.5
+    },
+    "first_name": {
+      "selector": "input[name='firstName']",
+      "selector_alt": [
+        "input[name='guestName']",
+        "input[name='GuestName']",
+        "input[placeholder*='Name']",
+        "input[placeholder*='Prénom']",
+        "input[placeholder*='name']",
+        "input[autocomplete='name']",
+        "input[id*='guest']",
+        "input[aria-label*='Name']",
+        "input[aria-label*='name']",
+        "input[aria-label*='Prénom']",
+        "input[data-testid*='name']",
+        "input[data-testid*='guest']",
+        "label:has-text('Name') + input",
+        "label:has-text('Prénom') + input"
+      ],
+      "wait_before": 2.0,
+      "wait_for_selector_before": [
+        "input[name='guestn']",
+        "input[name='guestName']",
+        "input[placeholder*='Name']",
+        "input[aria-label*='name']"
+      ],
+      "wait_for_selector_timeout": 12,
+      "interaction": "input",
+      "wait_after": 0.2,
+      "verify_as": "text"
+    },
+    "donation_message": {
+      "selector": "textarea[name='txtThanks']",
+      "interaction": "fill",
+      "linked_to_rule": "write_message",
+      "wait_after": 0.2,
+      "verify_as": "text"
+    },
+    "submit_button": {
+      "selector": "//textarea[@name='txtThanks']/following::button[contains(., 'Donate')]",
+      "interaction": "button",
+      "wait_after": 2.5
+    },
+    "email": {
+      "selector": "input[name='checkout[email]'], #checkout_email, #email, input[name='email'], input[type='email']",
+      "interaction": "input",
+      "wait_after": 6,
+      "verify_as": "text"
+    },
+    "paypal_card_button": {
+      "selector": ".paypal-button-card",
+      "selector_alt": [
+        "button:has-text('Carte bancaire')",
+        "button:has-text('Carte')",
+        "[data-funding-source='card']",
+        "button:has-text('PayPal')",
+        "button:has-text('Debit or Credit Card')",
+        "button:has-text('Card')"
+      ],
+      "interaction": "button",
+      "wait_after": 8
+    },
+    "card_number": {
+      "selector": "div[data-testid='mollie-container--cardNumber'] iframe",
+      "interaction": "type",
+      "wait_before": 4.0,
+      "wait_for_selector_before": [
+        "#credit-card-number",
+        "input[name='cardnumber']"
+      ],
+      "wait_for_selector_timeout": 15,
+      "wait_after": 0.5,
+      "verify_as": "digits_only"
+    },
+    "expiry": {
+      "selector": "div[data-testid='mollie-container--expiryDate'] iframe",
+      "interaction": "type",
+      "wait_after": 0.5,
+      "verify_as": "text"
+    },
+    "cvv": {
+      "selector": "input#verificationCode",
+      "interaction": "type",
+      "wait_after": 1.0,
+      "verify_as": "digits_only"
+    },
+    "country_paypal": {
+      "selector": "select[name='billingAddress.country'], select#billingAddress\\.country",
+      "interaction": "dropdown",
+      "wait_before": 1.0,
+      "wait_after": 2.0,
+      "verify_as": "text"
+    },
+    "first_name_paypal": {
+      "selector": "input[name='givenName'], #billingAddress\\.givenName",
+      "interaction": "type",
+      "wait_before": 0.5,
+      "wait_after": 0.3,
+      "verify_as": "text"
+    },
+    "last_name_paypal": {
+      "selector": "input[name='familyName'], #billingAddress\\.familyName",
+      "interaction": "type",
+      "wait_after": 0.3,
+      "verify_as": "text"
+    },
+    "address_line_1_paypal": {
+      "skip_if_not_found": true,
+      "selector": "input[name='line1'], input[name='billingAddress.line1'], input[placeholder*='Address line 1']",
+      "selector_alt": [
+        "input[autocomplete='street-address']",
+        "input[name='addressLine1']",
+        "input[name='address-line-1']",
+        "input[name='address_line_1']",
+        "input[placeholder*='Address']",
+        "input[placeholder*='Street']",
+        "input[placeholder*='Adresse']",
+        "input[placeholder*='Street address']",
+        "input[placeholder*='Adresse 1']",
+        "input[id*='line1']",
+        "input[id*='address']",
+        "#billingAddress\\.line1",
+        "input[aria-label*='Address']",
+        "input[aria-label*='Street']",
+        "input[aria-label*='Adresse']",
+        "input[data-testid*='address']",
+        "input[data-testid*='line1']",
+        "input[name='address1']",
+        "input[name='street']",
+        "input[name*='line1']",
+        "input[name*='address']"
+      ],
+      "wait_before": 4.0,
+      "wait_for_selector_before": [
+        "input[name='line1']",
+        "input[name='addressLine1']",
+        "input[autocomplete='street-address']",
+        "input[placeholder*='Address']",
+        "input[placeholder*='Adresse']"
+      ],
+      "wait_for_selector_timeout": 15,
+      "interaction": "type",
+      "wait_after": 0.3,
+      "verify_as": "text"
+    },
+    "address_line_2_paypal": {
+      "skip_if_not_found": true,
+      "selector": "input[name='line2'], input[name='billingAddress.line2'], input[placeholder*='Address line 2']",
+      "interaction": "type",
+      "wait_after": 0.3,
+      "verify_as": "text"
+    },
+    "zip_code_paypal": {
+      "skip_if_not_found": true,
+      "selector": "input[name='postcode'], #billingAddress\\.postcode",
+      "interaction": "type",
+      "wait_after": 0.3,
+      "verify_as": "digits_only"
+    },
+    "city_paypal": {
+      "skip_if_not_found": true,
+      "selector": "input[name='city'], input[name='billingAddress.city'], input[placeholder*='City']",
+      "interaction": "type",
+      "wait_after": 0.3,
+      "verify_as": "text"
+    },
+    "phone_paypal": {
+      "selector": "input[name='phone'], #phone",
+      "interaction": "type",
+      "wait_after": 0.5,
+      "verify_as": "digits_only"
+    },
+    "email_paypal": {
+      "selector": "input[name='email'], input[type='email'], input[placeholder*='Email']",
+      "interaction": "type",
+      "wait_after": 0.5,
+      "verify_as": "text"
+    },
+    "final_pay_button": {
+      "selector": "button:has-text('Pay $')",
+      "interaction": "button",
+      "wait_after": 15
+    },
+    "screenshot_after_phase_1": {
+      "interaction": "screenshot",
+      "wait": 5,
+      "filename_suffix": "phase1"
+    },
+    "screenshot_after_phase_2": {
+      "interaction": "screenshot",
+      "wait": 2,
+      "filename_suffix": "phase2"
+    },
+    "screenshot_final": {
+      "interaction": "screenshot",
+      "wait": 10,
+      "filename_suffix": "final"
+    },
+    "_comment": "=== SÉLECTEURS CSS OPTIMISÉS POUR NOREV.COM ===",
+    "_section_product": "--- PRODUIT ---",
+    "product_title_selector": {
+      "selector": "h1.product__title",
+      "interaction": "none"
+    },
+    "_section_cart": "--- PANIER ---",
+    "add_to_cart_button": {
+      "selector": "button[name='add']",
+      "product_selector": "div.product-item:has(a[href*='{product_handle}'])",
+      "interaction": "button",
+      "wait_before": 0.2,
+      "wait_after": 0.5,
+      "wait_for_selector_after": "[class*='drawer'][class*='open'], .drawer--is-open, .cart-drawer, #CartDrawer, [class*='cart-drawer']"
+    },
+    "proceed_to_checkout_button": {
+      "selector": "button[name='checkout'], #checkout",
+      "interaction": "button",
+      "wait_after": 0.5
+    },
+    "_section_checkout_info": "--- FORMULAIRE CHECKOUT ---",
+    "last_name": {
+      "selector": "input[name='lastName']",
+      "interaction": "input"
+    },
+    "address": {
+      "selector": "input[name='address1']",
+      "interaction": "input"
+    },
+    "zip_code": {
+      "selector": "input[name='postalCode']",
+      "interaction": "input"
+    },
+    "city": {
+      "selector": "input[name='city']",
+      "interaction": "input"
+    },
+    "country": {
+      "selector": "select[name='countryCode']",
+      "interaction": "dropdown"
+    },
+    "phone": {
+      "selector": "input[name='phone']",
+      "interaction": "input"
+    },
+    "promo_code_input": {
+      "selector": "input[name='reductions']",
+      "interaction": "input"
+    },
+    "promo_code_apply_button": {
+      "selector": "input[name='reductions'] ~ button, button:has-text('Valider')",
+      "interaction": "button",
+      "wait_after": 0.3
+    },
+    "go_to_shipping_button": {
+      "selector": "button:has-text('Continuer vers la livraison'), button:has-text('Continuer vers l\\'expédition')",
+      "interaction": "button",
+      "wait_after": 0.5,
+      "skip_if_not_found": true
+    },
+    "_section_shipping": "--- LIVRAISON ---",
+    "select_chronopost_provider": {
+      "selector": "label:has-text('Chronopost'), [data-testid*='chronopost'], input[value*='chronopost'] + label, div:has-text('Chronopost'):has(input[type='radio']), span:has-text('Chronopost'), *:has-text('Point relais'):has-text('Chronopost'), [class*='radio']:has-text('Chronopost'), [role='radio']:has-text('Chronopost'), button:has-text('Chronopost')",
+      "interaction": "button",
+      "wait_after": 0.3,
+      "skip_if_not_found": true,
+      "_comment": "Peut être absent si déjà sélectionné via cookies - sélecteurs mobile ajoutés"
+    },
+    "select_colissimo_provider": {
+      "selector": "label:has-text('Colissimo'), [data-testid*='colissimo'], input[value*='colissimo'] + label, div:has-text('Colissimo'):has(input[type='radio']), span:has-text('Colissimo')",
+      "interaction": "button",
+      "wait_after": 0.3,
+      "skip_if_not_found": true
+    },
+    "open_pickup_point_map": {
+      "selector": "button:has-text('Sélectionner un point'), button:has-text('Changer de point'), button:has-text('point de retrait'), button:has-text('point relais'), a:has-text('Sélectionner'), a:has-text('Changer de point'), [class*='pickup']:has-text('Sélectionner'), [class*='pickup']:has-text('Changer'), [class*='retrait'] button, [class*='relais'] button, *:has-text('Modifier le point')",
+      "interaction": "button",
+      "wait_after": 0.5,
+      "skip_if_not_found": true,
+      "_comment": "Peut être absent si point déjà sélectionné - sélecteurs mobile ajoutés"
+    },
+    "open_colissimo_pickup_point_map": {
+      "selector": "button:has-text('Sélectionner un point'), button:has-text('Changer de point'), button:has-text('point de retrait'), a:has-text('Sélectionner')",
+      "interaction": "button",
+      "wait_after": 0.5,
+      "skip_if_not_found": true
+    },
+    "confirm_relais_pickup_choice": {
+      "selector": "button[type='submit']",
+      "interaction": "button",
+      "wait_after": 0.3
+    },
+    "go_to_payment_button": {
+      "selector": "button:has-text('Continuer vers le paiement'), button:has-text('paiement'), a:has-text('Continuer vers le paiement'), [class*='checkout'] button:has-text('Continuer'), button[type='submit']:has-text('Continuer')",
+      "interaction": "button",
+      "wait_after": 0.5,
+      "skip_if_not_found": true,
+      "_comment": "Ne PAS inclure 'Payer' car ça matche le bouton de paiement final - sélecteurs mobile ajoutés"
+    },
+    "_section_checkout_providers": "--- PROVIDERS CHECKOUT ---",
+    "select_paypal_provider": {
+      "selector": "div[data-testid='paypal-express-checkout-button']",
+      "interaction": "button",
+      "wait_after": 0.3
+    },
+    "select_shop_pay_provider": {
+      "selector": "div[data-testid='ShopifyPay-button']",
+      "interaction": "button",
+      "wait_after": 0.5
+    },
+    "_section_payment": "--- PAIEMENT (MOLLIE) ---",
+    "card_name": {
+      "selector": "div[data-testid='mollie-container--cardHolder'] iframe",
+      "interaction": "type"
+    },
+    "pay_button": {
+      "selector": "button#submit-button",
+      "interaction": "button"
+    }
+  },
+  "dropdown_config": {
+    "enabled": false,
+    "data_source": null,
+    "fields": {}
+  },
+  "_file_description": "Configuration du site norev.com - Boutique Shopify miniatures automobiles",
+  "retry": {
+    "_comment": "Nombre de tentatives avant échec",
+    "navigation_max_attempts": 3,
+    "phase_max_attempts": 3,
+    "field_max_attempts": 3,
+    "delay_between_attempts_sec": 2
+  },
+  "field_transforms": {
+    "_comment": "Transformations automatiques des champs",
+    "zip_code": {
+      "69000": "69001"
+    },
+    "phone": "phone_french_national_with_spaces"
+  },
+  "schedule": {
+    "_comment": "Planification d'achat différé",
+    "enabled": false,
+    "start_at": "2026-03-15T09:00:00Z"
+  },
+  "checkout_methods": {
+    "_comment": "Méthodes de checkout disponibles",
+    "guest": {
+      "description": "Mode invité, remplissage manuel du formulaire",
+      "target_phase": "phase_0_checkout_method_selection",
+      "steps": []
+    },
+    "shop_pay": {
+      "description": "Payer avec un compte Shop Pay",
+      "target_phase": "phase_0_checkout_method_selection",
+      "steps": [
+        "select_shop_pay_provider"
+      ],
+      "skip_phases": [
+        "phase_2_checkout_info",
+        "phase_3_shipping_choice",
+        "phase_4_payment"
+      ]
+    },
+    "paypal": {
+      "description": "Payer avec un compte PayPal",
+      "target_phase": "phase_0_checkout_method_selection",
+      "steps": [
+        "select_paypal_provider"
+      ],
+      "skip_phases": [
+        "phase_2_checkout_info",
+        "phase_3_shipping_choice",
+        "phase_4_payment"
+      ]
+    }
+  },
+  "shipping_methods": {
+    "_comment": "Méthodes de livraison disponibles",
+    "chronopost_pickup": {
+      "description": "Livraison en point relais Chronopost",
+      "target_phase": "phase_3_shipping_choice",
+      "steps": [
+        "select_chronopost_provider",
+        "open_pickup_point_map",
+        "confirm_relais_pickup_choice",
+        "go_to_payment_button"
+      ],
+      "pickup_point_strategy": {
+        "_comment": "Stratégie de sélection du point relais",
+        "open_map_step_name": "open_pickup_point_map",
+        "strategy": "first_available",
+        "preferred_names": [
+          "Créatio'M",
+          "MONDIAL RELAY - TABAC PRESSE"
+        ],
+        "wait_before_list_seconds": 5,
+        "wait_for_list_timeout_seconds": 20,
+        "overall_timeout_seconds": 25,
+        "per_selector_timeout_ms": 3000,
+        "quick_fallback_timeout_ms": 2500,
+        "list_container_selector": "div.pickup-point-list",
+        "list_container_selector_alt": [
+          "div:has(> div:has(> strong))",
+          "div:has(div:has(> strong))",
+          "div[class*='_19gi7yt']",
+          "[role='dialog']",
+          "dialog",
+          "div[class*='modal']",
+          "div[class*='drawer']",
+          "div[class*='pickup']",
+          "div[class*='relay']",
+          "div[class*='relais']",
+          "[class*='point-retrait']",
+          "[class*='point_relais']",
+          "[data-testid*='pickup']",
+          "ul[class*='list']",
+          "ol[class*='list']",
+          "div[role='list']"
+        ],
+        "item_selector": "button.pickup-point-item",
+        "item_selector_alt": [
+          "div:has(> strong)",
+          "div[class*='_19gi7yt']",
+          "input[type='radio']",
+          "label:has(input[type='radio'])",
+          "button[class*='pickup']",
+          "button[class*='point']",
+          "[role='button']",
+          "[role='option']",
+          "button",
+          "li",
+          "li button",
+          "a[href]",
+          "[class*='item']"
+        ],
+        "item_name_selector": "strong",
+        "js_fallback_container_selector": "[role='dialog'], [role='listbox'], [class*='modal'], [class*='Modal'], [class*='drawer'], [class*='Drawer'], [class*='pickup'], [class*='relais'], [class*='relay'], [class*='point-retrait'], [class*='chronopost']",
+        "js_fallback_list_candidate_selector": "[class*='list'], [class*='item'], [class*='pickup'], [class*='relais']",
+        "quick_fallback_selectors": [
+          "[role='dialog'] div:has(> strong)",
+          "[role='listbox'] [role='option']",
+          "[role='dialog'] [role='button']",
+          "div[class*='pickup'] div:has(strong)",
+          "div[class*='relais'] div:has(strong)",
+          "div[class*='point'] div:has(strong)"
+        ],
+        "strong_parent_scopes": [
+          "[role='dialog']",
+          "[role='listbox']",
+          "[class*='modal']",
+          "[class*='drawer']",
+          "[class*='pickup']",
+          "[class*='relais']"
+        ],
+        "fallback_selectors": [
+          "[role='dialog'] div:has(> strong)",
+          "[role='listbox'] [role='option']",
+          "[role='dialog'] [role='button']",
+          "div[class*='pickup'] div:has(strong)",
+          "div[class*='relais'] div:has(strong)"
+        ],
+        "dom_snapshot_selectors": "[role='dialog'], [class*='modal'], [class*='drawer'], [class*='pickup'], [class*='relais']"
+      }
+    },
+    "colissimo_pickup": {
+      "description": "Livraison en point relais Colissimo",
+      "target_phase": "phase_3_shipping_choice",
+      "steps": [
+        "select_colissimo_provider",
+        "open_colissimo_pickup_point_map",
+        "confirm_relais_pickup_choice",
+        "go_to_payment_button"
+      ],
+      "pickup_point_strategy": {
+        "_comment": "Stratégie de sélection du point relais",
+        "open_map_step_name": "open_colissimo_pickup_point_map",
+        "strategy": "first_available",
+        "preferred_names": [],
+        "wait_before_list_seconds": 5,
+        "wait_for_list_timeout_seconds": 20,
+        "overall_timeout_seconds": 25,
+        "per_selector_timeout_ms": 3000,
+        "list_container_selector": "div.pickup-point-list",
+        "list_container_selector_alt": [
+          "div:has(> div:has(> strong))",
+          "[role='dialog']",
+          "dialog",
+          "div[class*='modal']",
+          "div[class*='drawer']",
+          "div[class*='pickup']",
+          "div[class*='colissimo']",
+          "[class*='point-retrait']"
+        ],
+        "item_selector": "button.pickup-point-item",
+        "item_selector_alt": [
+          "div:has(> strong)",
+          "input[type='radio']",
+          "label:has(input[type='radio'])",
+          "button[class*='pickup']",
+          "[role='option']",
+          "button",
+          "li"
+        ],
+        "item_name_selector": "strong"
+      }
+    },
+    "home_delivery": {
+      "description": "Livraison à domicile",
+      "target_phase": "phase_3_shipping_choice",
+      "steps": [
+        "go_to_payment_button"
+      ]
+    }
+  },
+  "payment_methods": {
+    "_comment": "Méthodes de paiement disponibles",
+    "mollie_card": {
+      "description": "Carte de crédit (via Mollie)",
+      "target_phase": "phase_4_payment",
+      "steps": [
+        "card_number",
+        "card_name",
+        "expiry",
+        "cvv",
+        "pay_button"
+      ]
+    },
+    "paypal": {
+      "description": "PayPal",
+      "target_phase": "phase_4_payment",
+      "steps": [
+        "select_paypal_provider"
+      ]
+    },
+    "shop_pay": {
+      "description": "Shop Pay",
+      "target_phase": "phase_4_payment",
+      "steps": [
+        "select_shop_pay_provider"
+      ]
+    }
+  }
+}

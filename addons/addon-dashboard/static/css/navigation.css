@@ -1,0 +1,161 @@
+/* ================================================
+   CAMOUFOX DASHBOARD v2 - NAVIGATION STYLES
+   Responsive tabs navigation
+   ================================================ */
+
+.dashboard-nav {
+    background: var(--bg-secondary);
+    border-bottom: 1px solid var(--border-color);
+    display: flex;
+    gap: 0;
+    overflow-x: auto;
+    padding: 0 2rem;
+    scroll-behavior: smooth;
+    position: sticky;
+    top: var(--header-height, 60px); /* Sous le header */
+    z-index: 99;
+    box-shadow: var(--shadow);
+}
+
+/* Hide scrollbar but keep functionality */
+.dashboard-nav::-webkit-scrollbar {
+    height: 4px;
+}
+
+.dashboard-nav::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.dashboard-nav::-webkit-scrollbar-thumb {
+    background: var(--border-color);
+    border-radius: 2px;
+}
+
+.nav-tab {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 1rem 1.5rem;
+    border-bottom: 3px solid transparent;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+    color: var(--text-secondary);
+    cursor: pointer;
+    text-decoration: none;
+    font-weight: 500;
+    position: relative;
+}
+
+.nav-tab:hover {
+    background: var(--bg-tertiary);
+    color: var(--text-primary);
+}
+
+.nav-tab.active {
+    border-bottom-color: var(--primary);
+    color: var(--primary);
+    background: var(--bg-primary);
+    font-weight: 600;
+}
+
+.nav-tab.active::after {
+    content: '';
+    position: absolute;
+    bottom: -1px;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--primary), var(--primary-light));
+    border-radius: 3px 3px 0 0;
+}
+
+.tab-icon {
+    font-size: 1.2rem;
+    display: flex;
+    align-items: center;
+}
+
+.tab-label {
+    font-size: 0.95rem;
+}
+
+/* Mobile Responsive */
+@media (max-width: 768px) {
+    .dashboard-nav {
+        padding: 0;
+        gap: 0;
+    }
+
+    .nav-tab {
+        flex: 1;
+        justify-content: center;
+        padding: 0.75rem 0.5rem;
+        min-width: auto;
+    }
+
+    .tab-label {
+        display: none;
+    }
+
+    .tab-icon {
+        font-size: 1.5rem;
+    }
+}
+
+@media (max-width: 480px) {
+    .nav-tab {
+        padding: 0.5rem;
+    }
+
+    .tab-icon {
+        font-size: 1.3rem;
+    }
+}
+
+/* Tablet */
+@media (min-width: 769px) and (max-width: 1024px) {
+    .nav-tab {
+        padding: 1rem;
+    }
+
+    .tab-label {
+        font-size: 0.9rem;
+    }
+}
+
+/* Animation lors du changement d'onglet */
+.nav-tab:active {
+    transform: scale(0.98);
+}
+
+/* Badge de notification (pour futur) */
+.nav-tab .badge-count {
+    background: var(--danger);
+    color: white;
+    font-size: 0.7rem;
+    padding: 0.2rem 0.4rem;
+    border-radius: 10px;
+    margin-left: 0.25rem;
+    font-weight: 700;
+}
+
+/* Indicateur de chargement */
+.nav-tab.loading::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--primary), transparent);
+    animation: loading-slide 1.5s infinite;
+}
+
+@keyframes loading-slide {
+    0% {
+        transform: translateX(-100%);
+    }
+    100% {
+        transform: translateX(100%);
+    }
+}

@@ -1,0 +1,18 @@
+{
+  "name": "addon-cookie-consent",
+  "version": "1.0.0",
+  "description": "Bannières cookies / consentement GDPR : détection et step accept_cookies en phase 1 (skip_if_not_found)",
+  "min_core_version": "1.0",
+  "hooks_used": ["config_loaded"],
+  "dashboard_integration": {
+    "tab_id": "configuration",
+    "sections": [
+      {
+        "id": "cookie-consent-config",
+        "title": "Configuration Cookies",
+        "order": 10,
+        "component": "cookie-config"
+      }
+    ]
+  }
+}

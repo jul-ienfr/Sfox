@@ -28,6 +28,9 @@ ENV/
 debug.log
 install_log.txt
 
+# Sauvegardes (scripts/backup_configs.py)
+backups/
+
 # Profils et navigateur (données locales, binaires)
 profiles/
 Navigateur/

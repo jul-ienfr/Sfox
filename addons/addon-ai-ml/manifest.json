@@ -1,0 +1,35 @@
+{
+  "name": "addon-ai-ml",
+  "display_name": "AI/ML Intelligence",
+  "version": "1.0.0",
+  "description": "Intelligence Artificielle et Machine Learning - Prédictions, recommandations, détection d'anomalies",
+  "author": "Camoufox Team",
+  "category": "advanced",
+  "icon": "🤖",
+  "enabled": true,
+  "priority": 200,
+  "dashboard_integration": {
+    "tab": "advanced",
+    "section": {
+      "id": "ai-ml",
+      "title": "🤖 AI/ML",
+      "order": 10,
+      "collapsible": true
+    }
+  },
+  "api_routes": [
+    "/api/ai/status",
+    "/api/ai/train",
+    "/api/ai/predict",
+    "/api/ai/recommendations",
+    "/api/ai/anomalies",
+    "/api/ai/patterns",
+    "/api/ai/chat"
+  ],
+  "dependencies": [],
+  "settings": {
+    "auto_train": true,
+    "train_interval_hours": 24,
+    "prediction_threshold": 0.5
+  }
+}

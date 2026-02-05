@@ -1,106 +1,240 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Chargeur d'add-ons pour le core checkout.
-Expose des hooks (before_run, after_phase, on_checkout_success, on_checkout_failure, config_loaded).
-Les add-ons sont chargés depuis addons/addons.json (liste de noms) et enregistrent leurs callbacks.
+Système de chargement d'add-ons - gestion dynamique des plugins/extensions.
+Core → charge addons activés → expose hooks → add-ons s'enregistrent
 """
 
+import json
+import logging
+import importlib
+import sys
 from pathlib import Path
-from typing import Dict, List, Callable, Any
+from typing import Dict, List, Callable, Any, Optional
 
-BASE_DIR = Path(__file__).resolve().parent.parent
-ADDONS_DIR = BASE_DIR / "addons"
-ADDONS_LIST_PATH = ADDONS_DIR / "addons.json"
+logger = logging.getLogger(__name__)
 
-_I18N_GET_MESSAGE: Any = None
+# ====================================
+# HOOKS DISPONIBLES
+# ====================================
 
-_HOOKS: Dict[str, List[Callable]] = {
-    "before_run": [],
-    "after_run": [],
-    "before_phase": [],
-    "after_phase": [],
-    "on_step_failure": [],
-    "on_checkout_success": [],
-    "on_checkout_failure": [],
-    "config_loaded": [],
-}
-
-
-def register_hook(hook_name: str, callback: Callable[..., Any]) -> None:
-    """Enregistre un callback pour un hook. hook_name doit être une clé de _HOOKS."""
-    if hook_name in _HOOKS:
-        _HOOKS[hook_name].append(callback)
-
-
-def emit_hook(hook_name: str, **kwargs: Any) -> None:
-    """Appelle tous les callbacks enregistrés pour ce hook. Les exceptions sont absorbées."""
-    for cb in _HOOKS.get(hook_name, []):
-        try:
-            cb(**kwargs)
-        except Exception:
-            pass
-
-
-def get_hooks() -> Dict[str, List[Callable]]:
-    """Retourne une copie du registre des hooks (lecture seule)."""
-    return {k: list(v) for k, v in _HOOKS.items()}
-
-
-def load_addons() -> List[str]:
-    """
-    Charge les add-ons listés dans addons/addons.json.
-    Chaque add-on doit avoir un dossier addons/<nom>/ avec manifest.json et une fonction register(register_hook).
-    Retourne la liste des noms d'add-ons chargés.
-    """
-    loaded = []
-    if not ADDONS_LIST_PATH.exists():
-        return loaded
-    try:
-        import json
-        with open(ADDONS_LIST_PATH, "r", encoding="utf-8") as f:
-            data = json.load(f)
-        names = data.get("addons_enabled", data if isinstance(data, list) else [])
-        for name in names:
-            if not name or not isinstance(name, str):
-                continue
-            addon_dir = ADDONS_DIR / name
-            if not addon_dir.is_dir():
-                continue
+class HooksManager:
+    """Gestionnaire centralisé des hooks pour le système add-ons"""
+    
+    def __init__(self):
+        self.hooks: Dict[str, List[Callable]] = {
+            # Hooks d'exécution checkout
+            "before_run": [],
+            "after_run": [],
+            "before_phase": [],
+            "after_phase": [],
+            "before_step": [],
+            "after_step": [],
+            "on_step_failure": [],
+            "on_checkout_success": [],
+            "on_checkout_failure": [],
+            
+            # Hooks enregistrement
+            "on_session_recorded": [],
+            "on_auto_generated": [],
+            "on_config_generated": [],
+            
+            # Hooks config
+            "config_loaded": [],
+            "config_validating": [],
+            
+            # Hooks système
+            "on_error": [],
+            "on_notification": [],
+        }
+    
+    def hook(self, hook_name: str):
+        """Décorateur pour enregistrer une fonction sur un hook"""
+        def decorator(func):
+            if hook_name not in self.hooks:
+                logger.warning(f"Hook '{hook_name}' non reconnu")
+                return func
+            self.hooks[hook_name].append(func)
+            logger.debug(f"Fonction enregistrée sur hook '{hook_name}'")
+            return func
+        return decorator
+    
+    def register(self, hook_name: str, func: Callable):
+        """Enregistrer une fonction sur un hook"""
+        if hook_name not in self.hooks:
+            logger.warning(f"Hook '{hook_name}' non reconnu")
+            return
+        self.hooks[hook_name].append(func)
+    
+    def trigger(self, hook_name: str, **kwargs) -> List[Any]:
+        """Déclencher un hook et retourner les résultats"""
+        if hook_name not in self.hooks:
+            logger.warning(f"Hook '{hook_name}' n'existe pas")
+            return []
+        
+        results = []
+        for func in self.hooks[hook_name]:
             try:
-                manifest_path = addon_dir / "manifest.json"
-                if manifest_path.exists():
-                    with open(manifest_path, "r", encoding="utf-8") as mf:
-                        manifest = json.load(mf)
-                    # min_core = manifest.get("min_core_version", "1.0")  # optionnel
-                init_py = addon_dir / "__init__.py"
-                if init_py.exists():
-                    import importlib.util
-                    spec = importlib.util.spec_from_file_location(f"addons_{name}", init_py)
-                    if spec and spec.loader:
-                        mod = importlib.util.module_from_spec(spec)
-                        spec.loader.exec_module(mod)
-                        if hasattr(mod, "register"):
-                            mod.register(register_hook)
-                        loaded.append(name)
-                        if name == "addon-i18n" and hasattr(mod, "get_message"):
-                            global _I18N_GET_MESSAGE
-                            _I18N_GET_MESSAGE = mod.get_message
-            except Exception:
-                pass
-    except Exception:
-        pass
-    return loaded
+                result = func(**kwargs)
+                results.append(result)
+            except Exception as e:
+                logger.error(f"Erreur hook '{hook_name}' func '{func.__name__}': {e}")
+        
+        return results
+    
+    def list_hooks(self) -> Dict[str, int]:
+        """Lister tous les hooks et le nombre de fonctions enregistrées"""
+        return {name: len(funcs) for name, funcs in self.hooks.items()}
 
 
-def get_i18n_message(key: str, default: Any = None) -> str:
-    """
-    Retourne le message traduit pour la clé si addon-i18n est chargé, sinon default ou key.
-    Utilisable par le core et les scripts après load_addons().
-    """
-    if _I18N_GET_MESSAGE is not None:
+# Instance globale
+hooks_manager = HooksManager()
+
+
+# ====================================
+# CHARGEMENT D'ADD-ONS
+# ====================================
+
+class AddonsLoader:
+    """Charge les add-ons activés et gère leur cycle de vie"""
+    
+    def __init__(self, addons_dir: Path = None, config_path: Path = None):
+        self.addons_dir = addons_dir or Path(__file__).parent.parent / "addons"
+        self.config_path = config_path or Path(__file__).parent.parent / "addons" / "addons.json"
+        self.loaded_addons: Dict[str, Dict[str, Any]] = {}
+    
+    def load_config(self) -> Dict[str, Any]:
+        """Charger la config des add-ons activés"""
+        if not self.config_path.exists():
+            logger.warning(f"Config add-ons non trouvée: {self.config_path}")
+            return {"addons_enabled": []}
+        
         try:
-            return _I18N_GET_MESSAGE(key) or (default if default is not None else key)
-        except Exception:
-            pass
-    return default if default is not None else key
+            with open(self.config_path, 'r', encoding='utf-8') as f:
+                return json.load(f)
+        except Exception as e:
+            logger.error(f"Erreur chargement config add-ons: {e}")
+            return {"addons_enabled": []}
+    
+    def load_manifest(self, addon_name: str) -> Optional[Dict[str, Any]]:
+        """Charger le manifest d'un add-on"""
+        manifest_path = self.addons_dir / f"addon-{addon_name}" / "manifest.json"
+        
+        if not manifest_path.exists():
+            logger.warning(f"Manifest add-on non trouvé: {manifest_path}")
+            return None
+        
+        try:
+            with open(manifest_path, 'r', encoding='utf-8') as f:
+                return json.load(f)
+        except Exception as e:
+            logger.error(f"Erreur chargement manifest {addon_name}: {e}")
+            return None
+    
+    def check_dependencies(self, manifest: Dict[str, Any]) -> bool:
+        """Vérifier que les dépendances sont satisfaites"""
+        deps = manifest.get("dependencies", [])
+        for dep in deps:
+            try:
+                importlib.import_module(dep)
+            except ImportError:
+                logger.error(f"Dépendance manquante: {dep}")
+                return False
+        return True
+    
+    def load_addon(self, addon_name: str) -> bool:
+        """Charger un add-on"""
+        logger.info(f"Chargement add-on: {addon_name}")
+        
+        # Charger manifest
+        manifest = self.load_manifest(addon_name)
+        if not manifest:
+            return False
+        
+        # Vérifier dépendances
+        if not self.check_dependencies(manifest):
+            logger.error(f"Dépendances manquantes pour {addon_name}")
+            return False
+        
+        # Importer le module
+        try:
+            module_name = f"addons.addon-{addon_name}"
+            if module_name not in sys.modules:
+                addon_module = importlib.import_module(module_name)
+            else:
+                addon_module = sys.modules[module_name]
+            
+            # Appeler la fonction register_hooks si elle existe
+            if hasattr(addon_module, 'register_hooks'):
+                addon_module.register_hooks(hooks_manager)
+            
+            self.loaded_addons[addon_name] = {
+                "manifest": manifest,
+                "module": addon_module,
+                "status": "loaded"
+            }
+            
+            logger.info(f"✅ Add-on chargé: {addon_name}")
+            return True
+        
+        except Exception as e:
+            logger.error(f"Erreur import add-on {addon_name}: {e}")
+            return False
+    
+    def load_all(self) -> Dict[str, bool]:
+        """Charger tous les add-ons activés"""
+        config = self.load_config()
+        enabled = config.get("addons_enabled", [])
+        
+        logger.info(f"Add-ons activés: {enabled}")
+        
+        results = {}
+        for addon in enabled:
+            # Normaliser le nom (addon-monitoring → monitoring)
+            addon_name = addon.replace("addon-", "")
+            results[addon_name] = self.load_addon(addon_name)
+        
+        return results
+    
+    def get_addon(self, addon_name: str) -> Optional[Dict[str, Any]]:
+        """Récupérer info sur un add-on chargé"""
+        return self.loaded_addons.get(addon_name)
+    
+    def list_loaded(self) -> Dict[str, str]:
+        """Lister tous les add-ons chargés"""
+        return {name: info.get("status", "unknown") for name, info in self.loaded_addons.items()}
+
+
+# Instance globale
+addons_loader = AddonsLoader()
+
+
+# ====================================
+# UTILISATION
+# ====================================
+
+def initialize_addons() -> AddonsLoader:
+    """Initialiser le système d'add-ons au démarrage"""
+    logger.info("🚀 Initialisation système add-ons")
+    
+    loader = AddonsLoader()
+    results = loader.load_all()
+    
+    # Afficher résumé
+    loaded = sum(1 for v in results.values() if v)
+    total = len(results)
+    
+    logger.info(f"📦 Add-ons: {loaded}/{total} chargés")
+    logger.debug(f"Hooks disponibles: {hooks_manager.list_hooks()}")
+    
+    return loader
+
+
+if __name__ == "__main__":
+    # Test standalone
+    logging.basicConfig(level=logging.INFO)
+    
+    loader = initialize_addons()
+    print(f"✅ Chargement terminé")
+    print(f"Hooks: {hooks_manager.list_hooks()}")
+    print(f"Add-ons: {loader.list_loaded()}")

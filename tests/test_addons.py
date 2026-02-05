@@ -354,12 +354,12 @@ class TestAddonDashboard(unittest.TestCase):
                 self.assertEqual(resp.status, 200)
                 self.assertIn("text/html", resp.headers.get("Content-Type", ""))
                 body = resp.read().decode("utf-8")
-                self.assertIn("Checkout Dashboard", body)
-                self.assertIn("filter-profile", body)
-                self.assertIn("filter-status", body)
-                self.assertIn("filter-period", body)
-                self.assertIn("filter-url", body)
-                self.assertIn("applyParamsToFilters", body)
+                # Dashboard v2: nouvelle structure
+                self.assertIn("Camoufox Dashboard", body)
+                self.assertIn("analytics", body)
+                self.assertIn("checkout", body)
+                self.assertIn("tab-content", body)
+                self.assertIn("app.js", body)
         finally:
             server.shutdown()
             server.server_close()
@@ -764,18 +764,18 @@ class TestAddonScheduler(unittest.TestCase):
         self.assertTrue(hasattr(mod, "register"))
         self.assertTrue(callable(mod.register))
 
-    def test_scheduler_load_schedule_missing_returns_none(self):
+    def test_scheduler_load_schedules_missing_returns_empty(self):
         mod = _load_addon("addon-scheduler", "addon_scheduler")
         self.assertIsNotNone(mod)
-        self.assertTrue(hasattr(mod, "_load_schedule"))
-        # Sans fichier schedule, _load_schedule retourne None
-        orig = getattr(mod, "_SCHEDULE_PATH", None)
-        mod._SCHEDULE_PATH = ROOT / "data" / "nonexistent_schedule_12345.json"
-        self.assertFalse(mod._SCHEDULE_PATH.exists())
-        result = mod._load_schedule()
-        self.assertIsNone(result)
+        self.assertTrue(hasattr(mod, "_load_schedules"))
+        # Sans fichier schedules, _load_schedules retourne liste vide
+        orig = getattr(mod, "_SCHEDULES_FILE", None)
+        mod._SCHEDULES_FILE = ROOT / "data" / "nonexistent_schedule_12345.json"
+        self.assertFalse(mod._SCHEDULES_FILE.exists())
+        result = mod._load_schedules()
+        self.assertEqual(result, [])
         if orig is not None:
-            mod._SCHEDULE_PATH = orig
+            mod._SCHEDULES_FILE = orig
 
 
 class TestAddonApi(unittest.TestCase):

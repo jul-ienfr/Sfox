@@ -11,7 +11,7 @@ python -m unittest discover -s tests -p test_*.py
 
 Avec mode verbeux : ajouter `-v`.
 
-Ou via le Launcher : **[15] Lancer les tests**. Sous Windows : double-cliquer sur **run_tests.bat** (tests seuls) ou **run_tests_with_coverage.bat** (tests + rapport de couverture) à la racine du projet. **Couverture** : `pip install -r requirements-dev.txt` (ou `pip install coverage`), puis `coverage run -m unittest discover -s tests -p test_*.py` et `coverage report -m`. Le fichier `.coveragerc` à la racine limite le rapport à `src/`, `addons/` et `scripts/`. **CI** : les tests (avec rapport de couverture) sont exécutés automatiquement sur GitHub Actions à chaque push et pull request (voir `.github/workflows/tests.yml`) avec Python 3.10, 3.11, 3.12 et 3.13.
+Ou via le Launcher : **[15] Lancer les tests**. Sous Windows : double-cliquer sur **run_tests.bat** (tests seuls) ou **run_tests_with_coverage.bat** (tests + rapport de couverture) à la racine du projet. **Couverture** : `pip install -r requirements-dev.txt` (ou `pip install coverage`), puis `coverage run -m unittest discover -s tests -p test_*.py` et `coverage report -m`. Le fichier `.coveragerc` à la racine limite le rapport à `src/`, `addons/` et `scripts/`. **CI** : les tests (avec rapport de couverture) sont exécutés automatiquement sur GitHub Actions à chaque push et pull request (voir `.github/workflows/tests.yml`) avec Python 3.10, 3.11, 3.12 et 3.13. Un second workflow **config-check** (`.github/workflows/config-check.yml`) exécute `python scripts/cli.py verify-env --site-configs` et le lint des `site_configs/*.json` ; voir [scripts/README.md](../scripts/README.md) section CI.
 
 ## Fichiers de test
 

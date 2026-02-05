@@ -1,0 +1,69 @@
+{
+  "_comment": "Configuration de l'add-on Arbitrage - Analyse de compétitivité et achat automatique",
+  "enabled": false,
+  "scan_mode": "crawl4ai",
+  
+  "target_sites": [
+    {
+      "name": "Site Principal",
+      "url": "https://example.com/products",
+      "platform": "shopify",
+      "scan_depth": 3,
+      "_comment": "platform: shopify, prestashop, woocommerce, etc. (utilisé pour sélecteurs)"
+    }
+  ],
+  
+  "comparison_sites": [
+    {
+      "name": "Concurrent 1",
+      "search_url_template": "https://concurrent1.com/search?q={product_name}",
+      "platform": "woocommerce"
+    },
+    {
+      "name": "Concurrent 2",
+      "search_url_template": "https://concurrent2.com/recherche?query={product_name}",
+      "platform": "prestashop"
+    }
+  ],
+  
+  "arbitrage_criteria": {
+    "min_margin_percent": 15.0,
+    "min_margin_absolute": 5.0,
+    "max_price_source": 100.0,
+    "include_shipping_cost": true,
+    "include_payment_fees": true,
+    "payment_fee_percent": 2.9,
+    "fixed_costs_per_item": 0.0,
+    "_comment": "Marge minimale 15%, au moins 5€ de bénéfice net"
+  },
+  
+  "auto_purchase": {
+    "enabled": false,
+    "require_manual_approval": true,
+    "max_daily_spend": 500.0,
+    "max_items_per_day": 10,
+    "_comment": "Sécurités: approbation manuelle, limite 500€/jour, max 10 articles"
+  },
+  
+  "notifications": {
+    "on_opportunity_found": true,
+    "on_purchase_triggered": true,
+    "min_margin_for_notification": 20.0,
+    "_comment": "Notifier si marge >= 20% (addon-notifications requis)"
+  },
+  
+  "crawling": {
+    "max_concurrent_pages": 5,
+    "delay_between_pages_ms": 1000,
+    "timeout_per_page_sec": 30,
+    "headless": true,
+    "use_proxy": false,
+    "_comment": "Crawling respectueux: 5 pages // max, 1s entre pages"
+  },
+  
+  "storage": {
+    "products_db": "data/addon_arbitrage_products.json",
+    "opportunities_db": "data/addon_arbitrage_opportunities.json",
+    "purchases_log": "data/addon_arbitrage_purchases.json"
+  }
+}

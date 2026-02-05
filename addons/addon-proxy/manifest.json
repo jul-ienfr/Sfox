@@ -3,5 +3,16 @@
   "version": "1.0.0",
   "description": "Gestion avancée des proxies (rotation, validation)",
   "min_core_version": "1.0",
-  "hooks_used": ["before_run"]
+  "hooks_used": ["before_run"],
+  "dashboard_integration": {
+    "tab_id": "configuration",
+    "sections": [
+      {
+        "id": "proxy-management",
+        "title": "Gestion Proxies",
+        "order": 4,
+        "component": "proxy-manager"
+      }
+    ]
+  }
 }

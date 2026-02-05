@@ -20,13 +20,21 @@ Depuis la racine du projet :
 
 ```bash
 python scripts/diff_config.py <ancien.json> <nouveau.json> [--json]
+python scripts/merge_config.py <base.json> <override.json> [--out result.json]
 ```
 
-Exemple :  
-`python scripts/diff_config.py site_configs/norev.json site_configs/norev_new.json`  
-`python scripts/diff_config.py site_configs/kofi.json site_configs/norev.json --json`
+**CLI unifié** (point d’entrée unique pour backup, diff, merge, lint, validate, verify-env) :
 
-Le menu **Outils config [10]** du Launcher permet aussi de lancer un diff (via `scripts/run_config_tools.py`).
+```bash
+python scripts/cli.py diff site_configs/ancien.json site_configs/nouveau.json [--json]
+python scripts/cli.py merge site_configs/base.json site_configs/override.json [--out result.json]
+```
+
+Exemples :  
+`python scripts/cli.py diff site_configs/norev.json site_configs/norev_new.json`  
+`python scripts/cli.py merge site_configs/norev.json site_configs/norev_override.json --out site_configs/norev_merged.json`
+
+Le menu **Outils config [10]** du Launcher permet aussi de lancer un diff (via `scripts/run_config_tools.py`). Voir [scripts/README.md](../../scripts/README.md).
 
 ## Hooks
 

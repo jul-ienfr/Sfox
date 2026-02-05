@@ -1,7 +1,34 @@
 {
   "name": "addon-scheduler",
   "version": "1.0.0",
-  "description": "Planification / cron (lancement à heure fixe)",
-  "min_core_version": "1.0",
-  "hooks_used": ["before_run"]
+  "description": "Planification et scheduling de checkouts",
+  "author": "Camoufox Team",
+  "hooks": [],
+  "endpoints": [
+    {
+      "path": "/api/schedules/list",
+      "method": "GET",
+      "description": "Liste tous les schedules"
+    },
+    {
+      "path": "/api/schedules/create",
+      "method": "POST",
+      "description": "Créer un nouveau schedule"
+    },
+    {
+      "path": "/api/schedules/{id}",
+      "method": "GET",
+      "description": "Obtenir un schedule"
+    },
+    {
+      "path": "/api/schedules/{id}",
+      "method": "PUT",
+      "description": "Modifier un schedule"
+    },
+    {
+      "path": "/api/schedules/{id}",
+      "method": "DELETE",
+      "description": "Supprimer un schedule"
+    }
+  ]
 }

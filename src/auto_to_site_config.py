@@ -49,11 +49,14 @@ DATA_DIR = BASE_DIR / "data"
 AUTO_DIR = DATA_DIR / "auto"
 RECORDINGS_DIR = BASE_DIR / "recordings"
 
-# Configs de référence pour l'apprentissage
-REFERENCE_CONFIGS = ["norev.json", "kofi.json", "paytr.json"]
+# Configs de référence pour l'apprentissage (structure checkout_methods, payment_methods, shipping_methods)
+# norev/kofi/paytr : base ; otto-models : PrestaShop ; ngenius_payments : config minimale
+REFERENCE_CONFIGS = ["norev.json", "kofi.json", "paytr.json", "otto-models.json", "ngenius_payments.json"]
 PLATFORM_TEMPLATES_PATH = DATA_DIR / "platform_templates.json"
 ENGINE_DEFAULTS_PATH = DATA_DIR / "engine_defaults.json"
 IDENTITY_DEFAULTS_PATH = DATA_DIR / "identity_defaults.json"
+COUNTRIES_PATH = DATA_DIR / "countries.json"
+SETTINGS_PATH = DATA_DIR / "settings.json"
 
 
 def _load_json(path: Path) -> Dict:
@@ -73,27 +76,75 @@ def load_platform_templates() -> Dict:
 
 
 def detect_platform(data: Dict, platform_templates: Dict) -> Optional[str]:
-    """Détecte la plateforme (prestashop, woocommerce, shopify) depuis les événements ou l'URL."""
+    """Détecte la plateforme e-commerce depuis les événements, URL, et patterns.
+    
+    Ordre de priorité:
+    1. Patterns de sélecteurs (plus spécifiques)
+    2. Patterns d'URL
+    3. Meta tags / cookies (si disponibles dans data)
+    """
     if not platform_templates:
         return None
+    
+    # Collecter les événements de toutes les sources possibles
     events = data.get("events", data.get("automated_actions", data.get("steps", [])))
-    url = (data.get("start_url") or data.get("page_url") or "")
+    url = (data.get("start_url") or data.get("page_url") or "").lower()
+    
+    # Collecter tous les sélecteurs et textes
     all_selectors = []
+    all_texts = []
     for ev in events:
         sel = ev.get("selector") or ""
         if sel:
-            all_selectors.append(sel)
+            all_selectors.append(sel.lower())
         for alt in ev.get("selector_alternatives") or []:
             if isinstance(alt, str):
-                all_selectors.append(alt)
-    text_to_match = " ".join(all_selectors) + " " + url
+                all_selectors.append(alt.lower())
+        # Collecter aussi les labels et textes
+        text = ev.get("element_text") or ev.get("field_label") or ""
+        if text:
+            all_texts.append(text.lower())
+    
+    selectors_text = " ".join(all_selectors)
+    full_text = selectors_text + " " + url + " " + " ".join(all_texts)
+    
+    # Score par plateforme (pour gérer les cas où plusieurs patterns matchent)
+    platform_scores = {}
+    
     for platform, template in platform_templates.items():
-        if platform.startswith("_"):
+        if platform.startswith("_") or platform == "generic":
             continue
-        patterns = template.get("selector_patterns") or []
-        for pat in patterns:
-            if pat and pat in text_to_match:
-                return platform
+        
+        score = 0
+        
+        # 1. Vérifier les patterns de sélecteurs (poids: 10 par match)
+        selector_patterns = template.get("selector_patterns") or []
+        for pattern in selector_patterns:
+            if pattern and pattern.lower() in full_text:
+                score += 10
+        
+        # 2. Vérifier les patterns d'URL (poids: 5 par match)
+        url_patterns = template.get("url_patterns") or []
+        for pattern in url_patterns:
+            if pattern and pattern.lower() in url:
+                score += 5
+        
+        # 3. Patterns spécifiques PrestaShop (id_pattern)
+        if platform == "prestashop" and template.get("id_pattern"):
+            pattern = template["id_pattern"].replace("{name}", "").replace("_", "")
+            if pattern in selectors_text:
+                score += 15  # Très spécifique
+        
+        if score > 0:
+            platform_scores[platform] = score
+    
+    # Retourner la plateforme avec le score le plus élevé
+    if platform_scores:
+        best_platform = max(platform_scores.items(), key=lambda x: x[1])
+        # Seuil minimal pour éviter faux positifs
+        if best_platform[1] >= 5:
+            return best_platform[0]
+    
     return None
 
 
@@ -165,6 +216,18 @@ FIELD_MAPPING_PATTERNS = {
     ],
     "chronorelais": [
         r"chronorelais", r"chronorelaisSelect", r"point.?relais", r"relais"
+    ],
+    "apply_promo_code": [
+        r"promo", r"coupon", r"code.?promo", r"discount", r"reduction", r"voucher"
+    ],
+    "donation_message": [
+        r"donation", r"message", r"don", r"comment", r"note.?commande"
+    ],
+    "newsletter": [
+        r"newsletter", r"news.?letter", r"inscription.?news"
+    ],
+    "accept_terms": [
+        r"cgv", r"terms", r"conditions", r"accept", r"agree", r"consent"
     ]
 }
 
@@ -188,7 +251,7 @@ INTERACTION_MAP = {
 
 # ========== ANALYSE DES CONFIGS DE RÉFÉRENCE ==========
 def load_reference_configs() -> List[Dict[str, Any]]:
-    """Charge les 3 configs de référence."""
+    """Charge les configs de référence (norev, kofi, paytr, otto-models, ngenius_payments si présentes)."""
     configs = []
     for filename in REFERENCE_CONFIGS:
         path = SITE_CONFIGS_DIR / filename
@@ -244,14 +307,19 @@ def analyze_config_structure(configs: List[Dict]) -> Dict[str, Any]:
 
 
 def get_default_values(configs: List[Dict]) -> Dict[str, Any]:
-    """Extrait les valeurs par défaut depuis les configs de référence et data/ (engine_defaults, identity_defaults)."""
+    """Extrait les valeurs par défaut depuis les configs de référence et data/ (engine_defaults, identity_defaults, countries, settings)."""
     # Prendre norev.json comme base principale (le plus complet)
     base_config = next((c for c in configs if "norev" in c.get("_source_file", "")), configs[0] if configs else {})
     engine_defaults = _load_json(ENGINE_DEFAULTS_PATH)
     identity_defaults = _load_json(IDENTITY_DEFAULTS_PATH)
+    countries_data = _load_json(COUNTRIES_PATH)
+    settings_data = _load_json(SETTINGS_PATH)
     
+    # speed_profile doit être valide (compatibilité profile_manager / checkout_runner) ; rapide par défaut
+    speed_profiles = (settings_data or {}).get("speed_profiles") or {}
+    default_speed = "rapide" if "rapide" in speed_profiles else (list(speed_profiles.keys())[:1] or ["rapide"])[0]
     defaults = {
-        "speed_profile": "rapide",  # Par défaut demandé par l'utilisateur
+        "speed_profile": default_speed,
         "human_behavior": base_config.get("human_behavior", {
             "mouse_steps": 3,
             "click_duration": 0.1,
@@ -267,6 +335,9 @@ def get_default_values(configs: List[Dict]) -> Dict[str, Any]:
             "phase_ready_timeout_ms": 6000,
             "phase_element_wait_ms": 800,
             "phase_5_ready_timeout_ms": 18000,
+            "phase_5_iframe_wait_selector": "",
+            "phase_5_skip_reload": False,
+            "phase_5_initial_wait_sec": 2,
             "detect_phase_dynamically": True,
             "log_mode": "ALL",
             "check_errors_per_field": False,
@@ -310,6 +381,7 @@ def get_default_values(configs: List[Dict]) -> Dict[str, Any]:
             "scroll_into_view_timeout_ms": 5000,
             "check_errors_after_verify": True
         }),
+        "settings": base_config.get("settings", {}),
         "retry": base_config.get("retry", {
             "navigation_max_attempts": 3,
             "phase_max_attempts": 3,
@@ -321,6 +393,10 @@ def get_default_values(configs: List[Dict]) -> Dict[str, Any]:
         defaults["_engine_defaults"] = engine_defaults
     if identity_defaults:
         defaults["_identity_defaults"] = identity_defaults
+    if countries_data:
+        defaults["_countries"] = countries_data
+    if settings_data:
+        defaults["_settings"] = settings_data
     return defaults
 
 
@@ -359,6 +435,46 @@ def load_auto_file(path: Path) -> Dict:
     """Charge un fichier auto.json ou session.json."""
     with open(path, 'r', encoding='utf-8') as f:
         return json.load(f)
+
+
+# ========== FUSION DE SESSIONS (Section 50) ==========
+def merge_sessions(sessions: List[Dict]) -> Dict:
+    """
+    Fusionne plusieurs enregistrements (session ou auto) en un seul.
+    Les événements sont triés par timestamp et dédupliqués (priorité au dernier en cas de doublon).
+    Retourne un dict avec site, start_url (du premier), events (fusionnés).
+    """
+    if not sessions:
+        return {"site": "unknown", "start_url": "", "events": []}
+    first = sessions[0]
+    site = first.get("site", "unknown")
+    start_url = first.get("start_url", "")
+    all_events = []
+    for i, data in enumerate(sessions):
+        events = data.get("events", data.get("automated_actions", []))
+        for ev in events:
+            ev_copy = dict(ev)
+            ev_copy["_session_index"] = i
+            all_events.append(ev_copy)
+    all_events.sort(key=lambda e: (e.get("timestamp") or 0, e.get("_session_index", 0)))
+    seen = set()
+    deduped = []
+    for ev in all_events:
+        ts = ev.get("timestamp")
+        typ = ev.get("type", "")
+        sel = (ev.get("selector") or "")[:80]
+        key = (ts, typ, sel)
+        if key in seen:
+            continue
+        seen.add(key)
+        ev.pop("_session_index", None)
+        deduped.append(ev)
+    return {
+        "site": site,
+        "start_url": start_url,
+        "events": deduped,
+        "_source_file": "+".join(str(d.get("_source_file", f"session_{i}")) for i, d in enumerate(sessions)),
+    }
 
 
 # ========== DÉTECTION DES PHASES ==========
@@ -688,6 +804,46 @@ def is_checkbox_field(event: Dict) -> bool:
     return False
 
 
+# Sélecteurs et textes courants des bannières cookies / consentement GDPR (section 37)
+COOKIE_CONSENT_SELECTOR_PATTERNS = [
+    "accept-cookies", "accept-cookie", "cookie-consent", "gdpr-accept",
+    "data-testid", "cookie", "consent", "aria-label",
+    ".cookie", ".gdpr", "#accept", "btn-cookie", "cookie-banner",
+]
+COOKIE_CONSENT_TEXT_PATTERNS = [
+    r"accepter", r"accept\s*(all)?", r"allow\s*(all)?", r"tout\s*accepter",
+    r"ok", r"agree", r"consent", r"allow", r"fermer", r"close",
+    r"j'accepte", r"i\s*accept", r"got\s*it", r"understand",
+]
+
+
+def is_cookie_consent_event(event: Dict, selector_patterns: Optional[List[str]] = None, text_patterns: Optional[List[str]] = None) -> bool:
+    """
+    Détermine si un événement (clic) correspond à une bannière cookies / consentement GDPR.
+    Utilisé pour générer un step accept_cookies en phase 1 avec skip_if_not_found.
+    """
+    if event.get("type") != "click":
+        return False
+    sel_patterns = selector_patterns or COOKIE_CONSENT_SELECTOR_PATTERNS
+    txt_patterns = text_patterns or COOKIE_CONSENT_TEXT_PATTERNS
+    selector = (event.get("selector") or "").lower()
+    alt_selectors = " ".join(
+        s for s in (event.get("selector_alternatives") or []) if isinstance(s, str)
+    ).lower()
+    text = (event.get("element_text") or event.get("field_label") or "").strip()
+    combined_sel = f"{selector} {alt_selectors}"
+    for p in sel_patterns:
+        if p.lower() in combined_sel:
+            # Pour data-testid, exiger aussi "cookie" ou "consent" dans le sélecteur
+            if p == "data-testid" and "cookie" not in combined_sel and "consent" not in combined_sel:
+                continue
+            return True
+    for pat in txt_patterns:
+        if re.search(pat, text, re.IGNORECASE) and len(text) < 80:
+            return True
+    return False
+
+
 # ========== GÉNÉRATION DU SITE CONFIG ==========
 def _is_generic_class_selector(sel: str) -> bool:
     """True si le sélecteur est trop générique (ex: a.btn.btn-primary)."""
@@ -824,6 +980,14 @@ def generate_selector_config(event: Dict, field_name: str) -> Dict:
         if alt and alt not in alternatives and alt != primary_selector:
             alternatives.append(alt)
 
+    # Priorité Playwright : data-testid comme sélecteur principal quand disponible (résilience)
+    if element_testid:
+        testid_sel = f"[data-testid=\"{element_testid.replace(chr(34), '')}\"]"
+        if primary_selector != testid_sel:
+            if primary_selector and primary_selector not in alternatives:
+                alternatives.insert(0, primary_selector)
+            primary_selector = testid_sel
+
     if label and element_tag:
         clean_label = label.split("\n")[0][:30].strip()
         if clean_label:
@@ -842,7 +1006,7 @@ def generate_selector_config(event: Dict, field_name: str) -> Dict:
     if alternatives:
         if selector != primary_selector and selector not in alternatives:
             alternatives.append(selector)
-        config["selector_alt"] = list(dict.fromkeys(alternatives))[:10]
+        config["selector_alt"] = list(dict.fromkeys(alternatives))[:5]
 
     if interaction in ("input", "type", "fill"):
         config["verify_as"] = "digits_only" if any(k in field_name.lower() for k in ("card", "cvv", "phone", "zip")) else "text"
@@ -855,6 +1019,11 @@ def generate_selector_config(event: Dict, field_name: str) -> Dict:
     opt_keywords = ("cookie", "banner", "accept", "fermer", "close", "consent", "gdpr")
     if interaction == "button" and any(k in field_name.lower() for k in opt_keywords):
         config["skip_if_not_found"] = True
+    # Boutons modaux / popup : attendre que le conteneur soit visible avant de cliquer
+    modal_keywords = ("modal", "popup", "dialog", "fermer", "close")
+    if interaction == "button" and any(k in field_name.lower() for k in modal_keywords):
+        if "wait_for_selector_before" not in config:
+            config["wait_for_selector_before"] = "div.modal.show, [role='dialog'], .popup, .modal-open"
 
     return config
 
@@ -899,7 +1068,13 @@ def generate_site_config(data: Dict, phases: List[Dict], defaults: Dict, site_na
         exec_settings["error_handlers"] = []
     if "pre_purchase_wait" not in exec_settings:
         exec_settings["pre_purchase_wait"] = {"enabled": False, "wait_for_selector": "", "check_interval_seconds": 2, "timeout_seconds": 300}
-    
+    # Blocs optionnels depuis engine_defaults (field_transforms, error_handlers, challenge_detection)
+    engine_defaults = defaults.get("_engine_defaults") or {}
+    if engine_defaults.get("error_handlers") and not exec_settings.get("error_handlers"):
+        exec_settings["error_handlers"] = list(engine_defaults["error_handlers"])
+    if engine_defaults.get("challenge_detection") and "challenge_detection" not in exec_settings:
+        exec_settings["challenge_detection"] = dict(engine_defaults["challenge_detection"])
+
     config = {
         "config_version": "1.0",
         "_generated_by": "auto_to_site_config.py",
@@ -908,8 +1083,7 @@ def generate_site_config(data: Dict, phases: List[Dict], defaults: Dict, site_na
         
         "domains": [domain],
         "speed_profile": defaults["speed_profile"],
-        
-        "settings": {},
+        "settings": dict(defaults.get("settings") or {}),
         "human_behavior": defaults["human_behavior"],
         "retry": defaults["retry"],
         "execution_settings": exec_settings,
@@ -927,13 +1101,50 @@ def generate_site_config(data: Dict, phases: List[Dict], defaults: Dict, site_na
     
     # Générer les phases et sélecteurs
     used_field_names = set()
+    # Patterns cookies depuis platform_templates (section 37)
+    cookie_patterns_sel = None
+    cookie_patterns_txt = None
+    autocomplete_fields_set = set()
+    if platform_templates:
+        generic = platform_templates.get("generic", {})
+        cookie_list = generic.get("cookie_consent_selectors")
+        if cookie_list and isinstance(cookie_list, list):
+            cookie_patterns_sel = [s for s in cookie_list if isinstance(s, str) and not s.startswith("_")]
+        # Section 38 : champs typiquement autocomplete (attente après fill pour dropdown navigateur)
+        for name in generic.get("autocomplete_fields") or []:
+            if isinstance(name, str) and not name.startswith("_"):
+                autocomplete_fields_set.add(name)
+        if platform:
+            for name in platform_templates.get(platform, {}).get("autocomplete_fields") or []:
+                if isinstance(name, str) and not name.startswith("_"):
+                    autocomplete_fields_set.add(name)
     
-    for phase in phases:
+    for phase_idx, phase in enumerate(phases):
         phase_name = phase["name"]
         config["phases_order"].append(phase_name)
         config["injection_phases"][phase_name] = []
+        events_list = phase.get("events", [])
         
-        for event in phase.get("events", []):
+        # Section 37 : détecter le premier clic bannière cookies en phase 1 et le générer comme step accept_cookies (avant add_to_cart)
+        cookie_consent_event_index = None
+        if phase_idx == 0 and events_list:
+            for idx, ev in enumerate(events_list):
+                if is_cookie_consent_event(ev, cookie_patterns_sel, cookie_patterns_txt):
+                    cookie_consent_event_index = idx
+                    break
+        if cookie_consent_event_index is not None and "accept_cookies" not in used_field_names:
+            cookie_event = events_list[cookie_consent_event_index]
+            selector_config = generate_selector_config(cookie_event, "accept_cookies")
+            selector_config["skip_if_not_found"] = True
+            selector_config["wait_after"] = selector_config.get("wait_after", 1.0)
+            config["injection_phases"][phase_name].append("accept_cookies")
+            config["selectors"]["accept_cookies"] = selector_config
+            used_field_names.add("accept_cookies")
+        
+        for ev_idx, event in enumerate(events_list):
+            # Ignorer l'événement déjà utilisé comme accept_cookies (section 37)
+            if phase_idx == 0 and cookie_consent_event_index is not None and ev_idx == cookie_consent_event_index:
+                continue
             event_type = event.get("type", "")
             
             # Ignorer les navigations et autres événements non-actionnables
@@ -974,13 +1185,40 @@ def generate_site_config(data: Dict, phases: List[Dict], defaults: Dict, site_na
                     "verification_method": "visual"
                 }
             else:
+                # Section 38 : champs autocomplete (attente plus longue après fill pour suggestions)
+                if field_name in autocomplete_fields_set:
+                    selector_config["autocomplete_aware"] = True
                 config["selectors"][field_name] = selector_config
     
     if platform:
         config["_platform"] = platform
-        if not config["phases_order"] and platform_templates.get(platform, {}).get("phases_order_fallback"):
-            config["phases_order"] = list(platform_templates[platform]["phases_order_fallback"])
-    
+        template = platform_templates.get(platform, {})
+        if not config["phases_order"] and template.get("phases_order_fallback"):
+            config["phases_order"] = list(template["phases_order_fallback"])
+        # Merger les templates plateforme (cart_verification, confirmation_selectors) comme fallbacks
+        if template.get("cart_verification"):
+            cv = config["execution_settings"].get("cart_verification") or {}
+            if not isinstance(cv, dict):
+                cv = {}
+            for k, v in template["cart_verification"].items():
+                if k.startswith("_"):
+                    continue
+                if k not in cv or not cv[k]:
+                    cv[k] = v
+            config["execution_settings"]["cart_verification"] = cv
+        if template.get("confirmation_selectors"):
+            final_wait = config["execution_settings"].get("final_phase_wait") or {}
+            existing = final_wait.get("confirmation_selectors") or []
+            if not existing:
+                final_wait["confirmation_selectors"] = list(template["confirmation_selectors"])
+                config["execution_settings"]["final_phase_wait"] = final_wait
+            else:
+                # Enrichir avec les sélecteurs du template sans doublons
+                extra = [s for s in template["confirmation_selectors"] if s not in existing]
+                if extra:
+                    final_wait["confirmation_selectors"] = existing + extra
+                    config["execution_settings"]["final_phase_wait"] = final_wait
+
     return config
 
 
@@ -1002,19 +1240,73 @@ def migrate_site_config_to_defaults(config: Dict, defaults: Dict) -> Dict:
     if "field_transforms" not in config or config["field_transforms"] is None:
         config["field_transforms"] = {}
     exec_settings = config.get("execution_settings") or {}
+    def_exec = defaults.get("execution_settings") or {}
+    # Paramètres de phase et de confirmation : inclure systématiquement s'ils manquent
+    for key in ("phase_ready_timeout_ms", "phase_element_wait_ms", "phase_5_ready_timeout_ms",
+                "phase_5_iframe_wait_selector", "phase_5_skip_reload", "phase_5_initial_wait_sec"):
+        if key not in exec_settings and key in def_exec:
+            exec_settings[key] = def_exec[key]
+    if "final_phase_wait" not in exec_settings:
+        exec_settings["final_phase_wait"] = def_exec.get("final_phase_wait", {
+            "enabled": True, "wait_seconds": 8, "network_idle_timeout_ms": 15000,
+            "confirmation_timeout_ms": 12000,
+            "confirmation_selectors": [
+                "[class*='confirmation']", "[class*='success']",
+                "[class*='thank-you']", "[class*='order-complete']"
+            ]
+        })
     if "error_handlers" not in exec_settings:
         exec_settings["error_handlers"] = []
     if "pre_purchase_wait" not in exec_settings:
-        exec_settings["pre_purchase_wait"] = defaults.get("execution_settings", {}).get("pre_purchase_wait", {"enabled": False, "wait_for_selector": "", "check_interval_seconds": 2, "timeout_seconds": 300})
+        exec_settings["pre_purchase_wait"] = def_exec.get("pre_purchase_wait", {"enabled": False, "wait_for_selector": "", "check_interval_seconds": 2, "timeout_seconds": 300})
     config["execution_settings"] = exec_settings
     return config
 
 
-def validate_site_config(config: Dict, strict: bool = False) -> Tuple[bool, int, List[str]]:
+def validate_urls_and_domains(config: Dict, source_url: str) -> List[str]:
     """
-    Valide la structure d'un site_config généré.
+    Vérifie la cohérence entre les domaines du config et l'URL source (plan §53).
+    Chaque domaine doit être le domaine de l'URL, un sous-domaine ou un domaine parent.
+    Retourne une liste de messages d'erreur (vide si OK).
+    """
+    messages = []
+    if not source_url or not source_url.startswith(("http://", "https://")):
+        return messages
+    try:
+        parsed = urlparse(source_url)
+        host = (parsed.netloc or "").lower().strip()
+        if not host:
+            return messages
+        host = host.split(":")[0]
+        if host.startswith("www."):
+            host_no_www = host[4:]
+        else:
+            host_no_www = host
+        domains = config.get("domains") or []
+        for d in domains:
+            d_clean = (d or "").lower().strip().split(":")[0]
+            if not d_clean:
+                continue
+            if d_clean.startswith("www."):
+                d_clean = d_clean[4:]
+            if host == d_clean or host_no_www == d_clean:
+                continue
+            if host.endswith("." + d_clean) or host_no_www.endswith("." + d_clean):
+                continue
+            if d_clean.endswith("." + host) or d_clean.endswith("." + host_no_www):
+                continue
+            messages.append(f"Domaine '{d}' incohérent avec l'URL source (host: {host})")
+    except Exception:
+        pass
+    return messages
+
+
+def validate_site_config(config: Dict, strict: bool = False, source_url: Optional[str] = None) -> Tuple[bool, int, List[str]]:
+    """
+    Valide la structure d'un site_config généré (compatibilité injection_engine / checkout_phases).
     Retourne (ok, score, messages).
     score: 0-100. strict=True => échoue si score < 100.
+    Si source_url est fourni, vérifie la cohérence domaines/URL (plan §53).
     """
     required = ["domains", "phases_order", "injection_phases", "selectors", "execution_settings", "retry"]
     optional = ["config_version", "human_behavior", "engine_settings", "checkboxes", "shipping_methods", "checkout_methods", "payment_methods", "settings", "field_transforms", "final_phase_wait"]
@@ -1030,29 +1322,186 @@ def validate_site_config(config: Dict, strict: bool = False) -> Tuple[bool, int,
         elif key == "selectors" and not config[key]:
             messages.append("selectors vide")
             score -= 10
+    # Validation des selectors : chaque entrée doit avoir selector et interaction (exécutable par injection_engine)
+    for name, sel in (config.get("selectors") or {}).items():
+        if not isinstance(sel, dict):
+            messages.append(f"selectors.{name}: doit être un objet")
+            score -= 2
+            continue
+        if not sel.get("selector"):
+            messages.append(f"selectors.{name}: manque 'selector'")
+            score -= 2
+        if not sel.get("interaction"):
+            messages.append(f"selectors.{name}: manque 'interaction'")
+            score -= 2
+    # Cohérence phases_order / injection_phases (compatibilité checkout_phases)
+    phases_order = config.get("phases_order") or []
+    injection_phases = config.get("injection_phases") or {}
+    for p in phases_order:
+        if p not in injection_phases:
+            messages.append(f"Phase '{p}' dans phases_order absente de injection_phases")
+            score -= 3
+    for p in injection_phases:
+        if p not in phases_order:
+            messages.append(f"Phase '{p}' dans injection_phases absente de phases_order")
+            score -= 3
+    # Blocs recommandés pour un site.json fonctionnel
+    for key in ("checkout_methods", "payment_methods", "shipping_methods"):
+        if key not in config or config[key] is None:
+            score -= 1
     for key in optional:
-        if key not in config:
+        if key not in config and key not in ("checkout_methods", "payment_methods", "shipping_methods"):
+            score -= 2
+    # Cohérence URLs / domaines (plan §53)
+    if source_url:
+        url_msgs = validate_urls_and_domains(config, source_url)
+        for m in url_msgs:
+            messages.append(m)
             score -= 2
     score = max(0, min(100, score))
     ok = score == 100 if strict else score >= 70
     return (ok, score, messages)
 
 
+# ========== RAPPORT DIAGNOSTIC (Section 27) ==========
+def generate_diagnostic_report(config: Dict, phases: Optional[List[Dict]] = None, data: Optional[Dict] = None) -> Dict[str, Any]:
+    """
+    Génère un rapport de diagnostic après génération (phases, sélecteurs, champs mappés, avertissements).
+    Retourne un dict pour export JSON ou conversion Markdown.
+    """
+    selectors = config.get("selectors") or {}
+    checkboxes = config.get("checkboxes") or {}
+    phases_order = config.get("phases_order") or []
+    injection_phases = config.get("injection_phases") or {}
+    warnings = []
+    # Sélecteurs fragiles (CSS profond, nth-child, long chains)
+    for name, sel in selectors.items():
+        s = (sel.get("selector") or "")
+        if not s:
+            continue
+        if s.count(">") >= 2 or ":nth-" in s or s.count(" ") > 3:
+            warnings.append(f"Sélecteur fragile: {name} ({s[:50]}...)")
+        if not sel.get("selector_alt") and s.startswith(".") and not s.startswith("[data-testid"):
+            warnings.append(f"Pas d'alternative user-facing: {name}")
+    # Champs dans injection_phases sans entrée selectors (sauf checkboxes)
+    for phase_name, steps in injection_phases.items():
+        for step in steps:
+            if step not in selectors and step not in checkboxes:
+                warnings.append(f"Step sans sélecteur: {phase_name} / {step}")
+    # Résumé étapes
+    steps_summary = {"click": 0, "input": 0, "dropdown": 0, "button": 0}
+    for sel in selectors.values():
+        if isinstance(sel, dict):
+            i = (sel.get("interaction") or "").lower()
+            if i == "button":
+                steps_summary["button"] += 1
+            elif i in ("dropdown", "dropdown_paytr"):
+                steps_summary["dropdown"] += 1
+            elif i in ("input", "type", "fill"):
+                steps_summary["input"] += 1
+    for _ in checkboxes:
+        steps_summary["button"] += 1
+    report = {
+        "generated_at": datetime.now().isoformat(),
+        "site_name": config.get("domains", [""])[0] if config.get("domains") else "",
+        "phases_detected": phases_order,
+        "phases_count": len(phases_order),
+        "selectors_by_phase": {
+            p: list(injection_phases.get(p, [])) for p in phases_order
+        },
+        "selectors_count": len(selectors),
+        "checkboxes_count": len(checkboxes),
+        "mapped_fields": list(selectors.keys()) + list(checkboxes.keys()),
+        "steps_summary": steps_summary,
+        "validation_score": None,
+        "warnings": warnings,
+    }
+    ok, score, msgs = validate_site_config(config, strict=False)
+    report["validation_score"] = score
+    report["validation_messages"] = msgs
+    return report
+
+
+def write_report_files(report: Dict[str, Any], site_name: str) -> Tuple[Path, Path]:
+    """Écrit report_<site>.json et report_<site>.md dans site_configs/. Retourne (path_json, path_md)."""
+    SITE_CONFIGS_DIR.mkdir(exist_ok=True)
+    base = SITE_CONFIGS_DIR / f"report_{site_name}"
+    path_json = base.with_suffix(".json")
+    path_md = base.with_suffix(".md")
+    with open(path_json, "w", encoding="utf-8") as f:
+        json.dump(report, f, indent=2, ensure_ascii=False)
+    lines = [
+        f"# Rapport diagnostic – {site_name}",
+        f"\nGénéré le {report.get('generated_at', '')}",
+        f"\n## Phases ({report.get('phases_count', 0)})",
+        "\n" + "\n".join(f"- {p}" for p in report.get("phases_detected", [])),
+        f"\n## Sélecteurs par phase",
+    ]
+    for phase, steps in report.get("selectors_by_phase", {}).items():
+        lines.append(f"\n### {phase}\n" + "\n".join(f"- {s}" for s in steps))
+    lines.extend([
+        f"\n## Résumé\n- Sélecteurs: {report.get('selectors_count', 0)}, Checkboxes: {report.get('checkboxes_count', 0)}",
+        f"- Clics/boutons: {report.get('steps_summary', {}).get('button', 0)}, Inputs: {report.get('steps_summary', {}).get('input', 0)}, Dropdowns: {report.get('steps_summary', {}).get('dropdown', 0)}",
+        f"- Score validation: {report.get('validation_score', 'N/A')}/100",
+    ])
+    if report.get("warnings"):
+        lines.append("\n## Avertissements\n" + "\n".join(f"- {w}" for w in report["warnings"]))
+    if report.get("validation_messages"):
+        lines.append("\n## Messages validation\n" + "\n".join(f"- {m}" for m in report["validation_messages"]))
+    with open(path_md, "w", encoding="utf-8") as f:
+        f.write("\n".join(lines))
+    return (path_json, path_md)
+
+
+# ========== PRÉSERVATION COMMENTAIRES (Section 52) ==========
+def merge_preserve_comments(existing: Dict, new_config: Dict) -> Dict:
+    """
+    Recopie les blocs _comment du config existant vers le nouveau où le nouveau n'en a pas.
+    Permet de ne pas écraser les commentaires personnalisés lors d'une régénération.
+    """
+    out = dict(new_config)
+    if isinstance(existing.get("_comment"), str) and not out.get("_comment"):
+        out["_comment"] = existing["_comment"]
+    for key in list(out.keys()):
+        if key.startswith("_"):
+            continue
+        if not isinstance(out[key], dict) or not isinstance(existing.get(key), dict):
+            continue
+        ex_sub = existing[key]
+        new_sub = out[key]
+        if isinstance(ex_sub.get("_comment"), str) and not new_sub.get("_comment"):
+            out[key] = dict(new_sub)
+            out[key]["_comment"] = ex_sub["_comment"]
+        for k2 in list(out[key].keys()):
+            if k2.startswith("_"):
+                continue
+            if isinstance(out[key][k2], dict) and isinstance(ex_sub.get(k2), dict):
+                out[key] = dict(out[key])
+                out[key][k2] = merge_preserve_comments(ex_sub.get(k2, {}), out[key][k2])
+    return out
+
+
 # ========== SAUVEGARDE ==========
-def save_site_config(config: Dict, site_name: str) -> Path:
-    """Sauvegarde le site_config.json."""
+def save_site_config(config: Dict, site_name: str, overwrite: bool = False, preserve_comments: bool = False) -> Path:
+    """Sauvegarde le site_config.json. overwrite=True: écrase sans demander. preserve_comments=True: merge _comment depuis fichier existant (plan §52)."""
     SITE_CONFIGS_DIR.mkdir(exist_ok=True)
     
     filename = f"{site_name}.json"
     output_path = SITE_CONFIGS_DIR / filename
     
-    # Éviter d'écraser un fichier existant sans confirmation
-    if output_path.exists():
+    if output_path.exists() and preserve_comments:
+        try:
+            with open(output_path, "r", encoding="utf-8") as f:
+                existing = json.load(f)
+            config = merge_preserve_comments(existing, config)
+        except Exception:
+            pass
+    
+    if output_path.exists() and not overwrite:
         print(f"\n  {Colors.YELLOW}[!] {filename} existe déjà.{Colors.RESET}")
         print(f"  Écraser ? [o/N] : ", end="")
         try:
             if input().strip().lower() != 'o':
-                # Générer un nom alternatif
                 timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
                 filename = f"{site_name}_{timestamp}.json"
                 output_path = SITE_CONFIGS_DIR / filename
@@ -1097,9 +1546,71 @@ def run_migration(dry_run: bool = False) -> int:
     return 0
 
 
+# ========== GÉNÉRATION MINIMALE (Section 54) ==========
+TEMPLATE_MINIMAL_PATH = SITE_CONFIGS_DIR / "_template_minimal.json"
+
+
+def _run_minimal_flow(site_name: str, domain: str, force_overwrite: bool = False) -> int:
+    """Génère un site_config minimal à partir du template (plan §54)."""
+    if not TEMPLATE_MINIMAL_PATH.exists():
+        print(f"  {Colors.RED}[!] Template minimal introuvable: {TEMPLATE_MINIMAL_PATH}{Colors.RESET}", file=sys.stderr)
+        return 1
+    try:
+        with open(TEMPLATE_MINIMAL_PATH, "r", encoding="utf-8") as f:
+            config = json.load(f)
+    except Exception as e:
+        print(f"  {Colors.RED}[!] Erreur lecture template: {e}{Colors.RESET}", file=sys.stderr)
+        return 1
+    config["domains"] = [domain or site_name or "example.com"]
+    config["config_version"] = "1.0"
+    config["_generated_by"] = "auto_to_site_config.py (--minimal)"
+    config["_generated_at"] = datetime.now().isoformat()
+    ok, score, messages = validate_site_config(config, strict=False)
+    if messages:
+        print(f"  {Colors.YELLOW}[Validation]{Colors.RESET} score={score}/100: {'; '.join(messages)}")
+    output_path = save_site_config(config, site_name, overwrite=force_overwrite)
+    print(f"\n  {Colors.GREEN}{'='*60}{Colors.RESET}")
+    print(f"  {Colors.GREEN}[OK] Config minimale générée !{Colors.RESET}")
+    print(f"  {Colors.CYAN}    Site: {site_name}{Colors.RESET}")
+    print(f"  {Colors.CYAN}    Domaine: {config['domains']}{Colors.RESET}")
+    print(f"  {Colors.CYAN}    Fichier: {output_path}{Colors.RESET}")
+    print(f"  {Colors.GREEN}{'='*60}{Colors.RESET}\n")
+    return 0
+
+
 # ========== MAIN ==========
+def _run_generate_flow(data: Dict, defaults: Dict, site_name: str, strict: bool, do_report: bool, force_overwrite: bool = False, preserve_comments: bool = False) -> int:
+    """Génère le site_config à partir de data déjà chargé. force_overwrite pour --auto, preserve_comments pour §52."""
+    phases, method = detect_phases(data)
+    if not phases:
+        print(f"  {Colors.RED}[!] Aucune phase détectée.{Colors.RESET}")
+        return 1
+    config = generate_site_config(data, phases, defaults, site_name)
+    ok, score, messages = validate_site_config(config, strict=strict, source_url=data.get("start_url") or "")
+    if messages:
+        print(f"  {Colors.YELLOW}[Validation]{Colors.RESET} score={score}/100: {'; '.join(messages)}")
+    else:
+        print(f"  {Colors.GREEN}[Validation]{Colors.RESET} score={score}/100 OK")
+    if strict and not ok:
+        print(f"  {Colors.RED}[--strict] Score insuffisant (100 requis). Fichier non sauvegardé.{Colors.RESET}")
+        return 1
+    output_path = save_site_config(config, site_name, overwrite=force_overwrite, preserve_comments=preserve_comments)
+    if do_report:
+        report = generate_diagnostic_report(config, phases=phases, data=data)
+        path_json, path_md = write_report_files(report, site_name)
+        print(f"  {Colors.CYAN}[Rapport]{Colors.RESET} {path_json.name}, {path_md.name}")
+    print(f"\n  {Colors.GREEN}{'='*60}{Colors.RESET}")
+    print(f"  {Colors.GREEN}[OK] Configuration générée !{Colors.RESET}")
+    print(f"  {Colors.CYAN}    Site: {site_name}{Colors.RESET}")
+    print(f"  {Colors.CYAN}    Phases: {len(config['phases_order'])}{Colors.RESET}")
+    print(f"  {Colors.CYAN}    Sélecteurs: {len(config['selectors'])}{Colors.RESET}")
+    print(f"  {Colors.CYAN}    Fichier: {output_path}{Colors.RESET}")
+    print(f"  {Colors.GREEN}{'='*60}{Colors.RESET}\n")
+    return 0
+
+
 def main():
-    """Point d'entrée principal. Option --strict : validation stricte. Option --migrate : migrer les JSON existants."""
+    """Point d'entrée principal. Options : --auto <path>, --merge-sessions f1.json f2.json, --strict, --migrate, --report, --preserve-comments."""
     strict = "--strict" in sys.argv
     try:
         src = get_base_dir() / "src"
@@ -1114,6 +1625,87 @@ def main():
         title = _msg("atsc_migrate_title", "Migration des site_configs (défauts manquants)")
         print(f"\n  {Colors.CYAN}{title}{' [dry-run]' if dry_run else ''}{Colors.RESET}\n")
         return run_migration(dry_run=dry_run)
+
+    # Mode fusion de sessions (plan §50) : --merge-sessions file1.json file2.json ...
+    merge_idx = None
+    for i, a in enumerate(sys.argv):
+        if a == "--merge-sessions":
+            merge_idx = i
+            break
+    if merge_idx is not None:
+        known_flags = {"--strict", "--report", "--preserve-comments"}
+        merge_paths = []
+        for j in range(merge_idx + 1, len(sys.argv)):
+            if sys.argv[j] in known_flags or sys.argv[j].startswith("--"):
+                break
+            merge_paths.append(Path(sys.argv[j]).resolve())
+        if not merge_paths:
+            print(f"  {Colors.RED}[!] --merge-sessions nécessite au moins un fichier.{Colors.RESET}", file=sys.stderr)
+            return 1
+        sessions = []
+        for p in merge_paths:
+            if not p.exists():
+                print(f"  {Colors.RED}[!] Fichier introuvable: {p}{Colors.RESET}", file=sys.stderr)
+                return 1
+            data = load_auto_file(p)
+            data["_source_file"] = p.name
+            sessions.append(data)
+        data = merge_sessions(sessions)
+        site_name = data.get("site", "unknown")
+        if not site_name or site_name == "unknown":
+            start_url = data.get("start_url", "")
+            if start_url:
+                domain = urlparse(start_url).netloc.replace("www.", "")
+                site_name = domain.split(".", 1)[0] if domain else "unknown"
+        if "--minimal" in sys.argv:
+            domain = urlparse(data.get("start_url", "")).netloc.replace("www.", "").split(":")[0] if data.get("start_url") else site_name
+            print(f"  [--merge-sessions --minimal] {len(merge_paths)} fichier(s) -> site: {site_name}")
+            return _run_minimal_flow(site_name, domain or site_name, force_overwrite=True)
+        reference_configs = load_reference_configs()
+        if not reference_configs:
+            print(f"  {Colors.RED}[!] Aucune config de référence trouvée.{Colors.RESET}", file=sys.stderr)
+            return 1
+        defaults = get_default_values(reference_configs)
+        print(f"  [--merge-sessions] {len(merge_paths)} fichier(s) -> {len(data.get('events', []))} événements -> site: {site_name}")
+        return _run_generate_flow(data, defaults, site_name, strict, "--report" in sys.argv, force_overwrite=True, preserve_comments="--preserve-comments" in sys.argv)
+
+    # Mode non interactif : --auto <fichier>
+    auto_idx = None
+    for i, a in enumerate(sys.argv):
+        if a == "--auto" and i + 1 < len(sys.argv):
+            auto_idx = i + 1
+            break
+    if auto_idx is not None:
+        auto_path = Path(sys.argv[auto_idx]).resolve()
+        if not auto_path.exists():
+            print(f"  {Colors.RED}[!] Fichier introuvable: {auto_path}{Colors.RESET}", file=sys.stderr)
+            return 1
+        reference_configs = load_reference_configs()
+        if not reference_configs:
+            print(f"  {Colors.RED}[!] Aucune config de référence trouvée.{Colors.RESET}", file=sys.stderr)
+            return 1
+        data = load_auto_file(auto_path)
+        data["_source_file"] = str(auto_path.name)
+        site_name = data.get("site", "")
+        if not site_name:
+            start_url = data.get("start_url", "")
+            if start_url:
+                domain = urlparse(start_url).netloc.replace("www.", "")
+                site_name = domain.split('.')[0] if domain else "unknown"
+            else:
+                site_name = auto_path.stem.replace("_auto", "").replace("_session", "") or "unknown"
+        if "--minimal" in sys.argv:
+            domain = urlparse(data.get("start_url", "")).netloc.replace("www.", "").split(":")[0] if data.get("start_url") else site_name
+            print(f"  [--auto --minimal] {auto_path.name} -> site: {site_name}")
+            return _run_minimal_flow(site_name, domain or site_name, force_overwrite=True)
+        reference_configs = load_reference_configs()
+        if not reference_configs:
+            print(f"  {Colors.RED}[!] Aucune config de référence trouvée.{Colors.RESET}", file=sys.stderr)
+            return 1
+        defaults = get_default_values(reference_configs)
+        print(f"  [--auto] {auto_path.name} -> site: {site_name}")
+        return _run_generate_flow(data, defaults, site_name, strict, "--report" in sys.argv, force_overwrite=True, preserve_comments="--preserve-comments" in sys.argv)
+
     print()
     print(f"  {Colors.BOLD}{'='*60}{Colors.RESET}")
     print(f"  {Colors.BOLD}   {_msg('atsc_title', 'AUTO -> SITE CONFIG CONVERTER')}{Colors.RESET}")
@@ -1214,7 +1806,7 @@ def main():
     print(f"\n  {Colors.CYAN}[5/5] Génération du site_config...{Colors.RESET}")
     
     config = generate_site_config(data, phases, defaults, site_name)
-    ok, score, messages = validate_site_config(config, strict=strict)
+    ok, score, messages = validate_site_config(config, strict=strict, source_url=data.get("start_url") or "")
     if messages:
         print(f"  {Colors.YELLOW}[Validation]{Colors.RESET} score={score}/100: {'; '.join(messages)}")
     else:
@@ -1222,7 +1814,13 @@ def main():
     if strict and not ok:
         print(f"  {Colors.RED}[--strict] Score insuffisant (100 requis). Fichier non sauvegardé.{Colors.RESET}")
         return 1
-    output_path = save_site_config(config, site_name)
+    output_path = save_site_config(config, site_name, preserve_comments="--preserve-comments" in sys.argv)
+    
+    # Rapport diagnostic (--report)
+    if "--report" in sys.argv:
+        report = generate_diagnostic_report(config, phases=phases, data=data)
+        path_json, path_md = write_report_files(report, site_name)
+        print(f"  {Colors.CYAN}[Rapport]{Colors.RESET} {path_json.name}, {path_md.name}")
     
     # Résumé
     print(f"\n  {Colors.GREEN}{'='*60}{Colors.RESET}")

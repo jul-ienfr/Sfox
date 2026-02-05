@@ -28,6 +28,8 @@ Fichiers créés automatiquement à l’usage : `addon_monitoring_metrics.json`,
 
 **Dashboard (addon-dashboard)** : les métriques (`addon_monitoring_metrics.json`) sont affichées sur http://127.0.0.1:8766/ (Launcher [11]). Export CSV : http://127.0.0.1:8766/api/export/csv lorsque le dashboard est lancé.
 
+**Vérification** : après modification de `data/`, `site_configs/` ou `profiles/`, exécuter `python scripts/cli.py verify-env --site-configs` (depuis la racine) pour vérifier l'intégrité des fichiers. Voir [CONTRIBUTING.md](../CONTRIBUTING.md) et [scripts/README.md](../scripts/README.md).
+
 ---
 
 ## Voir aussi

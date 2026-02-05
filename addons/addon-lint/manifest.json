@@ -3,5 +3,16 @@
   "version": "1.0.0",
   "description": "Lint de config, détection code mort, doublons",
   "min_core_version": "1.0",
-  "hooks_used": []
+  "hooks_used": [],
+  "dashboard_integration": {
+    "tab_id": "configuration",
+    "sections": [
+      {
+        "id": "lint-tool",
+        "title": "Lint Configuration",
+        "order": 6,
+        "component": "config-lint"
+      }
+    ]
+  }
 }

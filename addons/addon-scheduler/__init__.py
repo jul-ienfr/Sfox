@@ -1,50 +1,137 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Add-on Scheduler : planification avancée (data/schedule.json ou par profil).
-Le core gère déjà schedule dans site_config ; cet add-on peut lire un schedule global
-et bloquer/débloquer le lancement selon l'heure.
+Add-on Scheduler : Planification de checkouts
 """
 
 import json
-import time
-from datetime import datetime, timezone
 from pathlib import Path
+from datetime import datetime
+from typing import Dict, List, Any, Optional
 
 _ADDON_DIR = Path(__file__).resolve().parent
 _BASE_DIR = _ADDON_DIR.parent.parent
-_SCHEDULE_PATH = _BASE_DIR / "data" / "schedule.json"
+_SCHEDULES_FILE = _BASE_DIR / "data" / "schedules.json"
 
 
-def _load_schedule():
-    if not _SCHEDULE_PATH.exists():
-        return None
+def _load_schedules() -> List[Dict]:
+    """Charge tous les schedules depuis le fichier JSON."""
+    if not _SCHEDULES_FILE.exists():
+        return []
+    
     try:
-        with open(_SCHEDULE_PATH, "r", encoding="utf-8") as f:
-            return json.load(f)
+        with open(_SCHEDULES_FILE, "r", encoding="utf-8") as f:
+            data = json.load(f)
+            return data.get("schedules", [])
     except Exception:
-        return None
+        return []
 
 
-def _before_run(profile_name=None, urls=None, config=None, **kwargs):
-    """Optionnel : si schedule global impose une heure, attendre jusqu'à start_at."""
-    s = _load_schedule()
-    if not s or not s.get("enabled"):
-        return
-    start_at_str = s.get("start_at")
-    if not start_at_str:
-        return
+def _save_schedules(schedules: List[Dict]) -> bool:
+    """Sauvegarde les schedules dans le fichier JSON."""
     try:
-        start_at = datetime.fromisoformat(start_at_str.replace("Z", "+00:00"))
-        if start_at.tzinfo is None:
-            start_at = start_at.replace(tzinfo=timezone.utc)
-        now = datetime.now(timezone.utc)
-        if start_at > now:
-            delta = (start_at - now).total_seconds()
-            time.sleep(min(delta, 86400))  # max 24h
+        _SCHEDULES_FILE.parent.mkdir(parents=True, exist_ok=True)
+        with open(_SCHEDULES_FILE, "w", encoding="utf-8") as f:
+            json.dump({"schedules": schedules}, f, ensure_ascii=False, indent=2)
+        return True
     except Exception:
-        pass
+        return False
+
+
+def get_schedules() -> List[Dict]:
+    """Retourne tous les schedules."""
+    return _load_schedules()
+
+
+def get_schedule(schedule_id: str) -> Optional[Dict]:
+    """Retourne un schedule spécifique."""
+    schedules = _load_schedules()
+    for schedule in schedules:
+        if schedule.get("id") == schedule_id:
+            return schedule
+    return None
+
+
+def create_schedule(data: Dict) -> Dict:
+    """Crée un nouveau schedule."""
+    import uuid
+    
+    schedules = _load_schedules()
+    
+    new_schedule = {
+        "id": str(uuid.uuid4()),
+        "name": data.get("name", "Nouveau schedule"),
+        "profile": data.get("profile"),
+        "url": data.get("url"),
+        "config": data.get("config"),
+        "schedule_type": data.get("schedule_type", "once"),  # once, daily, weekly, cron
+        "schedule_time": data.get("schedule_time"),  # ISO datetime
+        "cron_expression": data.get("cron_expression"),  # Pour mode cron
+        "enabled": data.get("enabled", True),
+        "last_run": None,
+        "next_run": data.get("schedule_time"),
+        "created_at": datetime.now().isoformat(),
+        "updated_at": datetime.now().isoformat(),
+    }
+    
+    schedules.append(new_schedule)
+    _save_schedules(schedules)
+    
+    return new_schedule
+
+
+def update_schedule(schedule_id: str, data: Dict) -> Optional[Dict]:
+    """Met à jour un schedule."""
+    schedules = _load_schedules()
+    
+    for i, schedule in enumerate(schedules):
+        if schedule.get("id") == schedule_id:
+            # Mettre à jour les champs
+            schedule.update({
+                "name": data.get("name", schedule.get("name")),
+                "profile": data.get("profile", schedule.get("profile")),
+                "url": data.get("url", schedule.get("url")),
+                "config": data.get("config", schedule.get("config")),
+                "schedule_type": data.get("schedule_type", schedule.get("schedule_type")),
+                "schedule_time": data.get("schedule_time", schedule.get("schedule_time")),
+                "cron_expression": data.get("cron_expression", schedule.get("cron_expression")),
+                "enabled": data.get("enabled", schedule.get("enabled")),
+                "updated_at": datetime.now().isoformat(),
+            })
+            
+            schedules[i] = schedule
+            _save_schedules(schedules)
+            return schedule
+    
+    return None
+
+
+def delete_schedule(schedule_id: str) -> bool:
+    """Supprime un schedule."""
+    schedules = _load_schedules()
+    
+    for i, schedule in enumerate(schedules):
+        if schedule.get("id") == schedule_id:
+            schedules.pop(i)
+            _save_schedules(schedules)
+            return True
+    
+    return False
 
 
 def register(register_hook):
-    register_hook("before_run", _before_run)
+    """Enregistrement add-on."""
+    # Les endpoints sont gérés directement dans le dashboard
+    pass
+
+
+# Alias de compatibilité pour les tests
+_SCHEDULE_PATH = _SCHEDULES_FILE
+
+
+def _load_schedule() -> Optional[Dict]:
+    """Charge un schedule (alias de compatibilité)."""
+    if not _SCHEDULE_PATH.exists():
+        return None
+    schedules = _load_schedules()
+    return schedules[0] if schedules else None

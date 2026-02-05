@@ -3,5 +3,16 @@
   "version": "1.0.0",
   "description": "Test des sélecteurs à la demande, validation config vs site en direct",
   "min_core_version": "1.0",
-  "hooks_used": []
+  "hooks_used": [],
+  "dashboard_integration": {
+    "tab_id": "configuration",
+    "sections": [
+      {
+        "id": "test-selectors",
+        "title": "Test Sélecteurs",
+        "order": 9,
+        "component": "selector-tester"
+      }
+    ]
+  }
 }

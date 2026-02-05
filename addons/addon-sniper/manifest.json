@@ -1,0 +1,31 @@
+{
+  "name": "addon-sniper",
+  "version": "1.0.0",
+  "description": "Bot sniper pour achats instantanés dès disponibilité produit (drops, restocks). Monitoring + checkout ultra-rapide.",
+  "author": "Camoufox_Optimizer",
+  "hooks": [
+    "before_run",
+    "on_product_available",
+    "on_checkout_success",
+    "on_checkout_failure"
+  ],
+  "dependencies": [
+    "addon-monitoring",
+    "addon-notifications"
+  ],
+  "optional_dependencies": [],
+  "config_file": "data/addon_sniper_config.json",
+  "enabled_by_default": false,
+  "category": "automation",
+  "dashboard_integration": {
+    "tab_id": "addons",
+    "sections": [
+      {
+        "id": "sniper-config",
+        "title": "🎯 Sniper Bot",
+        "order": 1,
+        "component": "sniper-config"
+      }
+    ]
+  }
+}

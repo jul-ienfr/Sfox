@@ -3,5 +3,16 @@
   "version": "1.0.0",
   "description": "Solveurs CAPTCHA (2Captcha, Anti-Captcha, reCAPTCHA audio)",
   "min_core_version": "1.0",
-  "hooks_used": ["on_step_failure", "config_loaded"]
+  "hooks_used": ["on_step_failure", "config_loaded"],
+  "dashboard_integration": {
+    "tab_id": "analytics",
+    "sections": [
+      {
+        "id": "captcha-stats",
+        "title": "Statistiques CAPTCHA",
+        "order": 6,
+        "component": "captcha-stats"
+      }
+    ]
+  }
 }

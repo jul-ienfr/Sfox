@@ -1,18 +1,245 @@
 {
-  "_description": "Templates par plateforme e-commerce pour enrichir la génération site.json",
+  "_comment": "Templates par plateforme e-commerce pour génération optimisée des site_config.json",
+  "_version": "1.0",
+  "_generated_by": "auto_to_site_config.py",
+  
   "prestashop": {
-    "_comment": "PrestaShop - sélecteurs courants #f-{name}_",
-    "selector_patterns": ["#f-", "input[id^='f-']", "select[name]"],
-    "phases_order_fallback": ["phase_1_cart", "phase_2_checkout", "phase_3_shipping", "phase_4_payment"]
+    "name": "PrestaShop",
+    "selector_patterns": [
+      "#f-",
+      "input[id^='f-']",
+      "input[name^='customer']",
+      ".blockcart",
+      "ps_checkout"
+    ],
+    "url_patterns": [
+      "/commande",
+      "/panier",
+      "/cart"
+    ],
+    "id_pattern": "#f-{name}_",
+    "cart_verification": {
+      "cart_item_container": ".cart-item, tr.cart-line, .product-line, .cart-detailed-product-line",
+      "cart_item_link": "a[href*='/produit'], a.product-name, a[data-link-action='product']",
+      "remove_item": "button[data-link-action='remove-from-cart'], a.remove-from-cart, button[aria-label*='Supprimer']",
+      "cart_drawer": "#blockcart-modal, .cart-modal",
+      "add_to_cart": "button[data-button-action='add-to-cart'], .add-to-cart"
+    },
+    "confirmation_selectors": [
+      "#order-confirmation",
+      ".order-confirmation",
+      "[class*='order-complete']",
+      "h3:has-text('Commande validée')"
+    ],
+    "payment_selectors": {
+      "confirmation_button": "#payment-confirmation button, #js-payment-confirmation, button[type='submit'][name='confirmDeliveryOption']"
+    },
+    "execution_settings": {
+      "phase_ready_timeout_ms": 6000,
+      "phase_element_wait_ms": 800,
+      "phase_5_ready_timeout_ms": 18000,
+      "phase_5_skip_reload": false
+    }
   },
-  "woocommerce": {
-    "_comment": "WooCommerce",
-    "selector_patterns": [".woocommerce", "#billing_", "#shipping_", ".checkout"],
-    "phases_order_fallback": ["phase_1_cart", "phase_2_billing", "phase_3_shipping", "phase_4_payment"]
-  },
+  
   "shopify": {
-    "_comment": "Shopify",
-    "selector_patterns": [".shopify", "[name='checkout"]", "#checkout", ".cart"],
-    "phases_order_fallback": ["phase_1_cart", "phase_2_contact", "phase_3_shipping", "phase_4_payment"]
+    "name": "Shopify",
+    "selector_patterns": [
+      "form[action*='/cart']",
+      ".shopify",
+      "[data-shopify",
+      "Shopify.theme"
+    ],
+    "url_patterns": [
+      "/cart",
+      "/checkout",
+      ".myshopify.com"
+    ],
+    "cart_verification": {
+      "cart_item_container": "form[action*='/cart'] tr, .cart-item, .cart__item, #CartDrawer .cart-item, .line-item",
+      "cart_item_link": "a[href*='/products/'], .cart-item__name a, .cart__item-title a",
+      "remove_item": "a[href*='/cart/change'], button[aria-label*='Remove'], .cart-remove, [data-cart-remove]",
+      "cart_drawer": "#CartDrawer, .drawer.active, .cart-preview, [class*='cart-drawer']",
+      "add_to_cart": "button[name='add'], [data-add-to-cart], form[action*='/cart/add'] button[type='submit']"
+    },
+    "confirmation_selectors": [
+      "[class*='order-confirmation']",
+      "[class*='thank-you']",
+      "[class*='checkout-confirmation']",
+      ".os-order-number",
+      "h2:has-text('Thank you')",
+      "h1:has-text('Order confirmed')"
+    ],
+    "execution_settings": {
+      "phase_ready_timeout_ms": 8000,
+      "phase_element_wait_ms": 1000,
+      "phase_5_ready_timeout_ms": 20000,
+      "phase_5_skip_reload": true,
+      "phase_5_initial_wait_sec": 3
+    },
+    "settings": {
+      "use_full_country_name": true
+    }
+  },
+  
+  "woocommerce": {
+    "name": "WooCommerce",
+    "selector_patterns": [
+      ".woocommerce",
+      "woocommerce_",
+      "wc_add_to_cart"
+    ],
+    "url_patterns": [
+      "/cart",
+      "/checkout",
+      "/panier",
+      "/commander"
+    ],
+    "cart_verification": {
+      "cart_item_container": ".woocommerce-cart-form tr.cart_item, .cart_item, .woocommerce-cart-form__cart-item",
+      "cart_item_link": ".cart_item a[href*='/product'], td.product-name a",
+      "remove_item": "a.remove, button.remove, a[aria-label*='Remove']",
+      "cart_drawer": ".widget_shopping_cart, .mini-cart",
+      "add_to_cart": "button[name='add-to-cart'], .single_add_to_cart_button, button.add_to_cart_button",
+      "proceed": "a.checkout-button, .wc-proceed-to-checkout a"
+    },
+    "confirmation_selectors": [
+      ".woocommerce-order",
+      ".order-received",
+      ".woocommerce-thankyou-order-received",
+      ".woocommerce-order-overview",
+      "h1:has-text('Order received')",
+      "p:has-text('Thank you')"
+    ],
+    "execution_settings": {
+      "phase_ready_timeout_ms": 7000,
+      "phase_element_wait_ms": 900,
+      "phase_5_ready_timeout_ms": 18000,
+      "phase_5_skip_reload": false
+    }
+  },
+  
+  "bigcommerce": {
+    "name": "BigCommerce",
+    "selector_patterns": [
+      ".bigcommerce",
+      "data-cart",
+      ".cart-item"
+    ],
+    "url_patterns": [
+      "/cart.php",
+      "/checkout"
+    ],
+    "cart_verification": {
+      "cart_item_container": ".cart-item, #cart .line-item, tr.cart-item",
+      "cart_item_link": ".cart-item a[href*='/product'], .cart-item-name a",
+      "remove_item": "button[data-cart-item-remove], a.cart-remove, button[aria-label*='Remove']",
+      "add_to_cart": "button[data-add-to-cart], #form-action-addToCart"
+    },
+    "confirmation_selectors": [
+      ".order-confirmation",
+      "[class*='order-confirmation']",
+      "[class*='thank-you']",
+      "h1:has-text('Thank you')"
+    ],
+    "execution_settings": {
+      "phase_ready_timeout_ms": 7000,
+      "phase_element_wait_ms": 850,
+      "phase_5_ready_timeout_ms": 18000,
+      "phase_5_skip_reload": false
+    }
+  },
+  
+  "magento": {
+    "name": "Magento / Adobe Commerce",
+    "selector_patterns": [
+      "Magento_",
+      ".minicart",
+      "checkout-cart",
+      "data-mage-init"
+    ],
+    "url_patterns": [
+      "/checkout/cart",
+      "/checkout/onepage"
+    ],
+    "cart_verification": {
+      "cart_item_container": ".cart.table-wrapper tbody tr, .minicart-items .product-item, .cart-item",
+      "cart_item_link": ".product-item-name a, .cart-item a[href*='/product']",
+      "remove_item": "a.action-delete, button.action-delete, a[title='Remove']",
+      "cart_drawer": ".minicart-wrapper .ui-dialog",
+      "add_to_cart": "button#product-addtocart-button, button.action.tocart"
+    },
+    "confirmation_selectors": [
+      ".checkout-success",
+      "[class*='order-success']",
+      ".order-number",
+      "h1:has-text('Thank you')"
+    ],
+    "execution_settings": {
+      "phase_ready_timeout_ms": 8000,
+      "phase_element_wait_ms": 1000,
+      "phase_5_ready_timeout_ms": 20000,
+      "phase_5_skip_reload": false
+    }
+  },
+  
+  "wix": {
+    "name": "Wix eCommerce",
+    "selector_patterns": [
+      "wix-ecommerce",
+      "wixstores",
+      "[data-hook"
+    ],
+    "url_patterns": [
+      "/cart",
+      "/checkout"
+    ],
+    "cart_verification": {
+      "cart_item_container": "[data-hook='cart-item'], .cart-item",
+      "cart_item_link": "[data-hook='cart-item'] a, .cart-item-name a",
+      "remove_item": "[data-hook='remove-item'], button[aria-label*='Remove']",
+      "add_to_cart": "[data-hook='add-to-cart']"
+    },
+    "confirmation_selectors": [
+      "[data-hook='order-confirmation']",
+      "[class*='thank-you']",
+      "h1:has-text('Thank you')"
+    ],
+    "execution_settings": {
+      "phase_ready_timeout_ms": 8000,
+      "phase_element_wait_ms": 950,
+      "phase_5_ready_timeout_ms": 20000,
+      "phase_5_skip_reload": false
+    }
+  },
+  
+  "generic": {
+    "name": "Generic / Fallback",
+    "selector_patterns": [],
+    "url_patterns": [],
+    "cart_verification": {
+      "cart_item_container": ".cart-item, .line-item, tr.cart-line, .product-line, [class*='cart-item'], [class*='cart__item']",
+      "cart_item_link": "a[href*='/product'], a[href*='/produit'], a.product-name, .cart-item a, .product-link",
+      "remove_item": "button[aria-label*='Remove'], button[aria-label*='Supprimer'], a[href*='remove'], .remove, .cart-remove, [data-action='remove']",
+      "cart_drawer": ".cart-drawer, .drawer.active, .cart-preview, [class*='cart-drawer']",
+      "add_to_cart": "button[name='add'], button[type='submit'][class*='add'], .add-to-cart, [data-add-to-cart]"
+    },
+    "confirmation_selectors": [
+      "[class*='confirmation']",
+      "[class*='thank-you']",
+      "[class*='success']",
+      "[class*='order-complete']",
+      "[class*='order-confirmation']",
+      "h1:has-text('Merci')",
+      "h1:has-text('Thank you')",
+      "h2:has-text('Commande')",
+      "h2:has-text('Order')"
+    ],
+    "execution_settings": {
+      "phase_ready_timeout_ms": 6000,
+      "phase_element_wait_ms": 800,
+      "phase_5_ready_timeout_ms": 18000,
+      "phase_5_skip_reload": false
+    }
   }
 }

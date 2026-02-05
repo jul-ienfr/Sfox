@@ -1,0 +1,37 @@
+{
+  "name": "addon-devops",
+  "display_name": "DevOps Tools",
+  "version": "1.0.0",
+  "description": "Intégration CI/CD, Docker, déploiement et monitoring système",
+  "author": "Camoufox Team",
+  "category": "bonus",
+  "icon": "📦",
+  "enabled": true,
+  "priority": 310,
+  "dashboard_integration": {
+    "tab": "system",
+    "section": {
+      "id": "devops",
+      "title": "📦 DevOps",
+      "order": 35,
+      "collapsible": true
+    }
+  },
+  "api_routes": [
+    "/api/devops/docker/status",
+    "/api/devops/docker/build",
+    "/api/devops/docker/images",
+    "/api/devops/docker/containers",
+    "/api/devops/pipeline/run",
+    "/api/devops/health",
+    "/api/devops/readiness",
+    "/api/devops/liveness"
+  ],
+  "dependencies": [],
+  "settings": {
+    "docker_enabled": true,
+    "docker_image": "camoufox-optimizer",
+    "docker_tag": "latest",
+    "auto_deploy": false
+  }
+}

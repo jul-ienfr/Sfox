@@ -263,15 +263,20 @@ CLICK_LISTENER_SCRIPT = """
         return path.join(' > ');
     }
     
-    // Obtenir des sélecteurs alternatifs (robustes, pour fallback)
+    // Obtenir des sélecteurs alternatifs (robustes, pour fallback). Priorité Playwright : data-testid en tête.
     function getAlternativeSelectors(el) {
         if (!el) return [];
         const tag = el.tagName.toLowerCase();
         const alts = [];
+        const testid = el.getAttribute && el.getAttribute('data-testid');
+        if (testid) alts.push('[data-testid="' + testid.replace(/"/g, '\\\\"') + '"]');
         if (el.name) alts.push(tag ? tag + '[name="' + el.name + '"]' : '[name="' + el.name + '"]');
-        if (el.getAttribute && el.getAttribute('data-testid')) alts.push('[data-testid="' + el.getAttribute('data-testid') + '"]');
         if (el.getAttribute && el.getAttribute('aria-label')) alts.push('[aria-label="' + el.getAttribute('aria-label').replace(/"/g, '\\\\"') + '"]');
         if (el.getAttribute && el.getAttribute('placeholder')) alts.push(tag + '[placeholder*="' + (el.getAttribute('placeholder') || '').replace(/"/g, '\\\\"').substring(0, 40) + '"]');
+        if (el.id) {
+            const labelEl = document.querySelector('label[for="' + (el.id || '').replace(/"/g, '\\\\"') + '"]');
+            if (labelEl && labelEl.textContent) alts.push('label:has-text("' + (labelEl.textContent || '').trim().replace(/\\s+/g, ' ').substring(0, 30).replace(/"/g, '\\\\"') + '") + ' + tag);
+        }
         if (el.getAttribute && el.getAttribute('role')) alts.push('[role="' + el.getAttribute('role') + '"]');
         if (el.type) alts.push(tag + '[type="' + el.type + '"]');
         if (el.id) {
@@ -471,6 +476,9 @@ CLICK_LISTENER_SCRIPT = """
             element_name: el.getAttribute ? el.getAttribute('name') : null,
             element_value: el.value || null,
             element_href: el.href || null,
+            element_testid: el.getAttribute ? el.getAttribute('data-testid') : null,
+            element_placeholder: el.getAttribute ? el.getAttribute('placeholder') : null,
+            field_label: typeof getFieldLabelForEl === 'function' ? getFieldLabelForEl(el) : null,
             position: {
                 x: Math.round(rect.left + rect.width/2), 
                 y: Math.round(rect.top + rect.height/2),
@@ -489,6 +497,20 @@ CLICK_LISTENER_SCRIPT = """
         });
     }
     
+    function getFieldLabelForEl(el) {
+        if (!el) return null;
+        if (el.id) {
+            const label = document.querySelector('label[for="' + el.id.replace(/"/g, '\\\\"') + '"]');
+            if (label && label.textContent) return (label.textContent || '').trim().replace(/\\s+/g, ' ').substring(0, 80);
+        }
+        let parent = el.parentElement;
+        for (let i = 0; i < 3 && parent; i++) {
+            if (parent.tagName && parent.tagName.toLowerCase() === 'label' && parent.textContent)
+                return (parent.textContent || '').trim().replace(/\\s+/g, ' ').substring(0, 80);
+            parent = parent.parentElement;
+        }
+        return null;
+    }
     function handleInput(e, prefix = '') {
         const el = e.target;
         const pfx = prefix ? prefix + '/' : '';
@@ -502,6 +524,8 @@ CLICK_LISTENER_SCRIPT = """
             element_name: el.getAttribute ? el.getAttribute('name') : null,
             element_type: el.getAttribute ? el.getAttribute('type') : null,
             element_placeholder: el.getAttribute ? el.getAttribute('placeholder') : null,
+            element_testid: el.getAttribute ? el.getAttribute('data-testid') : null,
+            field_label: getFieldLabelForEl(el),
             value_length: (el.value || '').length,
             computed_styles: getElementStyles(el),
             shadow_dom: getShadowHostInfo(el),
@@ -682,7 +706,8 @@ CLICK_LISTENER_SCRIPT = """
                     element_type: el.type || null,
                     element_name: el.name || null,
                     element_placeholder: el.placeholder || null,
-                    field_label: doc.querySelector('label[for="' + el.id + '"]')?.textContent?.trim() || null,
+                    element_testid: el.getAttribute ? el.getAttribute('data-testid') : null,
+                    field_label: el.id ? (doc.querySelector('label[for="' + el.id.replace(/"/g, '\\\\"') + '"]')?.textContent?.trim() || null) : null,
                     value_entered: el.value,
                     computed_styles: getElementStyles(el),
                     shadow_dom: getShadowHostInfo(el),

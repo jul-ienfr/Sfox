@@ -1,0 +1,54 @@
+{
+  "id": "addon-log-viewer",
+  "name": "Log Viewer",
+  "version": "1.0.0",
+  "description": "Visionneuse de logs en temps réel avec filtrage et export",
+  "category": "system",
+  "author": "Camoufox Team",
+  "enabled": true,
+  "icon": "📋",
+  "priority": 101,
+  "dependencies": [],
+  "features": {
+    "real_time_logs": true,
+    "log_filtering": true,
+    "log_export": true,
+    "log_statistics": true,
+    "auto_refresh": true
+  },
+  "permissions": {
+    "read_logs": true,
+    "write_logs": true,
+    "api_endpoints": true
+  },
+  "ui": {
+    "tab": {
+      "name": "Logs",
+      "icon": "📋",
+      "order": 101
+    },
+    "components": ["log-viewer-tab", "log-filter", "log-export"]
+  },
+  "api_routes": [
+    {
+      "path": "/api/logs/list",
+      "method": "GET",
+      "description": "List logs with pagination"
+    },
+    {
+      "path": "/api/logs/filter",
+      "method": "POST",
+      "description": "Filter logs by level, source, or search"
+    },
+    {
+      "path": "/api/logs/clear",
+      "method": "POST",
+      "description": "Clear all logs"
+    },
+    {
+      "path": "/api/logs/export",
+      "method": "GET",
+      "description": "Export logs in JSON or CSV format"
+    }
+  ]
+}

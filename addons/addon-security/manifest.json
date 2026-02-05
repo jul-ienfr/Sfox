@@ -1,0 +1,51 @@
+{
+  "name": "addon-security",
+  "version": "1.0.0",
+  "description": "Authentication, permissions and audit trail",
+  "author": "Camoufox Team",
+  "category": "security",
+  "priority": 100,
+  "dependencies": [],
+  "dashboard_integration": {
+    "tab": "security",
+    "tab_label": "🔒 Sécurité",
+    "sections": [
+      {
+        "id": "auth",
+        "label": "Authentification",
+        "order": 1
+      },
+      {
+        "id": "users",
+        "label": "Utilisateurs",
+        "order": 2
+      },
+      {
+        "id": "audit",
+        "label": "Audit Trail",
+        "order": 3
+      },
+      {
+        "id": "roles",
+        "label": "Rôles & Permissions",
+        "order": 4
+      }
+    ],
+    "api_routes": [
+      "/api/auth/login",
+      "/api/auth/logout",
+      "/api/auth/me",
+      "/api/security/users",
+      "/api/security/users/create",
+      "/api/security/audit-log",
+      "/api/security/roles"
+    ]
+  },
+  "config": {
+    "session_duration_hours": 8,
+    "password_min_length": 6,
+    "audit_log_retention_days": 90,
+    "default_role": "viewer"
+  },
+  "enabled": true
+}

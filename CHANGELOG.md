@@ -9,8 +9,33 @@ Toutes les modifications notables du projet sont consignées ici.
 - **addon-api** : README addon-api (API /health, /status, rate limiting, CORS, run_api_server, stop_api_server). addons/README : lien addon-api/README.md.
 - **addon-monitoring** : README addon-monitoring (données, hooks, activation, consommateurs dashboard/api). addons/README : lien addon-monitoring/README.md. docs/guide.md : liens addon-monitoring/README (section Dashboard, Dépannage).
 - **addon-queue** : correction import `timezone` dans `__init__.py` ; README addon-queue (données, push/pop, hooks, Launcher [12]). addons/README : lien addon-queue/README.md.
+- **tests** : correction test_addons.py — `test_scheduler_load_schedules_missing_returns_empty` (renommé depuis `test_scheduler_load_schedule_missing_returns_none`, fonction `_load_schedules` au pluriel). 78 tests passent.
 - Prochaines évolutions à définir.
-- **Publication** : pour taguer la version 1.2.46 : `git tag v1.2.46` puis `git push origin v1.2.46` (voir README, section Publication). *Version actuelle en développement : 1.2.46.*
+- **Publication** : pour taguer la version 1.2.49 : `git tag v1.2.49` puis `git push origin v1.2.49` (voir README, section Publication). *Version actuelle en développement : 1.2.49.*
+
+---
+
+## [1.2.49] - 2025-02-03
+
+### Modifié
+
+- **docs/plan_suite.md** : section 6 Référence rapide — entrée « requirements » (requirements.txt, requirements-dev.txt) ; entrée « .gitignore » (.gitignore).
+
+---
+
+## [1.2.48] - 2025-02-03
+
+### Modifié
+
+- **docs/plan_suite.md** : section 6 Référence rapide — entrée « .gitignore » (lien .gitignore, Python, env, IDE, recordings/, couverture). **Tests** : 70 tests OK (vérification).
+
+---
+
+## [1.2.47] - 2025-02-03
+
+### Modifié
+
+- **docs/plan_suite.md** : section 6 Référence rapide — entrée « docs (index) » (lien docs/README, index de la documentation).
 
 ---
 

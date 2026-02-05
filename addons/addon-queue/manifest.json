@@ -3,5 +3,16 @@
   "version": "1.0.0",
   "description": "Gestion de file (URLs, ordre, priorité)",
   "min_core_version": "1.0",
-  "hooks_used": ["on_checkout_success", "on_checkout_failure"]
+  "hooks_used": ["on_checkout_success", "on_checkout_failure"],
+  "dashboard_integration": {
+    "tab_id": "checkout",
+    "sections": [
+      {
+        "id": "queue-management",
+        "title": "File d'attente",
+        "order": 3,
+        "component": "queue-manager"
+      }
+    ]
+  }
 }

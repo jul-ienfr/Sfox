@@ -62,6 +62,7 @@ echo     [13] Migrer site_configs (defauts)
 echo     [14] API serveur (addon-api, port 8765)
 echo     [15] Lancer les tests (addons diff/lint/validate)
 echo     [16] Afficher le menu (locale i18n : fr/en)
+echo     [17] Verifier environnement (data, configs, profils, dependances)
 echo.
 echo     [0]  Quitter
 echo   ===========================================================================
@@ -89,6 +90,7 @@ if "%CHOIX%"=="13" goto MIGRATE_CONFIGS
 if "%CHOIX%"=="14" goto API_SERVER
 if "%CHOIX%"=="15" goto RUN_TESTS
 if "%CHOIX%"=="16" goto MENU_LOCALE
+if "%CHOIX%"=="17" goto VERIFY_ENV
 if "%CHOIX%"=="0" exit
 goto MENU
 
@@ -206,6 +208,14 @@ goto MENU
 cls
 echo.
 python -B "%~dp0scripts\print_launcher_menu.py"
+echo.
+pause
+goto MENU
+
+:VERIFY_ENV
+cls
+echo.
+python -B "%~dp0scripts\verify_environment.py"
 echo.
 pause
 goto MENU

@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Camoufox Dashboard v2</title>
+    <link rel="stylesheet" href="/static/css/main.css">
+    <link rel="stylesheet" href="/static/css/navigation.css">
+    <link rel="stylesheet" href="/static/css/json-editor.css">
+    <link rel="stylesheet" href="/static/css/log-viewer.css">
+    <link rel="stylesheet" href="/static/css/profiles.css">
+    <link rel="stylesheet" href="/static/css/sandbox.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="/static/js/i18n.js"></script>
+</head>
+<body>
+    <div id="app">
+        <!-- Header -->
+        <header class="dashboard-header">
+            <div class="header-left">
+                <h1>🚀 Camoufox Dashboard</h1>
+                <span class="version">v2.0</span>
+            </div>
+            <div class="header-right">
+                <select id="language-selector" style="padding: 0.3rem 0.5rem; border: 1px solid var(--border-color); border-radius: var(--border-radius); background: var(--input-bg); color: var(--text-color); font-size: 0.85rem; margin-right: 0.5rem;">
+                    <option value="fr">🇫🇷 FR</option>
+                    <option value="en">🇬🇧 EN</option>
+                </select>
+                <button id="theme-toggle" class="btn-icon" title="Changer thème">
+                    🌙
+                </button>
+                <div class="user-info">
+                    <span id="user-status">● En ligne</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Navigation -->
+        <nav class="dashboard-nav">
+            <a href="#analytics" class="nav-tab active" data-tab="analytics">
+                <span class="tab-icon">📊</span>
+                <span class="tab-label">Analytics</span>
+            </a>
+            <a href="#profiles" class="nav-tab" data-tab="profiles">
+                <span class="tab-icon">👤</span>
+                <span class="tab-label">Profils</span>
+            </a>
+            <a href="#checkout" class="nav-tab" data-tab="checkout">
+                <span class="tab-icon">🛒</span>
+                <span class="tab-label">Checkout</span>
+            </a>
+            <a href="#configuration" class="nav-tab" data-tab="configuration">
+                <span class="tab-icon">⚙️</span>
+                <span class="tab-label">Configuration</span>
+            </a>
+            <a href="#system" class="nav-tab" data-tab="system">
+                <span class="tab-icon">🖥️</span>
+                <span class="tab-label">Système</span>
+            </a>
+            <a href="#advanced" class="nav-tab" data-tab="advanced">
+                <span class="tab-icon">🔧</span>
+                <span class="tab-label">Avancé</span>
+            </a>
+            <a href="#addons" class="nav-tab" data-tab="addons">
+                <span class="tab-icon">🧩</span>
+                <span class="tab-label">Add-ons</span>
+            </a>
+            <a href="#logs" class="nav-tab" data-tab="logs">
+                <span class="tab-icon">📋</span>
+                <span class="tab-label">Logs</span>
+            </a>
+            <a href="#sandbox" class="nav-tab" data-tab="sandbox">
+                <span class="tab-icon">🧪</span>
+                <span class="tab-label">Sandbox</span>
+            </a>
+            <a href="#about" class="nav-tab" data-tab="about">
+                <span class="tab-icon">ℹ️</span>
+                <span class="tab-label">À Propos</span>
+            </a>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="dashboard-content">
+            <!-- Tab: Analytics -->
+            <section id="tab-analytics" class="tab-content active">
+                <div class="tab-header">
+                    <h2>📊 Analytics</h2>
+                    <p class="tab-description">Métriques et statistiques de vos checkouts</p>
+                </div>
+                <div class="tab-body">
+                    <!-- Contenu généré dynamiquement par app.js -->
+                    <div class="section-placeholder">
+                        <div class="loading"></div>
+                        <p class="mt-2">Chargement des métriques...</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Tab: Profiles -->
+            <section id="tab-profiles" class="tab-content">
+                <div class="tab-header">
+                    <h2>👤 Profils</h2>
+                    <p class="tab-description">Gérer vos profils de checkout</p>
+                </div>
+                <div class="tab-body">
+                    <!-- Contenu généré dynamiquement par app.js -->
+                    <div class="section-placeholder">
+                        <div class="loading"></div>
+                        <p class="mt-2">Chargement des profils...</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Tab: Checkout -->
+            <section id="tab-checkout" class="tab-content">
+                <div class="tab-header">
+                    <h2>🛒 Checkout</h2>
+                    <p class="tab-description">Lancer et gérer vos checkouts</p>
+                </div>
+                <div class="tab-body">
+                    <!-- Contenu généré dynamiquement par app.js -->
+                    <div class="section-placeholder">
+                        <div class="loading"></div>
+                        <p class="mt-2">Chargement...</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Tab: Configuration -->
+            <section id="tab-configuration" class="tab-content">
+                <div class="tab-header">
+                    <h2>⚙️ Configuration</h2>
+                    <p class="tab-description">Gérer vos configurations de sites</p>
+                </div>
+                <div class="tab-body">
+                    <!-- Contenu généré dynamiquement par app.js -->
+                    <div class="section-placeholder">
+                        <div class="loading"></div>
+                        <p class="mt-2">Chargement...</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Tab: System -->
+            <section id="tab-system" class="tab-content">
+                <div class="tab-header">
+                    <h2>🖥️ Système</h2>
+                    <p class="tab-description">Informations système et outils</p>
+                </div>
+                <div class="tab-body">
+                    <!-- Contenu généré dynamiquement par app.js -->
+                    <div class="section-placeholder">
+                        <div class="loading"></div>
+                        <p class="mt-2">Chargement...</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Tab: Advanced -->
+            <section id="tab-advanced" class="tab-content">
+                <div class="tab-header">
+                    <h2>🔧 Avancé</h2>
+                    <p class="tab-description">Fonctionnalités avancées (si add-ons actifs)</p>
+                </div>
+                <div class="tab-body">
+                    <div class="section-placeholder">
+                        <p>🎨 Section Avancé</p>
+                        <p class="hint">Cette section affiche les options des add-ons avancés actifs.</p>
+                        <p class="hint mt-2">Activez des add-ons dans l'onglet "Add-ons" pour voir le contenu ici.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Tab: Addons -->
+            <section id="tab-addons" class="tab-content">
+                <div class="tab-header">
+                    <h2>🧩 Add-ons</h2>
+                    <p class="tab-description">Gérer vos extensions</p>
+                </div>
+                <div class="tab-body">
+                    <!-- Contenu généré dynamiquement par app.js -->
+                    <div class="section-placeholder">
+                        <div class="loading"></div>
+                        <p class="mt-2">Chargement...</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Tab: Logs -->
+            <section id="tab-logs" class="tab-content">
+                <div class="tab-header">
+                    <h2>📋 Logs</h2>
+                    <p class="tab-description">Visualisation des logs en temps réel</p>
+                </div>
+                <div class="tab-body">
+                    <!-- Contenu généré dynamiquement par log-viewer.js -->
+                    <div class="section-placeholder">
+                        <div class="loading"></div>
+                        <p class="mt-2">Chargement des logs...</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Tab: Sandbox -->
+            <section id="tab-sandbox" class="tab-content">
+                <div class="tab-header">
+                    <h2>🧪 Mode Sandbox</h2>
+                    <p class="tab-description">Tests A/B des configurations avec métriques en temps réel</p>
+                </div>
+                <div class="tab-body">
+                    <!-- Contenu généré dynamiquement par sandbox.js -->
+                    <div class="section-placeholder">
+                        <div class="loading"></div>
+                        <p class="mt-2">Chargement du mode sandbox...</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Tab: About -->
+            <section id="tab-about" class="tab-content">
+                <div class="tab-header">
+                    <h2>ℹ️ À Propos</h2>
+                    <p class="tab-description">Informations système et documentation</p>
+                </div>
+                <div class="tab-body">
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">Camoufox Optimizer</div>
+                            <span class="card-badge badge-success">v2.0.0</span>
+                        </div>
+                        <div class="card-body">
+                            <p class="mb-1"><strong>Système de checkout automatisé</strong></p>
+                            <p class="text-muted mb-2">Dashboard moderne avec gestion d'add-ons modulaire</p>
+                            <div class="btn-group mt-2">
+                                <button class="btn btn-secondary btn-small" onclick="window.open('https://github.com/daijro/camoufox', '_blank')">
+                                    📚 Documentation
+                                </button>
+                                <button class="btn btn-secondary btn-small" onclick="alert('Dashboard v2.0.0\\nPython + BaseHTTPServer\\nOptimisé pour performance')">
+                                    ℹ️ Info
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">Technologies</div>
+                        </div>
+                        <div class="card-body">
+                            <p class="mb-1">• Backend: Python 3.x + BaseHTTPServer</p>
+                            <p class="mb-1">• Frontend: Vanilla JavaScript (pas de framework)</p>
+                            <p class="mb-1">• CSS: Variables CSS + Dark Mode</p>
+                            <p class="mb-1">• API: REST JSON (19 endpoints)</p>
+                            <p class="text-muted mt-2">Consommation RAM: ~20-30 MB</p>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">Raccourcis Clavier</div>
+                        </div>
+                        <div class="card-body">
+                            <p class="mb-1">• <code>Ctrl+T</code> : Toggle thème</p>
+                            <p class="mb-1">• <code>Ctrl+R</code> : Rafraîchir données</p>
+                            <p class="mb-1">• <code>1-7</code> : Navigation rapide onglets</p>
+                            <p class="text-muted mt-2">Plus de raccourcis à venir...</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer class="dashboard-footer">
+            <div class="footer-left">
+                <span>Camoufox Optimizer v2.0 • Dashboard modernisé</span>
+            </div>
+            <div class="footer-right">
+                <span id="uptime">Uptime: 00:00:00</span>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Scripts Core -->
+    <script src="/static/js/charts.js"></script>
+    <script src="/static/js/json-editor.js"></script>
+    <script src="/static/js/log-viewer.js"></script>
+    <script src="/static/js/tabs/profiles-tab.js"></script>
+    
+    <!-- Sections Add-ons -->
+    <script src="/static/js/sections/mobile.js"></script>
+    <script src="/static/js/sections/video.js"></script>
+    <script src="/static/js/sections/captcha.js"></script>
+    <script src="/static/js/sections/lint.js"></script>
+    <script src="/static/js/sections/diff.js"></script>
+    <script src="/static/js/sections/test-selectors.js"></script>
+    <script src="/static/js/sections/queue.js"></script>
+    <script src="/static/js/sections/proxy.js"></script>
+    <script src="/static/js/sections/sniper.js"></script>
+    <script src="/static/js/sections/arbitrage.js"></script>
+    <script src="/static/js/sections/notifications.js"></script>
+    <script src="/static/js/sections/scheduler.js"></script>
+    <script src="/static/js/sections/sandbox.js"></script>
+    
+    <!-- App principale -->
+    <script src="/static/js/app.js"></script>
+    <script src="/static/js/addon-loader.js"></script>
+</body>
+</html>

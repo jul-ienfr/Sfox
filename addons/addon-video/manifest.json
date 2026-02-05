@@ -3,5 +3,16 @@
   "version": "1.0.0",
   "description": "Enregistrement vidéo de session",
   "min_core_version": "1.0",
-  "hooks_used": ["before_run", "after_run"]
+  "hooks_used": ["before_run", "after_run"],
+  "dashboard_integration": {
+    "tab_id": "system",
+    "sections": [
+      {
+        "id": "video-recorder",
+        "title": "Enregistrement Vidéo",
+        "order": 6,
+        "component": "video-recorder"
+      }
+    ]
+  }
 }

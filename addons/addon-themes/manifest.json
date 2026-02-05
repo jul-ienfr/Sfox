@@ -1,0 +1,51 @@
+{
+  "name": "addon-themes",
+  "version": "1.0.0",
+  "description": "Theme customization and accessibility",
+  "author": "Camoufox Team",
+  "category": "ui",
+  "priority": 85,
+  "dependencies": [],
+  "dashboard_integration": {
+    "tab": "themes",
+    "tab_label": "🎨 Personnalisation",
+    "sections": [
+      {
+        "id": "themes",
+        "label": "Thèmes",
+        "order": 1
+      },
+      {
+        "id": "appearance",
+        "label": "Apparence",
+        "order": 2
+      },
+      {
+        "id": "accessibility",
+        "label": "Accessibilité",
+        "order": 3
+      },
+      {
+        "id": "shortcuts",
+        "label": "Raccourcis",
+        "order": 4
+      }
+    ],
+    "api_routes": [
+      "/api/themes/list",
+      "/api/themes/get",
+      "/api/themes/create",
+      "/api/themes/delete",
+      "/api/themes/preferences",
+      "/api/themes/font-sizes",
+      "/api/themes/accessibility"
+    ]
+  },
+  "config": {
+    "default_theme": "dark",
+    "auto_detect_system_theme": true,
+    "custom_themes_enabled": true,
+    "accessibility_enabled": true
+  },
+  "enabled": true
+}

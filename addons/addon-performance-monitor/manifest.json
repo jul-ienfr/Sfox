@@ -1,0 +1,49 @@
+{
+  "id": "addon-performance-monitor",
+  "name": "Performance Monitor",
+  "version": "1.0.0",
+  "description": "Moniteur de performance système en temps réel avec graphiques",
+  "category": "system",
+  "author": "Camoufox Team",
+  "enabled": true,
+  "icon": "📊",
+  "priority": 102,
+  "dependencies": ["psutil"],
+  "features": {
+    "real_time_monitoring": true,
+    "metrics_history": true,
+    "cpu_monitoring": true,
+    "memory_monitoring": true,
+    "disk_monitoring": true,
+    "network_monitoring": true,
+    "process_monitoring": true
+  },
+  "permissions": {
+    "read_system_info": true,
+    "api_endpoints": true
+  },
+  "ui": {
+    "tab": {
+      "name": "Performance",
+      "icon": "📊",
+      "order": 102
+    }
+  },
+  "api_routes": [
+    {
+      "path": "/api/performance/current",
+      "method": "GET",
+      "description": "Get current system metrics"
+    },
+    {
+      "path": "/api/performance/history",
+      "method": "GET",
+      "description": "Get metrics history"
+    },
+    {
+      "path": "/api/performance/stats",
+      "method": "GET",
+      "description": "Get performance statistics"
+    }
+  ]
+}

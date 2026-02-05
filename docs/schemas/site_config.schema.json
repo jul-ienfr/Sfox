@@ -1,0 +1,154 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/camoufox-optimizer/site_config.schema.json",
+  "title": "Site config",
+  "description": "Configuration de site pour le checkout automatisé (injection_engine, checkout_phases). Champs requis et optionnels selon validate_site_config et le plan robustesse.",
+  "type": "object",
+  "required": ["domains", "phases_order", "injection_phases", "selectors", "execution_settings", "retry"],
+  "additionalProperties": true,
+  "properties": {
+    "domains": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Domaines du site (ex. [\"norev.com\"])"
+    },
+    "phases_order": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Ordre des phases (phase_1_cart, phase_2_checkout, ...)"
+    },
+    "injection_phases": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": { "type": "string" }
+      },
+      "description": "Steps par phase (noms de steps référençant selectors et checkboxes)"
+    },
+    "selectors": {
+      "type": "object",
+      "additionalProperties": { "$ref": "#/$defs/selector_entry" },
+      "description": "Sélecteurs par step (selector, selector_alt, interaction, wait_after, etc.)"
+    },
+    "checkboxes": {
+      "type": "object",
+      "additionalProperties": { "$ref": "#/$defs/checkbox_entry" },
+      "description": "Checkboxes (selector, wait_after, verification_method)"
+    },
+    "execution_settings": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Paramètres d'exécution (phase_ready_timeout_ms, final_phase_wait, cart_verification, challenge_detection, error_handlers, pre_purchase_wait, etc.)"
+    },
+    "retry": {
+      "type": "object",
+      "properties": {
+        "navigation_max_attempts": { "type": "integer" },
+        "phase_max_attempts": { "type": "integer" },
+        "field_max_attempts": { "type": "integer" },
+        "delay_between_attempts_sec": { "type": "number" }
+      },
+      "additionalProperties": true
+    },
+    "human_behavior": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Comportement humain (mouse_steps, typing_delay, scroll_before_click, etc.)"
+    },
+    "engine_settings": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Paramètres moteur (wait_after_button_click, timeouts, etc.)"
+    },
+    "settings": {
+      "type": "object",
+      "description": "Préférences (checkout_method_preference, payment_method_preference, shipping_method_preference, etc.)"
+    },
+    "checkout_methods": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "description": { "type": "string" },
+          "target_phase": { "type": "string" },
+          "steps": { "type": "array", "items": { "type": "string" } },
+          "skip_phases": { "type": "array", "items": { "type": "string" } }
+        },
+        "additionalProperties": true
+      }
+    },
+    "payment_methods": {
+      "type": "object",
+      "additionalProperties": { "type": "object" }
+    },
+    "shipping_methods": {
+      "type": "object",
+      "additionalProperties": { "type": "object" }
+    },
+    "field_transforms": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Transformations de champs (ex. zip_code, phone)"
+    },
+    "schedule": {
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "start_at": { "type": "string", "description": "ISO 8601 UTC" }
+      },
+      "additionalProperties": true
+    },
+    "config_version": {
+      "type": "integer",
+      "description": "Version du format (migrations documentées)"
+    },
+    "speed_profile": {
+      "type": "string",
+      "enum": ["rapide", "moyen", "lent"],
+      "description": "Profil de vitesse (défini dans settings.json)"
+    }
+  },
+  "$defs": {
+    "selector_entry": {
+      "type": "object",
+      "required": ["selector", "interaction"],
+      "properties": {
+        "selector": { "type": "string" },
+        "selector_alt": {
+          "oneOf": [{ "type": "string" }, { "type": "array", "items": { "type": "string" } }]
+        },
+        "selector_mobile": { "type": "string" },
+        "selector_alt_mobile": {
+          "oneOf": [{ "type": "string" }, { "type": "array", "items": { "type": "string" } }]
+        },
+        "interaction": {
+          "type": "string",
+          "enum": ["input", "button", "dropdown", "dropdown_paytr", "type", "fill"]
+        },
+        "wait_after": { "type": "number" },
+        "wait_for_selector_before": {},
+        "wait_for_selector_after": {},
+        "skip_if_not_found": { "type": "boolean" },
+        "autocomplete_aware": { "type": "boolean" },
+        "nth": { "type": "integer" },
+        "verify_as": { "type": "string" },
+        "linked_to_rule": { "type": "string" },
+        "skip_if_rule_active": { "type": "string" },
+        "execute_in_order": { "type": "boolean" },
+        "product_selector": { "type": "string" },
+        "force_click": { "type": "boolean" }
+      },
+      "additionalProperties": true
+    },
+    "checkbox_entry": {
+      "type": "object",
+      "required": ["selector"],
+      "properties": {
+        "selector": { "type": "string" },
+        "wait_after": { "type": "number" },
+        "verification_method": { "type": "string" }
+      },
+      "additionalProperties": true
+    }
+  }
+}

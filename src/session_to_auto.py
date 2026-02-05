@@ -108,12 +108,20 @@ def extract_best_selector(event: dict) -> tuple:
     """
     Extrait le meilleur sélecteur et ses alternatives.
     Retourne (selector_principal, [alternatives])
-    Pour IDs dynamiques (ex: #bt868BQ Chrono Relais), préférer name si disponible.
+    Priorité Playwright : data-testid, puis name (formulaires), puis ID.
     """
     selector = event.get("selector", "")
     alternatives = list(event.get("selector_alternatives") or [])
     element_name = event.get("element_name", "")
     element_tag = (event.get("element_tag") or "").lower()
+    element_testid = (event.get("element_testid") or event.get("data-testid") or "").strip()
+
+    # Priorité 1 : data-testid (Playwright recommande pour la résilience)
+    if element_testid:
+        testid_sel = f'[data-testid="{element_testid.replace(chr(34), "")}"]'
+        if selector and selector != testid_sel and selector not in alternatives:
+            alternatives.insert(0, selector)
+        return testid_sel, alternatives
 
     # Chrono Relais : #bt868BQ -> préférer input[name='chronorelaisSelect']
     if element_name == "chronorelaisSelect" and element_tag == "input":

@@ -6,7 +6,7 @@ Ce dossier contient les fichiers de configuration JSON **par domaine** : sélect
 
 1. **Site Recorder** : Launcher [4] — enregistrer un parcours sur le site ; une config est générée à partir de la session.
 2. **Migration** : Launcher [13] ou `python -B src/auto_to_site_config.py --migrate` pour appliquer les paramètres par défaut aux configs existantes.
-3. **Validation** : Launcher [10] ou `python scripts/validate_selectors.py site_configs/<fichier>.json` ; option `--live [URL]` pour tester avec un navigateur.
+3. **Validation** : Launcher [10] ou `python scripts/validate_selectors.py site_configs/<fichier>.json` ; option `--live [URL]` pour tester avec un navigateur. Pour vérifier l’environnement et toutes les configs : `python scripts/cli.py verify-env --site-configs`. Pour linter une config : `python scripts/cli.py lint site_configs/<fichier>.json`. Validation optionnelle via schéma JSON : [docs/schemas/README.md](../docs/schemas/README.md). Voir aussi [docs/guide.md](../docs/guide.md) (section Scripts, « Validation des configs en local »).
 
 ## Structure d’une config
 

@@ -3,5 +3,16 @@
   "version": "1.0.0",
   "description": "Diff et merge entre deux site_config (diff_config, merge_config)",
   "min_core_version": "1.0",
-  "hooks_used": []
+  "hooks_used": [],
+  "dashboard_integration": {
+    "tab_id": "configuration",
+    "sections": [
+      {
+        "id": "diff-tool",
+        "title": "Diff & Merge",
+        "order": 7,
+        "component": "config-diff"
+      }
+    ]
+  }
 }

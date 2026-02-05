@@ -1,0 +1,18 @@
+{
+  "name": "addon-promo-coupon",
+  "version": "1.0.0",
+  "description": "Codes promo / coupon (section 40) : step apply_promo_code, champs promo_code_input / promo_code_apply_button, valeur identity.promo_code",
+  "min_core_version": "1.0",
+  "hooks_used": ["config_loaded"],
+  "dashboard_integration": {
+    "tab_id": "configuration",
+    "sections": [
+      {
+        "id": "promo-config",
+        "title": "Codes Promo",
+        "order": 11,
+        "component": "promo-config"
+      }
+    ]
+  }
+}

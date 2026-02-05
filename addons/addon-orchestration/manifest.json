@@ -1,0 +1,36 @@
+{
+  "name": "addon-orchestration",
+  "display_name": "Orchestration Multi-Instance",
+  "version": "1.0.0",
+  "description": "Gestion multi-instances, load balancing, failover automatique et synchronisation d'état",
+  "author": "Camoufox Team",
+  "category": "advanced",
+  "icon": "🌐",
+  "enabled": true,
+  "priority": 210,
+  "dashboard_integration": {
+    "tab": "system",
+    "section": {
+      "id": "orchestration",
+      "title": "🌐 Orchestration",
+      "order": 15,
+      "collapsible": true
+    }
+  },
+  "api_routes": [
+    "/api/orchestration/status",
+    "/api/orchestration/instances",
+    "/api/orchestration/instance/:id",
+    "/api/orchestration/distribute",
+    "/api/orchestration/failover",
+    "/api/orchestration/sync",
+    "/api/orchestration/config"
+  ],
+  "dependencies": [],
+  "settings": {
+    "load_balancing": "round-robin",
+    "health_check_interval": 30,
+    "failover_threshold": 3,
+    "sync_enabled": true
+  }
+}

@@ -2,8 +2,8 @@
 
 Bot de checkout automatisé (Camoufox/Playwright) avec profils, configs par site, add-ons (monitoring, CAPTCHA, notifications, etc.).
 
-**Version** : 1.2.45 (fichier `VERSION` ; détails dans [CHANGELOG.md](CHANGELOG.md)).  
-[![Tests](https://github.com/OWNER/REPO/actions/workflows/tests.yml/badge.svg)](https://github.com/OWNER/REPO/actions/workflows/tests.yml) *(remplacer OWNER/REPO par votre dépôt GitHub)*
+**Version** : 1.2.47 (fichier `VERSION` ; détails dans [CHANGELOG.md](CHANGELOG.md)).  
+[![Tests](https://github.com/OWNER/REPO/actions/workflows/tests.yml/badge.svg)](https://github.com/OWNER/REPO/actions/workflows/tests.yml) [![Config check](https://github.com/OWNER/REPO/actions/workflows/config-check.yml/badge.svg)](https://github.com/OWNER/REPO/actions/workflows/config-check.yml) *(remplacer OWNER/REPO par votre dépôt GitHub)*
 
 **Sommaire** : [Démarrage rapide](#démarrage-rapide) · [Documentation](#documentation) · [Structure](#structure-du-projet) · [Prérequis](#prérequis) · [Tests](#tests) · [Référence rapide](#référence-rapide) · [Scripts](#scripts-utiles) · [Packaging](#packaging) · [Publication](#publication-tag) · [Développement](#développement) · [Pour aller plus loin](#pour-aller-plus-loin) · [Voir aussi](#voir-aussi)
 
@@ -53,10 +53,11 @@ Voir **Démarrage rapide**, **Scripts** et **Dépannage** dans [docs/guide.md](d
 | `SECURITY.md` | Politique de sécurité (signalement des vulnérabilités) |
 | `run_tests.bat` | Lancer les tests (70 tests, mode verbeux) sous Windows |
 | `run_tests_with_coverage.bat` | Lancer les tests avec rapport de couverture (Windows) ; utilise `.coveragerc` |
-| `.github/workflows/` | CI GitHub Actions (tests sur push/PR ; voir [Tests](#tests)) |
+| `.github/workflows/` | CI GitHub Actions : tests ([tests.yml](.github/workflows/tests.yml)), vérification configs ([config-check.yml](.github/workflows/config-check.yml) ; voir [Tests](#tests)) |
 | `.github/dependabot.yml` | Dependabot : mises à jour pip et github-actions (mensuel) |
 | `.github/PULL_REQUEST_TEMPLATE.md` | Modèle de PR (description, checklist tests/doc/couverture) ; voir [CONTRIBUTING.md](CONTRIBUTING.md) |
 | `.github/ISSUE_TEMPLATE/` | Modèles d'issues (Bug, Évolution) pour signaler un bug ou proposer une évolution |
+| `ROADMAPplansiterecorder robustesse.md` | Plan site recorder robustesse (Phase 1 et 2 ; récap Phase 2 : CLI, CI, doc) ; voir [Voir aussi](#voir-aussi) |
 
 ## Prérequis
 
@@ -67,7 +68,7 @@ Voir **Démarrage rapide**, **Scripts** et **Dépannage** dans [docs/guide.md](d
 
 ## Tests
 
-Depuis la racine : `python -m unittest discover -s tests -p test_*.py` (ajoutez `-v` pour le mode verbeux). Ou Launcher [15]. Sous Windows : double-cliquer sur `run_tests.bat` ou `run_tests_with_coverage.bat` (tests + rapport de couverture). Suite : **70 tests** (addons, migration, i18n, captcha). **Couverture** : `pip install -r requirements-dev.txt` (ou `pip install coverage`) puis `coverage run -m unittest discover -s tests -p test_*.py` et `coverage report -m` (ou `run_tests_with_coverage.bat`). Le fichier `.coveragerc` limite le rapport à `src/`, `addons/` et `scripts/`. **CI** : les tests (avec rapport de couverture) sont exécutés automatiquement sur GitHub Actions à chaque push et pull request (branches `main` / `master`) ; voir `.github/workflows/tests.yml`.
+Depuis la racine : `python -m unittest discover -s tests -p test_*.py` (ajoutez `-v` pour le mode verbeux). Ou Launcher [15]. Sous Windows : double-cliquer sur `run_tests.bat` ou `run_tests_with_coverage.bat` (tests + rapport de couverture). Suite : **70 tests** (addons, migration, i18n, captcha). **Couverture** : `pip install -r requirements-dev.txt` (ou `pip install coverage`) puis `coverage run -m unittest discover -s tests -p test_*.py` et `coverage report -m` (ou `run_tests_with_coverage.bat`). Le fichier `.coveragerc` limite le rapport à `src/`, `addons/` et `scripts/`. **CI** : les tests (avec rapport de couverture) sont exécutés automatiquement sur GitHub Actions à chaque push et pull request (branches `main` / `master`) ; voir `.github/workflows/tests.yml`. Un second workflow **config-check** (`.github/workflows/config-check.yml`) exécute `python scripts/cli.py verify-env --site-configs` et le lint des `site_configs/*.json`.
 
 ## Référence rapide
 
@@ -85,6 +86,7 @@ Voir [docs/guide.md](docs/guide.md#tests) pour la référence complète (ports, 
 - **API** : `python scripts/run_api.py` → http://127.0.0.1:8765/
 - **Validation sélecteurs (live)** : `python scripts/validate_selectors.py site_configs/norev.json --live`
 - **Migration configs** : `python -B src/auto_to_site_config.py --migrate` (ou `--dry-run`)
+- **CLI unifié** : `python scripts/cli.py backup|diff|merge|lint|validate|verify-env` (ex. `cli.py verify-env --site-configs`, `cli.py lint site_configs/norev.json`) ; voir [scripts/README.md](scripts/README.md)
 - **Menu en locale** : `python scripts/print_launcher_menu.py` (variable `LOCALE=en` pour l’anglais)
 
 ## Packaging
@@ -94,15 +96,15 @@ Voir [docs/guide.md](docs/guide.md#tests) pour la référence complète (ports, 
 
 ## Publication (tag)
 
-Pour publier une version (ex. v1.2.46) :
+Pour publier une version (ex. v1.2.49) :
 
 1. **Tests** : `python -m unittest discover -s tests -p test_*.py` (ou Launcher [15], ou `run_tests.bat`).
 2. **VERSION et CHANGELOG** : mettre à jour si besoin (section [X.Y.Z] dans CHANGELOG, fichier `VERSION`). Le numéro dans `VERSION` doit correspondre à la version que vous taguez (même X.Y.Z que la section CHANGELOG).
 3. **Tag et push** :
 
 ```bash
-git tag v1.2.46
-git push origin v1.2.46
+git tag v1.2.48
+git push origin v1.2.48
 ```
 
 ## Développement
@@ -125,6 +127,7 @@ Publier une version → section [Publication](#publication-tag). Backlog et évo
 - [data/README.md](data/README.md) — Fichiers de config (add-ons, settings)
 - [docs/guide.md](docs/guide.md) — Guide complet (config JSON, scripts, add-ons, dépannage)
 - [docs/plan_suite.md](docs/plan_suite.md) — Plan de livraison et évolutions récentes
+- [ROADMAPplansiterecorder robustesse.md](ROADMAPplansiterecorder robustesse.md) — Plan site recorder robustesse (Phase 1 et 2 ; récap CLI, CI, doc)
 - [scripts/README.md](scripts/README.md) — Scripts CLI et touches Launcher
 - [site_configs/README.md](site_configs/README.md) — Configurations par site
 - [tests/README.md](tests/README.md) — Lancer les tests (Launcher [15])

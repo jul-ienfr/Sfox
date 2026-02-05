@@ -1,0 +1,35 @@
+{
+  "name": "addon-testing",
+  "display_name": "Testing & QA",
+  "version": "1.0.0",
+  "description": "Suite de tests et QA - Test runner, coverage, performance testing",
+  "author": "Camoufox Team",
+  "category": "advanced",
+  "icon": "🧪",
+  "enabled": true,
+  "priority": 230,
+  "dashboard_integration": {
+    "tab": "advanced",
+    "section": {
+      "id": "testing",
+      "title": "🧪 Testing",
+      "order": 25,
+      "collapsible": true
+    }
+  },
+  "api_routes": [
+    "/api/testing/status",
+    "/api/testing/discover",
+    "/api/testing/run",
+    "/api/testing/stop",
+    "/api/testing/coverage",
+    "/api/testing/reports",
+    "/api/testing/trends"
+  ],
+  "dependencies": [],
+  "settings": {
+    "default_timeout": 300,
+    "coverage_enabled": true,
+    "verbose": true
+  }
+}

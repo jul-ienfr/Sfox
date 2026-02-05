@@ -3,5 +3,36 @@
   "version": "1.0.0",
   "description": "Notifications (email, Discord, etc.) et webhooks",
   "min_core_version": "1.0",
-  "hooks_used": ["on_checkout_success", "on_checkout_failure"]
+  "hooks_used": ["on_checkout_success", "on_checkout_failure"],
+  "dashboard_integration": {
+    "tab_id": "notifications",
+    "tab_name": "📱 Notifications",
+    "tab_order": 12,
+    "sections": [
+      {
+        "id": "notification-center",
+        "title": "Centre de Notifications",
+        "order": 1,
+        "component": "notifications-center"
+      },
+      {
+        "id": "notification-config",
+        "title": "Configuration Alertes",
+        "order": 2,
+        "component": "notifications-config"
+      },
+      {
+        "id": "notification-channels",
+        "title": "Canaux de Notification",
+        "order": 3,
+        "component": "notifications-channels"
+      },
+      {
+        "id": "webhook-config",
+        "title": "Webhooks",
+        "order": 4,
+        "component": "webhooks-config"
+      }
+    ]
+  }
 }

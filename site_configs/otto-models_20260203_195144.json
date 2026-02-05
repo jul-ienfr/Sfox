@@ -1,0 +1,610 @@
+{
+  "config_version": "1.0",
+  "_generated_by": "auto_to_site_config.py",
+  "_generated_at": "2026-02-03T19:51:44.781148",
+  "_source_file": "otto-models_2026-02-02_19-15-16_auto.json",
+  "domains": [
+    "otto-models.com"
+  ],
+  "speed_profile": "rapide",
+  "settings": {
+    "_comment": "Préférences par défaut (surchargeables par profil)",
+    "use_full_country_name": true,
+    "max_limited_edition_pieces": 150,
+    "checkout_method_preference": "guest",
+    "shipping_method_preference": "chronopost_pickup",
+    "payment_method_preference": "mollie_card"
+  },
+  "human_behavior": {
+    "_comment": "Comportement humain simulé",
+    "mouse_steps": 3,
+    "click_duration": 0.1,
+    "typing_delay": [
+      28,
+      85
+    ],
+    "after_step_delay": [
+      0.2,
+      0.55
+    ],
+    "scroll_before_click": true
+  },
+  "retry": {
+    "_comment": "Nombre de tentatives avant échec",
+    "navigation_max_attempts": 3,
+    "phase_max_attempts": 3,
+    "field_max_attempts": 3,
+    "delay_between_attempts_sec": 2
+  },
+  "execution_settings": {
+    "max_retries": 3,
+    "max_field_retries": 3,
+    "wait_between_phases": 1.0,
+    "wait_after_verify": 1.0,
+    "phase_ready_timeout_ms": 6000,
+    "phase_element_wait_ms": 800,
+    "phase_5_ready_timeout_ms": 18000,
+    "phase_5_iframe_wait_selector": "",
+    "phase_5_skip_reload": false,
+    "phase_5_initial_wait_sec": 2,
+    "detect_phase_dynamically": true,
+    "log_mode": "ALL",
+    "check_errors_per_field": false,
+    "check_errors_after_verify": true,
+    "digit_keywords": [
+      "phone",
+      "card",
+      "cvv",
+      "expiry",
+      "zip",
+      "postal"
+    ],
+    "final_phase_wait": {
+      "enabled": true,
+      "wait_seconds": 8,
+      "network_idle_timeout_ms": 15000,
+      "confirmation_timeout_ms": 12000,
+      "confirmation_selectors": [
+        "[class*='confirmation']",
+        "[class*='success']",
+        "[class*='thank-you']",
+        "[class*='order-complete']",
+        "[class*='order-confirmation']",
+        "#order-confirmation"
+      ]
+    },
+    "error_handlers": [],
+    "pre_purchase_wait": {
+      "enabled": false,
+      "wait_for_selector": "",
+      "check_interval_seconds": 2,
+      "timeout_seconds": 300
+    },
+    "cart_verification": {
+      "_comment": "Vérification du panier avant checkout",
+      "enabled": true,
+      "smart_cart_enabled": true,
+      "max_retries": 3,
+      "wait_after_goto_seconds": 4,
+      "cart_item_container_selector": "form[action*='/cart'] tr, .cart-item, .cart__item, .CartItem, .line-item, .LineItem, .product-item",
+      "cart_item_link_selector": "a[href*='/products/']:not(:has(img))",
+      "remove_item_selector": "button[aria-label*='Supprimer'], button[aria-label*='Remove'], a[href*='remove'], .cart-remove, [data-action='remove'], button.cart__remove, a.cart__remove",
+      "cart_drawer_selector": "#CartDrawer, .drawer.active, .drawer.visible, [class*='drawer'][class*='open'], .drawer--is-open, .cart-drawer, [id*='cart-drawer'], [class*='cart-drawer'], .drawer[open], details.drawer[open]",
+      "cart_drawer_visible_timeout_ms": 4000,
+      "cart_drawer_optional": true,
+      "add_to_cart_max_retries": 1
+    },
+    "challenge_detection": {
+      "_comment": "Configuration détection et résolution de challenges (CAPTCHA, Cloudflare)",
+      "flaresolverr_url": "http://localhost:8191/v1",
+      "flaresolverr_max_timeout_ms": 60000,
+      "flaresolverr_request_timeout_sec": 65,
+      "flaresolverr_reload_timeout_ms": 60000,
+      "flaresolverr_post_reload_delay_sec": 1.0,
+      "recaptcha_audio_button_timeout_ms": 5000,
+      "recaptcha_audio_post_click_delay_sec": 1.5,
+      "recaptcha_audio_download_timeout_sec": 15,
+      "recaptcha_audio_post_submit_delay_sec": 2.0,
+      "recaptcha_audio_language": "en-US",
+      "recaptcha_audio_extensions": [
+        "mp3",
+        "wav"
+      ],
+      "tesseract_image_timeout_ms": 2000,
+      "tesseract_max_text_length": 20,
+      "tesseract_preview_length": 8,
+      "tesseract_post_fill_delay_sec": 0.5,
+      "turnstile_post_inject_delay_sec": 2.0,
+      "cloudflare_domain": "challenges.cloudflare.com",
+      "trigger_selector_timeout_ms": 500,
+      "body_text_timeout_ms": 2000
+    }
+  },
+  "engine_settings": {
+    "_comment": "Paramètres moteur d'injection",
+    "wait_after_button_click": 2.5,
+    "wait_after_phase_verify": 1.2,
+    "wait_after_verify": 1.0,
+    "scroll_into_view_timeout_ms": 5000,
+    "click_timeout_ms": 5000,
+    "find_element_iframe_timeout_ms": 2000,
+    "check_errors_after_verify": true,
+    "pre_purchase_wait": {
+      "_comment": "Attente avant disponibilité produit (drops)",
+      "enabled": true,
+      "wait_for_selector": "button[name='add']:not([disabled])",
+      "check_interval_seconds": 5,
+      "timeout_seconds": 3600,
+      "verbose_wait": true
+    },
+    "error_handlers": [
+      {
+        "trigger_text": "incorrect",
+        "fatal_if_match": false,
+        "check_timing": "after_verify"
+      },
+      {
+        "trigger_text": "paiement a échoué",
+        "fatal_if_match": true,
+        "check_timing": "after_verify"
+      }
+    ]
+  },
+  "phases_order": [
+    "phase_1",
+    "phase_2",
+    "phase_3",
+    "phase_4"
+  ],
+  "injection_phases": {
+    "phase_1": [
+      "ajouter_au_panier",
+      "ajouter_au_panier_2",
+      "commander",
+      "commander_2",
+      "commander_3",
+      "commander_4",
+      "gender"
+    ],
+    "phase_2": [
+      "first_name"
+    ],
+    "phase_3": [
+      "last_name",
+      "email",
+      "password",
+      "last_name_2",
+      "accept_terms",
+      "continuer",
+      "continuer_2",
+      "alias_facultatif",
+      "address",
+      "zip_code",
+      "city",
+      "state",
+      "phone",
+      "continuer_3",
+      "address_2",
+      "chronorelais",
+      "continuer_4",
+      "continuer_5",
+      "paiment_par_cb",
+      "accept_terms_2",
+      "accept_terms_3",
+      "passer_la_commande",
+      "passer_la_commande_2",
+      "PaylineWidgetIframe",
+      "expiry"
+    ],
+    "phase_4": [
+      "PaylineWidgetIframe_2",
+      "payer_par_carte",
+      "payer_par_carte_2",
+      "PaylineWidgetIframe_3",
+      "expiry_2",
+      "payer_par_carte_3",
+      "payer_par_carte_4",
+      "PaylineWidgetIframe_4",
+      "payer_par_carte_5",
+      "payer_par_carte_6"
+    ]
+  },
+  "checkboxes": {
+    "last_name_2": {
+      "selector": "input[id^='f-customer_privacy']",
+      "wait_after": 0.5,
+      "verification_method": "visual"
+    },
+    "accept_terms": {
+      "selector": "input[id^='f-psgdpr']",
+      "wait_after": 0.5,
+      "verification_method": "visual"
+    },
+    "accept_terms_2": {
+      "selector": "#conditions_to_approve[terms-and-conditions]",
+      "wait_after": 0.5,
+      "verification_method": "visual"
+    }
+  },
+  "selectors": {
+    "ajouter_au_panier": {
+      "interaction": "button",
+      "selector": "button:has-text(\"Ajouter au panier\")",
+      "selector_alt": [
+        "button.btn.btn-primary"
+      ],
+      "execute_in_order": true,
+      "wait_after": 2.0
+    },
+    "ajouter_au_panier_2": {
+      "interaction": "button",
+      "selector": "#add-to-cart-or-refresh > div.product-add-to-cart.js-product-add-to-cart:nth-of-type(2) > div.product-quantity.d-flex.mb-1 > div.add.mr-1.mb-1:nth-of-type(2) > button.btn.btn-primary.add-to-cart",
+      "execute_in_order": true,
+      "wait_after": 2.0
+    },
+    "commander": {
+      "interaction": "button",
+      "selector": "a:has-text(\"Commander\")",
+      "selector_alt": [
+        "a.btn.btn-primary"
+      ],
+      "execute_in_order": true,
+      "wait_after": 2.0
+    },
+    "commander_2": {
+      "interaction": "button",
+      "selector": "#blockcart-modal > div.modal-dialog > div.modal-content > div.modal-footer:nth-of-type(3) > a.btn.btn-primary.btn-block",
+      "execute_in_order": true,
+      "wait_after": 2.0
+    },
+    "commander_3": {
+      "interaction": "button",
+      "selector": "a:has-text(\"Commander\")",
+      "selector_alt": [
+        "a.btn.btn-primary"
+      ],
+      "execute_in_order": true,
+      "wait_after": 2.0
+    },
+    "commander_4": {
+      "interaction": "button",
+      "selector": "div.cart-grid-right.col-12.col-lg-4:nth-of-type(2) > div.card.cart-summary > div.card-body:nth-of-type(3) > div.checkout.cart-detailed-actions.js-cart-detailed-actions > div.text-right.text-sm-center > a.btn.btn-primary",
+      "execute_in_order": true,
+      "wait_after": 2.0
+    },
+    "gender": {
+      "interaction": "input",
+      "selector": "input[id^='f-id_gender'][id$='-1']",
+      "selector_alt": [
+        "input[name='id_gender']",
+        "input[name*='id_gender']",
+        "input[aria-label*='Monsieur']",
+        "label:has-text('Monsieur') + input",
+        "input[placeholder*='Monsieur']"
+      ],
+      "verify_as": "text"
+    },
+    "first_name": {
+      "interaction": "input",
+      "selector": "input[id^='f-firstname']",
+      "selector_alt": [
+        "input[name='firstname']",
+        "input[name*='firstname']",
+        "input[aria-label*='Prénom']",
+        "label:has-text('Prénom') + input",
+        "input[placeholder*='Prénom']"
+      ],
+      "verify_as": "text",
+      "autocomplete_aware": true
+    },
+    "last_name": {
+      "interaction": "input",
+      "selector": "input[id^='f-lastname']",
+      "selector_alt": [
+        "input[name='lastname']",
+        "input[name*='lastname']",
+        "input[aria-label*='Nom']",
+        "label:has-text('Nom') + input",
+        "input[placeholder*='Nom']"
+      ],
+      "verify_as": "text",
+      "autocomplete_aware": true
+    },
+    "email": {
+      "interaction": "input",
+      "selector": "input[id^='f-email']",
+      "selector_alt": [
+        "input[name='email']",
+        "input[name*='email']",
+        "input[aria-label*='E-mail']",
+        "label:has-text('E-mail') + input",
+        "input[placeholder*='E-mail']"
+      ],
+      "verify_as": "text",
+      "autocomplete_aware": true
+    },
+    "password": {
+      "interaction": "input",
+      "selector": "input[id^='f-password']",
+      "selector_alt": [
+        "input[name='password']",
+        "input[name*='password']",
+        "input[aria-label*='Mot de passe']",
+        "label:has-text('Mot de passe') + input",
+        "input[placeholder*='Mot de passe']"
+      ],
+      "verify_as": "text"
+    },
+    "continuer": {
+      "interaction": "button",
+      "selector": "button:has-text(\"Continuer\")",
+      "selector_alt": [
+        "button.continue.btn"
+      ],
+      "execute_in_order": true,
+      "wait_after": 2.0
+    },
+    "continuer_2": {
+      "interaction": "button",
+      "selector": "#customer-form > footer.form-footer.text-center.mt-3 > div.text-right > button.continue.btn.btn-primary",
+      "execute_in_order": true,
+      "wait_after": 2.0
+    },
+    "alias_facultatif": {
+      "interaction": "input",
+      "selector": "input[id^='f-alias']",
+      "selector_alt": [
+        "input[name='alias']",
+        "input[name*='alias']",
+        "input[aria-label*='Alias']",
+        "label:has-text('Alias') + input",
+        "input[placeholder*='Alias']"
+      ],
+      "verify_as": "text"
+    },
+    "address": {
+      "interaction": "input",
+      "selector": "input[id^='f-address1']",
+      "selector_alt": [
+        "input[aria-label*='Adresse']",
+        "label:has-text('Adresse') + input",
+        "input[placeholder*='Adresse']",
+        "#f-address1_61093"
+      ],
+      "verify_as": "text",
+      "autocomplete_aware": true
+    },
+    "zip_code": {
+      "interaction": "input",
+      "selector": "input[id^='f-postcode']",
+      "selector_alt": [
+        "input[name='postcode']",
+        "input[name*='postcode']",
+        "input[aria-label*='Code postal']",
+        "label:has-text('Code postal') + input",
+        "input[placeholder*='Code postal']"
+      ],
+      "verify_as": "digits_only",
+      "autocomplete_aware": true
+    },
+    "city": {
+      "interaction": "input",
+      "selector": "input[id^='f-city']",
+      "selector_alt": [
+        "input[name='city']",
+        "input[name*='city']",
+        "input[aria-label*='Ville']",
+        "label:has-text('Ville') + input",
+        "input[placeholder*='Ville']"
+      ],
+      "verify_as": "text",
+      "autocomplete_aware": true
+    },
+    "state": {
+      "interaction": "dropdown",
+      "selector": "select[id^='f-id_state']",
+      "selector_alt": [
+        "select[name='id_state']",
+        "select[name*='id_state']",
+        "select[aria-label*='État']",
+        "label:has-text('État') + select",
+        "select[placeholder*='État']"
+      ],
+      "autocomplete_aware": true
+    },
+    "phone": {
+      "interaction": "input",
+      "selector": "input[id^='f-phone_mobile']",
+      "selector_alt": [
+        "input[name='phone_mobile']",
+        "input[name*='phone_mobile']",
+        "input[aria-label*='Téléphone mobile']",
+        "label:has-text('Téléphone mobile') + input",
+        "input[placeholder*='Téléphone mobile']"
+      ],
+      "verify_as": "digits_only"
+    },
+    "continuer_3": {
+      "interaction": "button",
+      "selector": "button:has-text(\"Continuer\")",
+      "selector_alt": [
+        "button.continue.btn"
+      ],
+      "execute_in_order": true,
+      "wait_after": 2.0
+    },
+    "address_2": {
+      "interaction": "button",
+      "selector": "#delivery-address > div.js-address-form.user-form.user-form--sm > footer.form-footer.text-center.mt-3 > div.d-flex.align-items-center.justify-content-end > button.continue.btn.btn-primary",
+      "execute_in_order": true,
+      "wait_after": 2.0,
+      "autocomplete_aware": true
+    },
+    "chronorelais": {
+      "interaction": "button",
+      "selector": "input[name='chronorelaisSelect']",
+      "selector_alt": [
+        "input[name='chronorelaisSelect'][value='868BQ']",
+        "#bt868BQ"
+      ],
+      "verify_as": "text",
+      "execute_in_order": true,
+      "wait_after": 2.0
+    },
+    "continuer_4": {
+      "interaction": "button",
+      "selector": "button:has-text(\"Continuer\")",
+      "selector_alt": [
+        "button.continue.btn"
+      ],
+      "execute_in_order": true,
+      "wait_after": 2.0
+    },
+    "continuer_5": {
+      "interaction": "button",
+      "selector": "#js-delivery > div.text-right.mt-3:nth-of-type(2) > button.continue.btn.btn-primary",
+      "execute_in_order": true,
+      "wait_after": 2.0
+    },
+    "paiment_par_cb": {
+      "interaction": "input",
+      "selector": "#payment-option-3",
+      "selector_alt": [
+        "input[aria-label*='Paiment par CB']",
+        "label:has-text('Paiment par CB') + input",
+        "input[placeholder*='Paiment par CB']"
+      ],
+      "verify_as": "text"
+    },
+    "accept_terms_3": {
+      "interaction": "input",
+      "selector": "#conditions_to_approve[verif-infos]",
+      "selector_alt": [
+        "input[aria-label*='Je confirme avoir vérifié les']",
+        "label:has-text('Je confirme avoir vérifié les') + input",
+        "input[placeholder*='Je confirme avoir vérifié les']"
+      ],
+      "verify_as": "text"
+    },
+    "passer_la_commande": {
+      "interaction": "button",
+      "selector": "button:has-text(\"Passer la commande\")",
+      "selector_alt": [
+        "button.btn.btn-primary"
+      ],
+      "execute_in_order": true,
+      "wait_after": 2.0
+    },
+    "passer_la_commande_2": {
+      "interaction": "button",
+      "selector": "#payment-confirmation > div.ps-shown-by-js > div.text-center > button.btn.btn-primary.btn-lg",
+      "execute_in_order": true,
+      "wait_after": 2.0
+    },
+    "PaylineWidgetIframe": {
+      "interaction": "input",
+      "selector": "#PaylineWidgetIframe > input.input.visa.identified",
+      "verify_as": "text"
+    },
+    "expiry": {
+      "interaction": "input",
+      "selector": "#pl-pm-cards_4-expirationDate",
+      "selector_alt": [
+        "input[aria-label*='Date d'expiration']",
+        "label:has-text('Date d'expiration') + input",
+        "input[placeholder*='Date d'expiration']"
+      ],
+      "verify_as": "text"
+    },
+    "PaylineWidgetIframe_2": {
+      "interaction": "input",
+      "selector": "#PaylineWidgetIframe > input.input",
+      "verify_as": "text"
+    },
+    "payer_par_carte": {
+      "interaction": "button",
+      "selector": "button:has-text(\"Payer par carte\")",
+      "selector_alt": [
+        "#pl-pm-cards_4-payBtn"
+      ],
+      "execute_in_order": true,
+      "wait_after": 2.0
+    },
+    "payer_par_carte_2": {
+      "interaction": "button",
+      "selector": "button:has-text(\"Payer par carte\")",
+      "selector_alt": [
+        "#pl-pm-cards_4-payBtn"
+      ],
+      "execute_in_order": true,
+      "wait_after": 2.0
+    },
+    "PaylineWidgetIframe_3": {
+      "interaction": "input",
+      "selector": "#PaylineWidgetIframe > input.input.visa.identified",
+      "verify_as": "text"
+    },
+    "expiry_2": {
+      "interaction": "input",
+      "selector": "#pl-pm-cards_8-expirationDate",
+      "selector_alt": [
+        "input[aria-label*='Date d'expiration']",
+        "label:has-text('Date d'expiration') + input",
+        "input[placeholder*='Date d'expiration']"
+      ],
+      "verify_as": "text"
+    },
+    "payer_par_carte_3": {
+      "interaction": "button",
+      "selector": "button:has-text(\"Payer par carte\")",
+      "selector_alt": [
+        "#pl-pm-cards_8-payBtn"
+      ],
+      "execute_in_order": true,
+      "wait_after": 2.0
+    },
+    "payer_par_carte_4": {
+      "interaction": "button",
+      "selector": "button:has-text(\"Payer par carte\")",
+      "selector_alt": [
+        "#pl-pm-cards_8-payBtn"
+      ],
+      "execute_in_order": true,
+      "wait_after": 2.0
+    },
+    "PaylineWidgetIframe_4": {
+      "interaction": "input",
+      "selector": "#PaylineWidgetIframe > input.input",
+      "verify_as": "text"
+    },
+    "payer_par_carte_5": {
+      "interaction": "button",
+      "selector": "button:has-text(\"Payer par carte\")",
+      "selector_alt": [
+        "#pl-pm-cards_8-payBtn"
+      ],
+      "execute_in_order": true,
+      "wait_after": 2.0
+    },
+    "payer_par_carte_6": {
+      "interaction": "button",
+      "selector": "button:has-text(\"Payer par carte\")",
+      "selector_alt": [
+        "#pl-pm-cards_8-payBtn"
+      ],
+      "execute_in_order": true,
+      "wait_after": 2.0
+    }
+  },
+  "checkout_methods": {
+    "guest": {
+      "description": "Mode invité, remplissage manuel du formulaire",
+      "target_phase": "",
+      "steps": []
+    }
+  },
+  "shipping_methods": {},
+  "payment_methods": {},
+  "field_transforms": {},
+  "_platform": "prestashop"
+}

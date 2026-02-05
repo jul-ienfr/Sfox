@@ -3,5 +3,16 @@
   "version": "1.0.0",
   "description": "Audit trail (actions, résultats, horodatage)",
   "min_core_version": "1.0",
-  "hooks_used": ["before_run", "on_checkout_success", "on_checkout_failure"]
+  "hooks_used": ["before_run", "on_checkout_success", "on_checkout_failure"],
+  "dashboard_integration": {
+    "tab_id": "security",
+    "sections": [
+      {
+        "id": "audit-log",
+        "title": "Journal d'Audit",
+        "order": 4,
+        "component": "audit-log-viewer"
+      }
+    ]
+  }
 }

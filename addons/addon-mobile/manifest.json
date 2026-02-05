@@ -1,0 +1,18 @@
+{
+  "name": "addon-mobile",
+  "version": "1.0.0",
+  "description": "Mode mobile (section 39) : sélecteurs alternatifs (selector_mobile, selector_alt_mobile) lorsque le profil est mobile",
+  "min_core_version": "1.0",
+  "hooks_used": ["config_loaded"],
+  "dashboard_integration": {
+    "tab_id": "configuration",
+    "sections": [
+      {
+        "id": "mobile-config",
+        "title": "Configuration Mobile",
+        "order": 5,
+        "component": "mobile-config"
+      }
+    ]
+  }
+}

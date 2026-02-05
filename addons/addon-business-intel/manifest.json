@@ -1,0 +1,35 @@
+{
+  "name": "addon-business-intel",
+  "display_name": "Business Intelligence",
+  "version": "1.0.0",
+  "description": "Analytics business - ROI, KPIs, forecasting, executive dashboards",
+  "author": "Camoufox Team",
+  "category": "bonus",
+  "icon": "💰",
+  "enabled": true,
+  "priority": 300,
+  "dashboard_integration": {
+    "tab": "analytics",
+    "section": {
+      "id": "business-intel",
+      "title": "💰 Business Intel",
+      "order": 30,
+      "collapsible": true
+    }
+  },
+  "api_routes": [
+    "/api/bi/roi",
+    "/api/bi/kpis",
+    "/api/bi/funnel",
+    "/api/bi/forecast",
+    "/api/bi/scenarios",
+    "/api/bi/executive-summary"
+  ],
+  "dependencies": [],
+  "settings": {
+    "currency": "EUR",
+    "cost_per_run": 0.05,
+    "revenue_per_success": 10.0,
+    "target_success_rate": 0.75
+  }
+}

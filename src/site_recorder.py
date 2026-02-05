@@ -3,9 +3,14 @@
 """
 Site Recorder - Capture d'actions manuelles pour créer des configurations de sites
 
-Ce script ouvre un navigateur Camoufox et enregistre toutes les actions manuelles
-(clics, frappes, navigations, scrolls) pour faciliter la création de fichiers JSON
-de configuration pour de nouveaux sites.
+Ce script ouvre un navigateur (Camoufox par défaut, ou Chromium) et enregistre
+toutes les actions manuelles (clics, frappes, navigations, scrolls) pour
+faciliter la création de fichiers JSON de configuration pour de nouveaux sites.
+
+Conformité plan §9 (Améliorations site_recorder) :
+- Attente page : wait_for_load_state("domcontentloaded") avant injection du recorder.
+- Camoufox par défaut et humanize=True à l'enregistrement (cohérence avec checkout).
+- Données enrichies : session transmise à generate_site_config_from_session avec events complets.
 
 Contrôles clavier :
 - F1 : Marquer une nouvelle PHASE (pour découper le checkout en étapes)
@@ -192,7 +197,7 @@ def create_session_folder(site_name: str) -> Path:
 LAST_RECORDER_FILE = DATA_DIR / "last_recorder.json"
 
 
-def save_last_recorder_session(profile_name: Optional[str], device_key: Optional[str], url: str, browser_type: str = "chromium"):
+def save_last_recorder_session(profile_name: Optional[str], device_key: Optional[str], url: str, browser_type: str = "camoufox"):
     """Sauvegarde la dernière combinaison profil + URL + navigateur utilisée."""
     try:
         data = {
@@ -493,10 +498,10 @@ def generate_chrome_fingerprint_from_camoufox(camoufox_fp: dict) -> dict:
 
 # ========== RECORDER PRINCIPAL ==========
 class SiteRecorder:
-    def __init__(self, profile_name: Optional[str] = None, device_key: Optional[str] = None, browser_type: str = "chromium"):
+    def __init__(self, profile_name: Optional[str] = None, device_key: Optional[str] = None, browser_type: str = "camoufox"):
         self.profile_name = profile_name
         self.device_key = device_key
-        self.browser_type = browser_type  # 'chromium', 'chromium-fp' ou 'camoufox'
+        self.browser_type = browser_type  # 'chromium', 'chromium-fp' ou 'camoufox' (défaut: cohérence avec checkout)
         self.pm = None
         self.page = None
         self.browser = None
@@ -1075,12 +1080,12 @@ class SiteRecorder:
         return True
     
     def _launch_camoufox(self, fingerprint: dict, camoufox_config: dict, is_mobile: bool):
-        """Lance Camoufox."""
+        """Lance Camoufox (plan §9.1 : humanize=True pour enregistrement réaliste)."""
         from camoufox.sync_api import Camoufox
         
         camoufox_kw = {
             "headless": False,
-            "humanize": True,
+            "humanize": True,  # plan §9.1 – mouvement souris similaire au checkout réel
             "config": camoufox_config if camoufox_config else None,
             "i_know_what_im_doing": True,
         }
@@ -1329,12 +1334,13 @@ class SiteRecorder:
             
             self.last_url = self.page.url
             
-            # 7. Attendre que la page soit bien chargée
+            # 7. Attendre que la page soit chargée avant d'injecter le recorder (plan §9.1 – Playwright)
+            #    Garantit que le DOM est prêt et évite capture sur page vide.
             try:
                 self.page.wait_for_load_state("domcontentloaded", timeout=10000)
-            except:
+            except Exception:
                 pass
-            
+
             # 8. Injecter manuellement les listeners (double sécurité)
             time.sleep(0.5)  # Petit délai pour le DOM
             try:
@@ -1448,8 +1454,8 @@ def select_browser() -> Optional[str]:
     print(f"\n{Colors.CYAN}╔══════════════════════════════════════════════════════════════╗{Colors.RESET}")
     print(f"{Colors.CYAN}║{Colors.RESET}             {Colors.BOLD}{Colors.YELLOW}CHOIX DU NAVIGATEUR{Colors.RESET}                          {Colors.CYAN}║{Colors.RESET}")
     print(f"{Colors.CYAN}╠══════════════════════════════════════════════════════════════╣{Colors.RESET}")
-    print(f"{Colors.CYAN}║{Colors.RESET}  {Colors.GREEN}[C]{Colors.RESET} Chromium Standard {Colors.GREEN}(RECOMMANDÉ - capture fiable){Colors.RESET}   {Colors.CYAN}║{Colors.RESET}")
-    print(f"{Colors.CYAN}║{Colors.RESET}  {Colors.YELLOW}[F]{Colors.RESET} Camoufox/Firefox (avec fingerprint/cookies profil)   {Colors.CYAN}║{Colors.RESET}")
+    print(f"{Colors.CYAN}║{Colors.RESET}  {Colors.GREEN}[F]{Colors.RESET} Camoufox/Firefox {Colors.GREEN}(RECOMMANDÉ - cohérence checkout){Colors.RESET}   {Colors.CYAN}║{Colors.RESET}")
+    print(f"{Colors.CYAN}║{Colors.RESET}  {Colors.YELLOW}[C]{Colors.RESET} Chromium Standard (capture fiable)                    {Colors.CYAN}║{Colors.RESET}")
     print(f"{Colors.CYAN}║{Colors.RESET}  {Colors.MAGENTA}[P]{Colors.RESET} fingerprint-chromium (anti-détection, capture limitée){Colors.CYAN}║{Colors.RESET}")
     print(f"{Colors.CYAN}║{Colors.RESET}  {Colors.RED}[Q]{Colors.RESET} Annuler                                              {Colors.CYAN}║{Colors.RESET}")
     print(f"{Colors.CYAN}╚══════════════════════════════════════════════════════════════╝{Colors.RESET}")
@@ -1472,10 +1478,13 @@ def select_browser() -> Optional[str]:
         return "camoufox"
     
     try:
-        choice = input(f"\n{Colors.CYAN}  Votre choix (C/F/P/Q) : {Colors.RESET}").strip().upper()
+        choice = input(f"\n{Colors.CYAN}  Votre choix (F/C/P/Q, Entrée=Camoufox) : {Colors.RESET}").strip().upper()
         
         if choice == "Q":
             return None
+        elif choice == "F":
+            print(f"{Colors.GREEN}[OK] Navigateur: Camoufox{Colors.RESET}")
+            return "camoufox"
         elif choice == "C":
             if chromium_ok:
                 print(f"{Colors.GREEN}[OK] Navigateur: Chromium Standard (capture fiable){Colors.RESET}")
@@ -1483,9 +1492,6 @@ def select_browser() -> Optional[str]:
             else:
                 print(f"{Colors.YELLOW}[!] Chromium Standard non disponible, utilisation de Camoufox{Colors.RESET}")
                 return "camoufox"
-        elif choice == "F":
-            print(f"{Colors.GREEN}[OK] Navigateur: Camoufox{Colors.RESET}")
-            return "camoufox"
         elif choice == "P":
             if chromium_fp_ok:
                 print(f"{Colors.GREEN}[OK] Navigateur: fingerprint-chromium (anti-détection){Colors.RESET}")
@@ -1495,13 +1501,9 @@ def select_browser() -> Optional[str]:
                 print(f"{Colors.YELLOW}[!] fingerprint-chromium non disponible, utilisation de Camoufox{Colors.RESET}")
                 return "camoufox"
         else:
-            # Par défaut Chromium Standard si disponible
-            if chromium_ok:
-                print(f"{Colors.GREEN}[OK] Navigateur: Chromium Standard (défaut){Colors.RESET}")
-                return "chromium"
-            else:
-                print(f"{Colors.GREEN}[OK] Navigateur: Camoufox (défaut){Colors.RESET}")
-                return "camoufox"
+            # Par défaut Camoufox (plan §9.1 – cohérence avec le checkout)
+            print(f"{Colors.GREEN}[OK] Navigateur: Camoufox (défaut){Colors.RESET}")
+            return "camoufox"
     except (KeyboardInterrupt, EOFError):
         return None
 
@@ -1702,7 +1704,7 @@ def main():
                 profile_name = last_session.get("profile_name")
                 device_key = last_session.get("device_key")
                 start_url = last_session.get("url", "")
-                browser_type = last_session.get("browser_type", "chromium")
+                browser_type = last_session.get("browser_type", "camoufox")
                 print(f"{Colors.GREEN}[OK] Profil: {profile_name or 'Mode Invité'}{Colors.RESET}")
                 print(f"{Colors.GREEN}[OK] Navigateur: {browser_type}{Colors.RESET}")
                 print(f"{Colors.GREEN}[OK] URL: {start_url[:60]}...{Colors.RESET}")

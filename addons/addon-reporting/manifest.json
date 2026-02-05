@@ -1,0 +1,42 @@
+{
+  "name": "addon-reporting",
+  "version": "1.0.0",
+  "description": "Reports, exports and analytics",
+  "author": "Camoufox Team",
+  "category": "reporting",
+  "priority": 90,
+  "dependencies": [],
+  "dashboard_integration": {
+    "tab": "reporting",
+    "tab_label": "📈 Reporting",
+    "sections": [
+      {
+        "id": "exports",
+        "label": "Exports",
+        "order": 1
+      },
+      {
+        "id": "reports",
+        "label": "Rapports",
+        "order": 2
+      },
+      {
+        "id": "dashboards",
+        "label": "Dashboards",
+        "order": 3
+      }
+    ],
+    "api_routes": [
+      "/api/reporting/export/csv",
+      "/api/reporting/export/json",
+      "/api/reporting/generate",
+      "/api/reporting/templates"
+    ]
+  },
+  "config": {
+    "export_formats": ["csv", "json", "txt"],
+    "report_types": ["summary", "detailed", "trends"],
+    "max_export_rows": 10000
+  },
+  "enabled": true
+}

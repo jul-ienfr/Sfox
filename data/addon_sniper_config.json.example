@@ -1,0 +1,53 @@
+{
+  "_comment": "Configuration du Sniper Bot - Achat instantané dès disponibilité",
+  "enabled": false,
+  "mode": "availability",
+  
+  "targets": [
+    {
+      "name": "Produit Drop 1",
+      "url": "https://example.com/product-limited",
+      "profile": "default",
+      "site_config": "example.json",
+      "drop_time_utc": "2026-03-15T09:00:00Z",
+      "monitor_interval_seconds": 3,
+      "availability_selector": "button[name='add']:not([disabled]), button.add-to-cart:not([disabled])",
+      "max_wait_seconds": 3600,
+      "_comment": "Mode availability: vérifie toutes les 3s si le bouton est actif"
+    },
+    {
+      "name": "Produit Drop 2",
+      "url": "https://shop.example.com/sneaker-drop",
+      "profile": "mobile",
+      "site_config": "shopify.json",
+      "drop_time_utc": "2026-03-20T18:00:00Z",
+      "monitor_interval_seconds": 5,
+      "availability_selector": "form[action*='/cart/add'] button[type='submit']:not([disabled])",
+      "max_wait_seconds": 7200,
+      "_comment": "Mode scheduled: attend jusqu'à l'heure exacte du drop"
+    }
+  ],
+  
+  "performance": {
+    "checkout_timeout_seconds": 90,
+    "max_concurrent_checkouts": 1,
+    "retry_on_failure": 3,
+    "retry_delay_seconds": 3,
+    "_comment": "Timeouts courts pour rapidité, retry automatique en cas d'échec"
+  },
+  
+  "notifications": {
+    "on_available": true,
+    "on_checkout_start": true,
+    "on_checkout_success": true,
+    "on_checkout_failure": true,
+    "_comment": "Notifications via addon-notifications (Discord, Slack, email)"
+  },
+  
+  "logging": {
+    "verbose": true,
+    "save_screenshots": true,
+    "save_path": "data/sniper_logs",
+    "_comment": "Logs détaillés et screenshots pour diagnostic"
+  }
+}

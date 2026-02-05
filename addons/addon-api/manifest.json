@@ -3,5 +3,16 @@
   "version": "1.0.0",
   "description": "API REST, rate limiting, health check",
   "min_core_version": "1.0",
-  "hooks_used": []
+  "hooks_used": [],
+  "dashboard_integration": {
+    "tab_id": "system",
+    "sections": [
+      {
+        "id": "api-server",
+        "title": "Serveur API",
+        "order": 5,
+        "component": "api-server-control"
+      }
+    ]
+  }
 }
