@@ -926,6 +926,212 @@ class _Handler(BaseHTTPRequestHandler):
             except Exception as e:
                 _send_json_response(self, {"error": str(e), "success": False})
         
+        # === AI-ML API ===
+        elif path_part == "/api/ai-ml/status":
+            try:
+                import sys
+                sys.path.insert(0, str(_ADDONS_DIR / "addon-ai-ml"))
+                from __init__ import get_model_status
+                _send_json_response(self, get_model_status())
+            except Exception as e:
+                _send_json_response(self, {"error": str(e), "trained": False})
+        
+        elif path_part == "/api/ai-ml/predict":
+            try:
+                import sys
+                sys.path.insert(0, str(_ADDONS_DIR / "addon-ai-ml"))
+                from __init__ import predict_success
+                parsed = urlparse(self.path)
+                params = parse_qs(parsed.query)
+                profile = params.get("profile", [""])[0]
+                url = params.get("url", [""])[0]
+                _send_json_response(self, predict_success(profile, url))
+            except Exception as e:
+                _send_json_response(self, {"error": str(e), "success": False})
+        
+        elif path_part == "/api/ai-ml/recommendations":
+            try:
+                import sys
+                sys.path.insert(0, str(_ADDONS_DIR / "addon-ai-ml"))
+                from __init__ import get_recommendations
+                _send_json_response(self, get_recommendations())
+            except Exception as e:
+                _send_json_response(self, {"error": str(e), "recommendations": []})
+        
+        # === Database API ===
+        elif path_part == "/api/database/status":
+            try:
+                import sys
+                sys.path.insert(0, str(_ADDONS_DIR / "addon-database"))
+                from __init__ import get_database_status
+                _send_json_response(self, get_database_status())
+            except Exception as e:
+                _send_json_response(self, {"error": str(e), "exists": False})
+        
+        elif path_part == "/api/database/stats":
+            try:
+                import sys
+                sys.path.insert(0, str(_ADDONS_DIR / "addon-database"))
+                from __init__ import get_run_stats
+                _send_json_response(self, get_run_stats())
+            except Exception as e:
+                _send_json_response(self, {"error": str(e), "total": 0})
+        
+        elif path_part == "/api/database/backups":
+            try:
+                import sys
+                sys.path.insert(0, str(_ADDONS_DIR / "addon-database"))
+                from __init__ import list_backups
+                _send_json_response(self, {"backups": list_backups()})
+            except Exception as e:
+                _send_json_response(self, {"error": str(e), "backups": []})
+        
+        # === Orchestration API ===
+        elif path_part == "/api/orchestration/instances":
+            try:
+                import sys
+                sys.path.insert(0, str(_ADDONS_DIR / "addon-orchestration"))
+                from __init__ import list_instances
+                _send_json_response(self, list_instances())
+            except Exception as e:
+                _send_json_response(self, {"error": str(e), "instances": []})
+        
+        elif path_part == "/api/orchestration/status":
+            try:
+                import sys
+                sys.path.insert(0, str(_ADDONS_DIR / "addon-orchestration"))
+                from __init__ import get_orchestration_status
+                _send_json_response(self, get_orchestration_status())
+            except Exception as e:
+                _send_json_response(self, {"error": str(e), "running": False})
+        
+        # === Testing API ===
+        elif path_part == "/api/testing/status":
+            try:
+                import sys
+                sys.path.insert(0, str(_ADDONS_DIR / "addon-testing"))
+                from __init__ import get_test_status
+                _send_json_response(self, get_test_status())
+            except Exception as e:
+                _send_json_response(self, {"error": str(e), "running": False})
+        
+        elif path_part == "/api/testing/discover":
+            try:
+                import sys
+                sys.path.insert(0, str(_ADDONS_DIR / "addon-testing"))
+                from __init__ import discover_tests
+                _send_json_response(self, discover_tests())
+            except Exception as e:
+                _send_json_response(self, {"error": str(e), "tests": {}})
+        
+        elif path_part == "/api/testing/reports":
+            try:
+                import sys
+                sys.path.insert(0, str(_ADDONS_DIR / "addon-testing"))
+                from __init__ import get_test_reports
+                _send_json_response(self, {"reports": get_test_reports()})
+            except Exception as e:
+                _send_json_response(self, {"error": str(e), "reports": []})
+        
+        # === Business Intel API ===
+        elif path_part == "/api/business-intel/kpis":
+            try:
+                import sys
+                sys.path.insert(0, str(_ADDONS_DIR / "addon-business-intel"))
+                from __init__ import get_kpis
+                _send_json_response(self, get_kpis())
+            except Exception as e:
+                _send_json_response(self, {"error": str(e), "kpis": {}})
+        
+        elif path_part == "/api/business-intel/roi":
+            try:
+                import sys
+                sys.path.insert(0, str(_ADDONS_DIR / "addon-business-intel"))
+                from __init__ import calculate_roi
+                parsed = urlparse(self.path)
+                params = parse_qs(parsed.query)
+                days = int(params.get("days", [30])[0])
+                _send_json_response(self, calculate_roi(days))
+            except Exception as e:
+                _send_json_response(self, {"error": str(e), "success": False})
+        
+        elif path_part == "/api/business-intel/forecast":
+            try:
+                import sys
+                sys.path.insert(0, str(_ADDONS_DIR / "addon-business-intel"))
+                from __init__ import forecast
+                parsed = urlparse(self.path)
+                params = parse_qs(parsed.query)
+                days = int(params.get("days", [30])[0])
+                _send_json_response(self, forecast(days))
+            except Exception as e:
+                _send_json_response(self, {"error": str(e), "success": False})
+        
+        # === DevOps API ===
+        elif path_part == "/api/devops/health":
+            try:
+                import sys
+                sys.path.insert(0, str(_ADDONS_DIR / "addon-devops"))
+                from __init__ import system_health
+                _send_json_response(self, system_health())
+            except Exception as e:
+                _send_json_response(self, {"error": str(e), "status": "error"})
+        
+        elif path_part == "/api/devops/docker":
+            try:
+                import sys
+                sys.path.insert(0, str(_ADDONS_DIR / "addon-devops"))
+                from __init__ import check_docker
+                _send_json_response(self, check_docker())
+            except Exception as e:
+                _send_json_response(self, {"error": str(e), "available": False})
+        
+        elif path_part == "/api/devops/pipeline":
+            try:
+                import sys
+                sys.path.insert(0, str(_ADDONS_DIR / "addon-devops"))
+                from __init__ import get_pipeline_status
+                _send_json_response(self, get_pipeline_status())
+            except Exception as e:
+                _send_json_response(self, {"error": str(e), "status": "unknown"})
+        
+        # === Gamification API ===
+        elif path_part == "/api/gamification/stats":
+            try:
+                import sys
+                sys.path.insert(0, str(_ADDONS_DIR / "addon-gamification"))
+                from __init__ import get_player_stats
+                _send_json_response(self, get_player_stats())
+            except Exception as e:
+                _send_json_response(self, {"error": str(e), "xp": 0, "level": 1})
+        
+        elif path_part == "/api/gamification/badges":
+            try:
+                import sys
+                sys.path.insert(0, str(_ADDONS_DIR / "addon-gamification"))
+                from __init__ import get_badges
+                _send_json_response(self, get_badges())
+            except Exception as e:
+                _send_json_response(self, {"error": str(e), "badges": []})
+        
+        elif path_part == "/api/gamification/leaderboard":
+            try:
+                import sys
+                sys.path.insert(0, str(_ADDONS_DIR / "addon-gamification"))
+                from __init__ import get_leaderboard
+                _send_json_response(self, get_leaderboard())
+            except Exception as e:
+                _send_json_response(self, {"error": str(e), "leaderboard": []})
+        
+        elif path_part == "/api/gamification/challenges":
+            try:
+                import sys
+                sys.path.insert(0, str(_ADDONS_DIR / "addon-gamification"))
+                from __init__ import get_daily_challenges
+                _send_json_response(self, {"challenges": get_daily_challenges()})
+            except Exception as e:
+                _send_json_response(self, {"error": str(e), "challenges": []})
+        
         else:
             self.send_response(404)
             self.end_headers()
@@ -1531,6 +1737,72 @@ class _Handler(BaseHTTPRequestHandler):
                 _send_json_response(self, {"error": "Script timeout", "status": "timeout"}, 500)
             except Exception as e:
                 _send_json_response(self, {"error": str(e), "status": "failed"}, 500)
+        
+        # === AI-ML POST API ===
+        elif path_part == "/api/ai-ml/train":
+            try:
+                import sys
+                sys.path.insert(0, str(_ADDONS_DIR / "addon-ai-ml"))
+                from __init__ import train_model
+                _send_json_response(self, train_model())
+            except Exception as e:
+                _send_json_response(self, {"error": str(e), "success": False})
+        
+        # === Database POST API ===
+        elif path_part == "/api/database/init":
+            try:
+                import sys
+                sys.path.insert(0, str(_ADDONS_DIR / "addon-database"))
+                from __init__ import init_database
+                _send_json_response(self, init_database())
+            except Exception as e:
+                _send_json_response(self, {"error": str(e), "success": False})
+        
+        elif path_part == "/api/database/backup":
+            try:
+                import sys
+                sys.path.insert(0, str(_ADDONS_DIR / "addon-database"))
+                from __init__ import create_backup
+                name = body.get("name") if body else None
+                _send_json_response(self, create_backup(name))
+            except Exception as e:
+                _send_json_response(self, {"error": str(e), "success": False})
+        
+        # === Testing POST API ===
+        elif path_part == "/api/testing/run":
+            try:
+                import sys
+                sys.path.insert(0, str(_ADDONS_DIR / "addon-testing"))
+                from __init__ import run_tests
+                suite = body.get("suite", "all") if body else "all"
+                _send_json_response(self, run_tests(suite=suite))
+            except Exception as e:
+                _send_json_response(self, {"error": str(e), "success": False})
+        
+        # === DevOps POST API ===
+        elif path_part == "/api/devops/pipeline/run":
+            try:
+                import sys
+                sys.path.insert(0, str(_ADDONS_DIR / "addon-devops"))
+                from __init__ import run_pipeline
+                stages = body.get("stages") if body else None
+                _send_json_response(self, run_pipeline(stages))
+            except Exception as e:
+                _send_json_response(self, {"error": str(e), "success": False})
+        
+        # === Gamification POST API ===
+        elif path_part == "/api/gamification/challenge/complete":
+            try:
+                import sys
+                sys.path.insert(0, str(_ADDONS_DIR / "addon-gamification"))
+                from __init__ import complete_challenge
+                challenge_id = body.get("challenge_id") if body else None
+                if not challenge_id:
+                    _send_json_response(self, {"error": "challenge_id required"}, 400)
+                    return
+                _send_json_response(self, complete_challenge(challenge_id))
+            except Exception as e:
+                _send_json_response(self, {"error": str(e), "success": False})
         
         else:
             self.send_response(404)
