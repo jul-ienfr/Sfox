@@ -72,6 +72,9 @@ class DashboardApp {
             this.data.addons = addons.addons || {};
             this.data.system = system;
 
+            // Masquer les onglets des addons désactivés
+            this.updateTabsVisibility();
+
             // Mettre à jour l'onglet actif avec les données
             this.updateCurrentTab();
             
@@ -80,6 +83,51 @@ class DashboardApp {
             console.error('❌ Error loading data:', error);
             this.showError('Erreur lors du chargement des données');
         }
+    }
+
+    /**
+     * Masquer/afficher les onglets en fonction des addons activés
+     */
+    updateTabsVisibility() {
+        // Mapping: nom d'onglet -> addon requis
+        const tabAddonMapping = {
+            'sandbox': 'addon-sandbox',
+            'logs': 'addon-log-viewer',
+        };
+
+        // Vérifier si un addon est activé
+        const isAddonEnabled = (addonName) => {
+            const addon = this.data.addons[addonName];
+            return addon && addon.enabled === true;
+        };
+
+        // Pour chaque onglet conditionnel
+        for (const [tabName, addonName] of Object.entries(tabAddonMapping)) {
+            const isEnabled = isAddonEnabled(addonName);
+            
+            // Masquer/afficher le nav-tab
+            const navTab = document.querySelector(`[data-tab="${tabName}"]`);
+            if (navTab) {
+                navTab.style.display = isEnabled ? '' : 'none';
+            }
+            
+            // Masquer/afficher le tab-content
+            const tabContent = document.getElementById(`tab-${tabName}`);
+            if (tabContent) {
+                tabContent.style.display = isEnabled ? '' : 'none';
+                if (!isEnabled) {
+                    tabContent.classList.remove('active');
+                }
+            }
+        }
+
+        // Si l'onglet actuel est masqué, rediriger vers Analytics
+        const currentNavTab = document.querySelector(`[data-tab="${this.currentTab}"]`);
+        if (currentNavTab && currentNavTab.style.display === 'none') {
+            this.switchTab('analytics');
+        }
+
+        console.log('📑 Tabs visibility updated based on enabled addons');
     }
 
     /**
