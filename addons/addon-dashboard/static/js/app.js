@@ -504,20 +504,22 @@ class DashboardApp {
         const templateCount = configs.filter(c => c.name.startsWith('_')).length;
         const productionCount = configs.length - templateCount;
 
+        const t = (key) => i18n?.t(key) || key;
+        
         container.innerHTML = `
             <!-- Toolbar -->
             <div class="config-toolbar">
                 <div class="toolbar-left">
                     <!-- Filtre type -->
                     <select id="config-filter" class="toolbar-select" onchange="window.dashboardApp.filterConfigs(this.value)">
-                        <option value="all" ${state.filter === 'all' ? 'selected' : ''}>📦 Toutes (${configs.length})</option>
-                        <option value="production" ${state.filter === 'production' ? 'selected' : ''}>🟢 Production (${productionCount})</option>
-                        <option value="template" ${state.filter === 'template' ? 'selected' : ''}>📋 Templates (${templateCount})</option>
+                        <option value="all" ${state.filter === 'all' ? 'selected' : ''}>📦 ${t('config.all')} (${configs.length})</option>
+                        <option value="production" ${state.filter === 'production' ? 'selected' : ''}>🟢 ${t('config.production')} (${productionCount})</option>
+                        <option value="template" ${state.filter === 'template' ? 'selected' : ''}>📋 ${t('config.templates')} (${templateCount})</option>
                     </select>
 
                     <!-- Recherche -->
                     <div class="search-box">
-                        <input type="text" id="config-search" placeholder="🔍 Rechercher..." 
+                        <input type="text" id="config-search" placeholder="🔍 ${t('config.search')}" 
                                value="${state.search}"
                                onkeyup="window.dashboardApp.searchConfigs(this.value)">
                     </div>
@@ -526,13 +528,13 @@ class DashboardApp {
                 <div class="toolbar-right">
                     <!-- Actions globales -->
                     <button class="btn btn-primary btn-small" onclick="window.dashboardApp.createNewConfig()">
-                        ➕ Nouvelle Config
+                        ➕ ${t('config.new')}
                     </button>
                     
                     <!-- Vue toggle -->
                     <div class="view-toggle">
                         <button class="btn-icon ${state.viewMode === 'grid' ? 'active' : ''}" 
-                                onclick="window.dashboardApp.setConfigsView('grid')" title="Vue grille">
+                                onclick="window.dashboardApp.setConfigsView('grid')" title="${t('config.grid_view')}">
                             <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
                                 <rect x="1" y="1" width="6" height="6" rx="1"/>
                                 <rect x="9" y="1" width="6" height="6" rx="1"/>
@@ -541,7 +543,7 @@ class DashboardApp {
                             </svg>
                         </button>
                         <button class="btn-icon ${state.viewMode === 'list' ? 'active' : ''}" 
-                                onclick="window.dashboardApp.setConfigsView('list')" title="Vue liste">
+                                onclick="window.dashboardApp.setConfigsView('list')" title="${t('config.list_view')}">
                             <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
                                 <rect x="1" y="2" width="14" height="3" rx="1"/>
                                 <rect x="1" y="7" width="14" height="3" rx="1"/>
@@ -562,7 +564,7 @@ class DashboardApp {
                 <div class="modal-backdrop" onclick="window.dashboardApp.closeConfigEditor()"></div>
                 <div class="modal-content modal-large">
                     <div class="modal-header">
-                        <h3 id="config-editor-title">Éditer Configuration</h3>
+                        <h3 id="config-editor-title">${t('config.edit_title')}</h3>
                         <button class="btn-icon" onclick="window.dashboardApp.closeConfigEditor()">✕</button>
                     </div>
                     <div class="modal-body">
@@ -570,9 +572,9 @@ class DashboardApp {
                         <div id="config-validation-status" style="margin-top: 1rem; padding: 0.75rem; border-radius: 6px;"></div>
                     </div>
                     <div class="modal-footer">
-                        <button class="btn btn-secondary" onclick="window.dashboardApp.formatConfigEditor()">✨ Formater</button>
-                        <button class="btn btn-secondary" onclick="window.dashboardApp.validateConfigEditor()">✓ Valider</button>
-                        <button class="btn btn-primary" onclick="window.dashboardApp.saveConfigFromEditor()">💾 Sauvegarder</button>
+                        <button class="btn btn-secondary" onclick="window.dashboardApp.formatConfigEditor()">✨ ${t('config.format')}</button>
+                        <button class="btn btn-secondary" onclick="window.dashboardApp.validateConfigEditor()">✓ ${t('config.validate')}</button>
+                        <button class="btn btn-primary" onclick="window.dashboardApp.saveConfigFromEditor()">💾 ${t('config.save')}</button>
                     </div>
                 </div>
             </div>
@@ -605,11 +607,12 @@ class DashboardApp {
         filtered.sort((a, b) => a.name.localeCompare(b.name));
 
         if (filtered.length === 0) {
+            const t = (key) => i18n?.t(key) || key;
             return `
                 <div class="empty-state" style="grid-column: 1 / -1;">
                     <div class="empty-icon">📦</div>
-                    <h3>Aucune configuration trouvée</h3>
-                    <p>Modifiez vos filtres ou créez une nouvelle configuration</p>
+                    <h3>${t('config.empty')}</h3>
+                    <p>${t('config.empty_hint')}</p>
                 </div>
             `;
         }
@@ -621,6 +624,7 @@ class DashboardApp {
      * Rendu d'une carte config
      */
     renderConfigCard(config, viewMode) {
+        const t = (key) => i18n?.t(key) || key;
         const isTemplate = config.name.startsWith('_');
         const displayName = config.name.replace('.json', '');
         const domains = config.domains || [];
@@ -635,8 +639,8 @@ class DashboardApp {
                         ${isTemplate ? '📋' : '🔧'}
                     </div>
                     <div class="config-list-name">${displayName}</div>
-                    <div class="config-list-domains">${domains.slice(0, 2).join(', ') || 'Aucun domaine'}${domains.length > 2 ? ' (+' + (domains.length - 2) + ')' : ''}</div>
-                    <div class="config-list-phases">${phases} phases</div>
+                    <div class="config-list-domains">${domains.slice(0, 2).join(', ') || t('config.no_domain')}${domains.length > 2 ? ' (+' + (domains.length - 2) + ')' : ''}</div>
+                    <div class="config-list-phases">${phases} ${t('config.phases')}</div>
                     <div class="config-list-size">${sizeKB} KB</div>
                     <div class="config-list-actions">
                         <button class="btn btn-small btn-primary" onclick="window.dashboardApp.editConfig('${config.name}')">✏️</button>
@@ -656,7 +660,7 @@ class DashboardApp {
                         <span class="card-title">${displayName}</span>
                     </div>
                     <span class="card-badge ${isTemplate ? 'badge-info' : 'badge-success'}">
-                        ${isTemplate ? 'Template' : 'Production'}
+                        ${isTemplate ? 'Template' : t('config.production')}
                     </span>
                 </div>
                 <div class="card-body">
@@ -664,27 +668,27 @@ class DashboardApp {
                         ${domains.length > 0 
                             ? domains.slice(0, 3).map(d => `<span class="domain-tag">${d}</span>`).join('') + 
                               (domains.length > 3 ? `<span class="domain-more">+${domains.length - 3}</span>` : '')
-                            : '<span class="no-domains">Aucun domaine</span>'
+                            : `<span class="no-domains">${t('config.no_domain')}</span>`
                         }
                     </div>
                     <div class="config-stats">
                         <div class="stat">
                             <span class="stat-value">${phases}</span>
-                            <span class="stat-label">phases</span>
+                            <span class="stat-label">${t('config.phases')}</span>
                         </div>
                         <div class="stat">
                             <span class="stat-value">${sizeKB}</span>
                             <span class="stat-label">KB</span>
                         </div>
                     </div>
-                    <div class="config-modified">Modifié: ${modified}</div>
+                    <div class="config-modified">${t('config.modified')}: ${modified}</div>
                 </div>
                 <div class="card-footer">
                     <button class="btn btn-primary btn-small" onclick="window.dashboardApp.editConfig('${config.name}')">
-                        ✏️ Éditer
+                        ✏️ ${t('config.edit')}
                     </button>
                     <button class="btn btn-secondary btn-small" onclick="window.dashboardApp.duplicateConfig('${config.name}')">
-                        📋 Dupliquer
+                        📋 ${t('config.duplicate')}
                     </button>
                     <button class="btn btn-danger btn-small" onclick="window.dashboardApp.deleteConfig('${config.name}')">
                         🗑️
@@ -696,8 +700,16 @@ class DashboardApp {
 
     formatDate(timestamp) {
         if (!timestamp) return 'N/A';
-        const date = new Date(timestamp * 1000);
-        return date.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' });
+        let date;
+        // Support both ISO strings and Unix timestamps
+        if (typeof timestamp === 'string') {
+            date = new Date(timestamp);
+        } else {
+            date = new Date(timestamp * 1000);
+        }
+        if (isNaN(date.getTime())) return 'N/A';
+        const lang = i18n?.currentLanguage || 'fr';
+        return date.toLocaleDateString(lang === 'fr' ? 'fr-FR' : 'en-US', { day: '2-digit', month: 'short', year: 'numeric' });
     }
 
     // Filtres et recherche configs
@@ -1933,12 +1945,19 @@ class DashboardApp {
                 const newLang = e.target.value;
                 i18n.setLanguage(newLang);
                 
-                // Recharger la vue actuelle pour appliquer les traductions
+                // Recharger la vue actuelle pour appliquer les traductions dynamiques
                 this.switchTab(this.currentTab);
                 
                 console.log(`🌍 Langue changée: ${newLang}`);
             });
         }
+        
+        // Appliquer les traductions immédiatement au chargement
+        setTimeout(() => {
+            if (i18n.applyTranslations) {
+                i18n.applyTranslations();
+            }
+        }, 150);
     }
 
     /**

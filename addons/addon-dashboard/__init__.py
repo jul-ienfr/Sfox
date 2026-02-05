@@ -38,6 +38,38 @@ _system_state = {
 }
 _state_lock = threading.Lock()
 
+# Cache des modules chargés dynamiquement
+_addon_modules = {}
+
+
+def _load_addon_module(addon_name: str):
+    """
+    Charge dynamiquement un module addon et le met en cache.
+    
+    Args:
+        addon_name: Nom du dossier addon (ex: "addon-themes")
+    
+    Returns:
+        Le module chargé
+    """
+    if addon_name in _addon_modules:
+        return _addon_modules[addon_name]
+    
+    import importlib.util
+    module_path = _ADDONS_DIR / addon_name / "__init__.py"
+    
+    if not module_path.exists():
+        raise ImportError(f"Addon module not found: {module_path}")
+    
+    # Créer un nom de module unique pour éviter les conflits
+    module_name = f"addon_{addon_name.replace('-', '_')}"
+    spec = importlib.util.spec_from_file_location(module_name, module_path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    
+    _addon_modules[addon_name] = module
+    return module
+
 
 def _load_schedules() -> list:
     """Charge les schedules depuis le fichier JSON."""
@@ -794,10 +826,11 @@ class _Handler(BaseHTTPRequestHandler):
         elif path_part == "/api/themes/list":
             # Themes: Get all themes
             try:
-                import sys
-                sys.path.insert(0, str(_ADDONS_DIR / "addon-themes"))
-                from __init__ import api_get_themes
-                _send_json_response(self, api_get_themes())
+                import importlib.util
+                spec = importlib.util.spec_from_file_location("addon_themes", _ADDONS_DIR / "addon-themes" / "__init__.py")
+                themes_module = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(themes_module)
+                _send_json_response(self, themes_module.api_get_themes())
             except Exception as e:
                 _send_json_response(self, {"error": str(e), "themes": []})
         
@@ -807,40 +840,44 @@ class _Handler(BaseHTTPRequestHandler):
             params = parse_qs(parsed.query)
             theme_id = params.get("id", ["dark"])[0]
             try:
-                import sys
-                sys.path.insert(0, str(_ADDONS_DIR / "addon-themes"))
-                from __init__ import api_get_theme
-                _send_json_response(self, api_get_theme(theme_id))
+                import importlib.util
+                spec = importlib.util.spec_from_file_location("addon_themes", _ADDONS_DIR / "addon-themes" / "__init__.py")
+                themes_module = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(themes_module)
+                _send_json_response(self, themes_module.api_get_theme(theme_id))
             except Exception as e:
                 _send_json_response(self, {"error": str(e)})
         
         elif path_part == "/api/themes/preferences":
             # Themes: Get preferences
             try:
-                import sys
-                sys.path.insert(0, str(_ADDONS_DIR / "addon-themes"))
-                from __init__ import api_get_preferences
-                _send_json_response(self, api_get_preferences())
+                import importlib.util
+                spec = importlib.util.spec_from_file_location("addon_themes", _ADDONS_DIR / "addon-themes" / "__init__.py")
+                themes_module = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(themes_module)
+                _send_json_response(self, themes_module.api_get_preferences())
             except Exception as e:
                 _send_json_response(self, {"error": str(e)})
         
         elif path_part == "/api/themes/font-sizes":
             # Themes: Get font sizes
             try:
-                import sys
-                sys.path.insert(0, str(_ADDONS_DIR / "addon-themes"))
-                from __init__ import api_get_font_sizes
-                _send_json_response(self, api_get_font_sizes())
+                import importlib.util
+                spec = importlib.util.spec_from_file_location("addon_themes", _ADDONS_DIR / "addon-themes" / "__init__.py")
+                themes_module = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(themes_module)
+                _send_json_response(self, themes_module.api_get_font_sizes())
             except Exception as e:
                 _send_json_response(self, {"error": str(e)})
         
         elif path_part == "/api/themes/accessibility":
             # Themes: Get accessibility options
             try:
-                import sys
-                sys.path.insert(0, str(_ADDONS_DIR / "addon-themes"))
-                from __init__ import api_get_accessibility_options
-                _send_json_response(self, api_get_accessibility_options())
+                import importlib.util
+                spec = importlib.util.spec_from_file_location("addon_themes", _ADDONS_DIR / "addon-themes" / "__init__.py")
+                themes_module = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(themes_module)
+                _send_json_response(self, themes_module.api_get_accessibility_options())
             except Exception as e:
                 _send_json_response(self, {"error": str(e)})
         
@@ -1335,10 +1372,11 @@ class _Handler(BaseHTTPRequestHandler):
                 return
             
             try:
-                import sys
-                sys.path.insert(0, str(_ADDONS_DIR / "addon-themes"))
-                from __init__ import api_create_custom_theme
-                _send_json_response(self, api_create_custom_theme(theme_id, name, colors))
+                import importlib.util
+                spec = importlib.util.spec_from_file_location("addon_themes", _ADDONS_DIR / "addon-themes" / "__init__.py")
+                themes_module = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(themes_module)
+                _send_json_response(self, themes_module.api_create_custom_theme(theme_id, name, colors))
             except Exception as e:
                 _send_json_response(self, {"error": str(e)}, 500)
         
@@ -1351,10 +1389,11 @@ class _Handler(BaseHTTPRequestHandler):
                 return
             
             try:
-                import sys
-                sys.path.insert(0, str(_ADDONS_DIR / "addon-themes"))
-                from __init__ import api_delete_theme
-                _send_json_response(self, api_delete_theme(theme_id))
+                import importlib.util
+                spec = importlib.util.spec_from_file_location("addon_themes", _ADDONS_DIR / "addon-themes" / "__init__.py")
+                themes_module = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(themes_module)
+                _send_json_response(self, themes_module.api_delete_theme(theme_id))
             except Exception as e:
                 _send_json_response(self, {"error": str(e)}, 500)
         
@@ -1363,10 +1402,11 @@ class _Handler(BaseHTTPRequestHandler):
             prefs = body if body else {}
             
             try:
-                import sys
-                sys.path.insert(0, str(_ADDONS_DIR / "addon-themes"))
-                from __init__ import api_save_preferences
-                _send_json_response(self, api_save_preferences(prefs))
+                import importlib.util
+                spec = importlib.util.spec_from_file_location("addon_themes", _ADDONS_DIR / "addon-themes" / "__init__.py")
+                themes_module = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(themes_module)
+                _send_json_response(self, themes_module.api_save_preferences(prefs))
             except Exception as e:
                 _send_json_response(self, {"error": str(e)}, 500)
         

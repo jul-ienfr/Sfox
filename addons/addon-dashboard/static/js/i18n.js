@@ -21,16 +21,33 @@ const i18n = {
             'nav.system': 'Système',
             'nav.advanced': 'Avancé',
             'nav.addons': 'Add-ons',
+            'nav.logs': 'Logs',
+            'nav.sandbox': 'Sandbox',
             'nav.about': 'À Propos',
             
             // Tabs
+            'tab.analytics.title': '📊 Analytics',
             'tab.analytics.desc': 'Métriques et statistiques de vos checkouts',
+            'tab.profiles.title': '👤 Profils',
             'tab.profiles.desc': 'Gérer vos profils de checkout',
+            'tab.checkout.title': '🛒 Checkout',
             'tab.checkout.desc': 'Lancer et gérer vos checkouts',
+            'tab.configuration.title': '⚙️ Configuration',
             'tab.configuration.desc': 'Gérer vos configurations de sites',
+            'tab.system.title': '🖥️ Système',
             'tab.system.desc': 'Informations système et outils',
-            'tab.advanced.desc': 'Fonctionnalités avancées',
+            'tab.advanced.title': '🔧 Avancé',
+            'tab.advanced.desc': 'Fonctionnalités avancées (si add-ons actifs)',
+            'tab.advanced.placeholder': '🎨 Section Avancé',
+            'tab.advanced.hint1': 'Cette section affiche les options des add-ons avancés actifs.',
+            'tab.advanced.hint2': 'Activez des add-ons dans l\'onglet "Add-ons" pour voir le contenu ici.',
+            'tab.addons.title': '🧩 Add-ons',
             'tab.addons.desc': 'Gérer vos extensions',
+            'tab.logs.title': '📋 Logs',
+            'tab.logs.desc': 'Visualisation des logs en temps réel',
+            'tab.sandbox.title': '🧪 Mode Sandbox',
+            'tab.sandbox.desc': 'Tests A/B des configurations avec métriques en temps réel',
+            'tab.about.title': 'ℹ️ À Propos',
             'tab.about.desc': 'Informations système et documentation',
             
             // Profiles Tab
@@ -39,6 +56,7 @@ const i18n = {
             'profiles.search': '🔍 Rechercher un profil...',
             'profiles.empty': 'Aucun profil',
             'profiles.create_first': 'Créez votre premier profil pour commencer',
+            'profiles.loading': 'Chargement des profils...',
             'profiles.name': 'Nom du profil',
             'profiles.email': 'Email',
             'profiles.firstname': 'Prénom',
@@ -98,9 +116,62 @@ const i18n = {
             'msg.confirm': 'Êtes-vous sûr ?',
             'msg.unsaved': 'Vous avez des modifications non sauvegardées',
             
+            // Theme
+            'theme.toggle': 'Changer thème',
+            
+            // Logs
+            'logs.loading': 'Chargement des logs...',
+            
+            // Sandbox
+            'sandbox.loading': 'Chargement du mode sandbox...',
+            
+            // About
+            'about.app.title': 'Camoufox Optimizer',
+            'about.app.subtitle': 'Système de checkout automatisé',
+            'about.app.description': 'Dashboard moderne avec gestion d\'add-ons modulaire',
+            'about.documentation': 'Documentation',
+            'about.info': 'Info',
+            'about.technologies.title': 'Technologies',
+            'about.technologies.backend': '• Backend: Python 3.x + BaseHTTPServer',
+            'about.technologies.frontend': '• Frontend: Vanilla JavaScript (pas de framework)',
+            'about.technologies.css': '• CSS: Variables CSS + Dark Mode',
+            'about.technologies.api': '• API: REST JSON (19 endpoints)',
+            'about.technologies.ram': 'Consommation RAM: ~20-30 MB',
+            'about.shortcuts.title': 'Raccourcis Clavier',
+            'about.shortcuts.toggle_theme': '• <code>Ctrl+T</code> : Toggle thème',
+            'about.shortcuts.refresh': '• <code>Ctrl+R</code> : Rafraîchir données',
+            'about.shortcuts.navigation': '• <code>1-7</code> : Navigation rapide onglets',
+            'about.shortcuts.more': 'Plus de raccourcis à venir...',
+            
             // Footer
             'footer.version': 'Camoufox Optimizer v2.1 • Dashboard modernisé',
             'footer.uptime': 'Uptime',
+            
+            // Configuration Tab - Dynamic content
+            'config.all': 'Toutes',
+            'config.production': 'Production',
+            'config.templates': 'Templates',
+            'config.search': 'Rechercher...',
+            'config.new': 'Nouvelle Config',
+            'config.grid_view': 'Vue grille',
+            'config.list_view': 'Vue liste',
+            'config.edit': 'Éditer',
+            'config.duplicate': 'Dupliquer',
+            'config.delete': 'Supprimer',
+            'config.edit_title': 'Éditer Configuration',
+            'config.format': 'Formater',
+            'config.validate': 'Valider',
+            'config.save': 'Sauvegarder',
+            'config.no_domain': 'Aucun domaine',
+            'config.phases': 'phases',
+            'config.modified': 'Modifié',
+            'config.empty': 'Aucune configuration trouvée',
+            'config.empty_hint': 'Modifiez vos filtres ou créez une nouvelle configuration',
+            
+            // Preferences
+            'prefs.saved': 'Préférences sauvegardées',
+            'prefs.language': 'Langue',
+            'prefs.theme': 'Thème',
         },
         
         en: {
@@ -117,16 +188,33 @@ const i18n = {
             'nav.system': 'System',
             'nav.advanced': 'Advanced',
             'nav.addons': 'Add-ons',
+            'nav.logs': 'Logs',
+            'nav.sandbox': 'Sandbox',
             'nav.about': 'About',
             
             // Tabs
+            'tab.analytics.title': '📊 Analytics',
             'tab.analytics.desc': 'Metrics and statistics of your checkouts',
+            'tab.profiles.title': '👤 Profiles',
             'tab.profiles.desc': 'Manage your checkout profiles',
+            'tab.checkout.title': '🛒 Checkout',
             'tab.checkout.desc': 'Launch and manage your checkouts',
+            'tab.configuration.title': '⚙️ Configuration',
             'tab.configuration.desc': 'Manage your site configurations',
+            'tab.system.title': '🖥️ System',
             'tab.system.desc': 'System information and tools',
-            'tab.advanced.desc': 'Advanced features',
+            'tab.advanced.title': '🔧 Advanced',
+            'tab.advanced.desc': 'Advanced features (if add-ons active)',
+            'tab.advanced.placeholder': '🎨 Advanced Section',
+            'tab.advanced.hint1': 'This section displays options for active advanced add-ons.',
+            'tab.advanced.hint2': 'Enable add-ons in the "Add-ons" tab to see content here.',
+            'tab.addons.title': '🧩 Add-ons',
             'tab.addons.desc': 'Manage your extensions',
+            'tab.logs.title': '📋 Logs',
+            'tab.logs.desc': 'Real-time log visualization',
+            'tab.sandbox.title': '🧪 Sandbox Mode',
+            'tab.sandbox.desc': 'A/B testing with real-time metrics',
+            'tab.about.title': 'ℹ️ About',
             'tab.about.desc': 'System information and documentation',
             
             // Profiles Tab
@@ -135,6 +223,7 @@ const i18n = {
             'profiles.search': '🔍 Search profiles...',
             'profiles.empty': 'No profiles',
             'profiles.create_first': 'Create your first profile to get started',
+            'profiles.loading': 'Loading profiles...',
             'profiles.name': 'Profile name',
             'profiles.email': 'Email',
             'profiles.firstname': 'First name',
@@ -194,9 +283,62 @@ const i18n = {
             'msg.confirm': 'Are you sure?',
             'msg.unsaved': 'You have unsaved changes',
             
+            // Theme
+            'theme.toggle': 'Toggle theme',
+            
+            // Logs
+            'logs.loading': 'Loading logs...',
+            
+            // Sandbox
+            'sandbox.loading': 'Loading sandbox mode...',
+            
+            // About
+            'about.app.title': 'Camoufox Optimizer',
+            'about.app.subtitle': 'Automated checkout system',
+            'about.app.description': 'Modern dashboard with modular add-on management',
+            'about.documentation': 'Documentation',
+            'about.info': 'Info',
+            'about.technologies.title': 'Technologies',
+            'about.technologies.backend': '• Backend: Python 3.x + BaseHTTPServer',
+            'about.technologies.frontend': '• Frontend: Vanilla JavaScript (no framework)',
+            'about.technologies.css': '• CSS: CSS Variables + Dark Mode',
+            'about.technologies.api': '• API: REST JSON (19 endpoints)',
+            'about.technologies.ram': 'RAM Usage: ~20-30 MB',
+            'about.shortcuts.title': 'Keyboard Shortcuts',
+            'about.shortcuts.toggle_theme': '• <code>Ctrl+T</code> : Toggle theme',
+            'about.shortcuts.refresh': '• <code>Ctrl+R</code> : Refresh data',
+            'about.shortcuts.navigation': '• <code>1-7</code> : Quick tab navigation',
+            'about.shortcuts.more': 'More shortcuts coming soon...',
+            
             // Footer
             'footer.version': 'Camoufox Optimizer v2.1 • Modernized Dashboard',
             'footer.uptime': 'Uptime',
+            
+            // Configuration Tab - Dynamic content
+            'config.all': 'All',
+            'config.production': 'Production',
+            'config.templates': 'Templates',
+            'config.search': 'Search...',
+            'config.new': 'New Config',
+            'config.grid_view': 'Grid view',
+            'config.list_view': 'List view',
+            'config.edit': 'Edit',
+            'config.duplicate': 'Duplicate',
+            'config.delete': 'Delete',
+            'config.edit_title': 'Edit Configuration',
+            'config.format': 'Format',
+            'config.validate': 'Validate',
+            'config.save': 'Save',
+            'config.no_domain': 'No domain',
+            'config.phases': 'phases',
+            'config.modified': 'Modified',
+            'config.empty': 'No configuration found',
+            'config.empty_hint': 'Modify your filters or create a new configuration',
+            
+            // Preferences
+            'prefs.saved': 'Preferences saved',
+            'prefs.language': 'Language',
+            'prefs.theme': 'Theme',
         }
     },
     
@@ -215,11 +357,50 @@ const i18n = {
         if (this.translations[lang]) {
             this.currentLanguage = lang;
             localStorage.setItem('dashboard_language', lang);
-            // Trigger UI refresh
+            
+            // Appliquer les traductions immédiatement
+            this.applyTranslations();
+            
+            // Trigger UI refresh pour le contenu dynamique
             if (window.dashboardApp) {
                 window.dashboardApp.updateCurrentTab();
             }
+            
+            // Mettre à jour le sélecteur de langue
+            const languageSelector = document.getElementById('language-selector');
+            if (languageSelector) {
+                languageSelector.value = lang;
+            }
         }
+    },
+    
+    /**
+     * Appliquer les traductions à tous les éléments avec data-i18n
+     */
+    applyTranslations() {
+        // Traduire les éléments avec data-i18n
+        document.querySelectorAll('[data-i18n]').forEach(el => {
+            const key = el.getAttribute('data-i18n');
+            const translation = this.t(key);
+            if (translation && translation !== key) {
+                el.textContent = translation;
+            }
+        });
+        
+        // Traduire les placeholders
+        document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+            const key = el.getAttribute('data-i18n-placeholder');
+            el.placeholder = this.t(key);
+        });
+        
+        // Traduire les titles (attributs title)
+        document.querySelectorAll('[data-i18n-title]').forEach(el => {
+            const key = el.getAttribute('data-i18n-title');
+            el.title = this.t(key);
+        });
+        
+        // Mettre à jour l'attribut lang du HTML
+        document.documentElement.lang = this.currentLanguage;
     },
     
     /**
@@ -239,7 +420,11 @@ const i18n = {
     }
 };
 
-// Charger la langue au démarrage
+// Charger la langue au démarrage et appliquer les traductions
 document.addEventListener('DOMContentLoaded', () => {
     i18n.loadSavedLanguage();
+    // Attendre que le DOM soit complètement prêt pour appliquer les traductions
+    setTimeout(() => {
+        i18n.applyTranslations();
+    }, 100);
 });

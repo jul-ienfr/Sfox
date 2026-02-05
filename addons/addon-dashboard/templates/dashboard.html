@@ -26,43 +26,43 @@
             <div class="nav-tabs">
                 <a href="#analytics" class="nav-tab active" data-tab="analytics">
                     <span class="tab-icon">📊</span>
-                    <span class="tab-label">Analytics</span>
+                    <span class="tab-label" data-i18n="nav.analytics">Analytics</span>
                 </a>
                 <a href="#profiles" class="nav-tab" data-tab="profiles">
                     <span class="tab-icon">👤</span>
-                    <span class="tab-label">Profils</span>
+                    <span class="tab-label" data-i18n="nav.profiles">Profils</span>
                 </a>
                 <a href="#checkout" class="nav-tab" data-tab="checkout">
                     <span class="tab-icon">🛒</span>
-                    <span class="tab-label">Checkout</span>
+                    <span class="tab-label" data-i18n="nav.checkout">Checkout</span>
                 </a>
                 <a href="#configuration" class="nav-tab" data-tab="configuration">
                     <span class="tab-icon">⚙️</span>
-                    <span class="tab-label">Configuration</span>
+                    <span class="tab-label" data-i18n="nav.configuration">Configuration</span>
                 </a>
                 <a href="#system" class="nav-tab" data-tab="system">
                     <span class="tab-icon">🖥️</span>
-                    <span class="tab-label">Système</span>
+                    <span class="tab-label" data-i18n="nav.system">Système</span>
                 </a>
                 <a href="#advanced" class="nav-tab" data-tab="advanced">
                     <span class="tab-icon">🔧</span>
-                    <span class="tab-label">Avancé</span>
+                    <span class="tab-label" data-i18n="nav.advanced">Avancé</span>
                 </a>
                 <a href="#addons" class="nav-tab" data-tab="addons">
                     <span class="tab-icon">🧩</span>
-                    <span class="tab-label">Add-ons</span>
+                    <span class="tab-label" data-i18n="nav.addons">Add-ons</span>
                 </a>
                 <a href="#logs" class="nav-tab" data-tab="logs">
                     <span class="tab-icon">📋</span>
-                    <span class="tab-label">Logs</span>
+                    <span class="tab-label" data-i18n="nav.logs">Logs</span>
                 </a>
                 <a href="#sandbox" class="nav-tab" data-tab="sandbox">
                     <span class="tab-icon">🧪</span>
-                    <span class="tab-label">Sandbox</span>
+                    <span class="tab-label" data-i18n="nav.sandbox">Sandbox</span>
                 </a>
                 <a href="#about" class="nav-tab" data-tab="about">
                     <span class="tab-icon">ℹ️</span>
-                    <span class="tab-label">À Propos</span>
+                    <span class="tab-label" data-i18n="nav.about">À Propos</span>
                 </a>
             </div>
             
@@ -71,8 +71,8 @@
                     <option value="fr">🇫🇷 FR</option>
                     <option value="en">🇬🇧 EN</option>
                 </select>
-                <button id="theme-toggle" class="btn-icon" title="Changer thème">🌙</button>
-                <span id="user-status" class="status-indicator">● En ligne</span>
+                <button id="theme-toggle" class="btn-icon" data-i18n-title="theme.toggle" title="Changer thème">🌙</button>
+                <span id="user-status" class="status-indicator" data-i18n="header.status">● En ligne</span>
             </div>
         </nav>
 
@@ -81,14 +81,14 @@
             <!-- Tab: Analytics -->
             <section id="tab-analytics" class="tab-content active">
                 <div class="tab-header">
-                    <h2>📊 Analytics</h2>
-                    <p class="tab-description">Métriques et statistiques de vos checkouts</p>
+                    <h2 data-i18n="tab.analytics.title">📊 Analytics</h2>
+                    <p class="tab-description" data-i18n="tab.analytics.desc">Métriques et statistiques de vos checkouts</p>
                 </div>
                 <div class="tab-body">
                     <!-- Contenu généré dynamiquement par app.js -->
                     <div class="section-placeholder">
                         <div class="loading"></div>
-                        <p class="mt-2">Chargement des métriques...</p>
+                        <p class="mt-2" data-i18n="msg.loading">Chargement des métriques...</p>
                     </div>
                 </div>
             </section>
@@ -96,14 +96,14 @@
             <!-- Tab: Profiles -->
             <section id="tab-profiles" class="tab-content">
                 <div class="tab-header">
-                    <h2>👤 Profils</h2>
-                    <p class="tab-description">Gérer vos profils de checkout</p>
+                    <h2 data-i18n="tab.profiles.title">👤 Profils</h2>
+                    <p class="tab-description" data-i18n="tab.profiles.desc">Gérer vos profils de checkout</p>
                 </div>
                 <div class="tab-body">
                     <!-- Contenu généré dynamiquement par app.js -->
                     <div class="section-placeholder">
                         <div class="loading"></div>
-                        <p class="mt-2">Chargement des profils...</p>
+                        <p class="mt-2" data-i18n="profiles.loading">Chargement des profils...</p>
                     </div>
                 </div>
             </section>
@@ -111,14 +111,14 @@
             <!-- Tab: Checkout -->
             <section id="tab-checkout" class="tab-content">
                 <div class="tab-header">
-                    <h2>🛒 Checkout</h2>
-                    <p class="tab-description">Lancer et gérer vos checkouts</p>
+                    <h2 data-i18n="tab.checkout.title">🛒 Checkout</h2>
+                    <p class="tab-description" data-i18n="tab.checkout.desc">Lancer et gérer vos checkouts</p>
                 </div>
                 <div class="tab-body">
                     <!-- Contenu généré dynamiquement par app.js -->
                     <div class="section-placeholder">
                         <div class="loading"></div>
-                        <p class="mt-2">Chargement...</p>
+                        <p class="mt-2" data-i18n="msg.loading">Chargement...</p>
                     </div>
                 </div>
             </section>
@@ -126,14 +126,14 @@
             <!-- Tab: Configuration -->
             <section id="tab-configuration" class="tab-content">
                 <div class="tab-header">
-                    <h2>⚙️ Configuration</h2>
-                    <p class="tab-description">Gérer vos configurations de sites</p>
+                    <h2 data-i18n="tab.configuration.title">⚙️ Configuration</h2>
+                    <p class="tab-description" data-i18n="tab.configuration.desc">Gérer vos configurations de sites</p>
                 </div>
                 <div class="tab-body">
                     <!-- Contenu généré dynamiquement par app.js -->
                     <div class="section-placeholder">
                         <div class="loading"></div>
-                        <p class="mt-2">Chargement...</p>
+                        <p class="mt-2" data-i18n="msg.loading">Chargement...</p>
                     </div>
                 </div>
             </section>
@@ -141,14 +141,14 @@
             <!-- Tab: System -->
             <section id="tab-system" class="tab-content">
                 <div class="tab-header">
-                    <h2>🖥️ Système</h2>
-                    <p class="tab-description">Informations système et outils</p>
+                    <h2 data-i18n="tab.system.title">🖥️ Système</h2>
+                    <p class="tab-description" data-i18n="tab.system.desc">Informations système et outils</p>
                 </div>
                 <div class="tab-body">
                     <!-- Contenu généré dynamiquement par app.js -->
                     <div class="section-placeholder">
                         <div class="loading"></div>
-                        <p class="mt-2">Chargement...</p>
+                        <p class="mt-2" data-i18n="msg.loading">Chargement...</p>
                     </div>
                 </div>
             </section>
@@ -156,14 +156,14 @@
             <!-- Tab: Advanced -->
             <section id="tab-advanced" class="tab-content">
                 <div class="tab-header">
-                    <h2>🔧 Avancé</h2>
-                    <p class="tab-description">Fonctionnalités avancées (si add-ons actifs)</p>
+                    <h2 data-i18n="tab.advanced.title">🔧 Avancé</h2>
+                    <p class="tab-description" data-i18n="tab.advanced.desc">Fonctionnalités avancées (si add-ons actifs)</p>
                 </div>
                 <div class="tab-body">
                     <div class="section-placeholder">
-                        <p>🎨 Section Avancé</p>
-                        <p class="hint">Cette section affiche les options des add-ons avancés actifs.</p>
-                        <p class="hint mt-2">Activez des add-ons dans l'onglet "Add-ons" pour voir le contenu ici.</p>
+                        <p data-i18n="tab.advanced.placeholder">🎨 Section Avancé</p>
+                        <p class="hint" data-i18n="tab.advanced.hint1">Cette section affiche les options des add-ons avancés actifs.</p>
+                        <p class="hint mt-2" data-i18n="tab.advanced.hint2">Activez des add-ons dans l'onglet "Add-ons" pour voir le contenu ici.</p>
                     </div>
                 </div>
             </section>
@@ -171,14 +171,14 @@
             <!-- Tab: Addons -->
             <section id="tab-addons" class="tab-content">
                 <div class="tab-header">
-                    <h2>🧩 Add-ons</h2>
-                    <p class="tab-description">Gérer vos extensions</p>
+                    <h2 data-i18n="tab.addons.title">🧩 Add-ons</h2>
+                    <p class="tab-description" data-i18n="tab.addons.desc">Gérer vos extensions</p>
                 </div>
                 <div class="tab-body">
                     <!-- Contenu généré dynamiquement par app.js -->
                     <div class="section-placeholder">
                         <div class="loading"></div>
-                        <p class="mt-2">Chargement...</p>
+                        <p class="mt-2" data-i18n="msg.loading">Chargement...</p>
                     </div>
                 </div>
             </section>
@@ -186,14 +186,14 @@
             <!-- Tab: Logs -->
             <section id="tab-logs" class="tab-content">
                 <div class="tab-header">
-                    <h2>📋 Logs</h2>
-                    <p class="tab-description">Visualisation des logs en temps réel</p>
+                    <h2 data-i18n="tab.logs.title">📋 Logs</h2>
+                    <p class="tab-description" data-i18n="tab.logs.desc">Visualisation des logs en temps réel</p>
                 </div>
                 <div class="tab-body">
                     <!-- Contenu généré dynamiquement par log-viewer.js -->
                     <div class="section-placeholder">
                         <div class="loading"></div>
-                        <p class="mt-2">Chargement des logs...</p>
+                        <p class="mt-2" data-i18n="logs.loading">Chargement des logs...</p>
                     </div>
                 </div>
             </section>
@@ -201,14 +201,14 @@
             <!-- Tab: Sandbox -->
             <section id="tab-sandbox" class="tab-content">
                 <div class="tab-header">
-                    <h2>🧪 Mode Sandbox</h2>
-                    <p class="tab-description">Tests A/B des configurations avec métriques en temps réel</p>
+                    <h2 data-i18n="tab.sandbox.title">🧪 Mode Sandbox</h2>
+                    <p class="tab-description" data-i18n="tab.sandbox.desc">Tests A/B des configurations avec métriques en temps réel</p>
                 </div>
                 <div class="tab-body">
                     <!-- Contenu généré dynamiquement par sandbox.js -->
                     <div class="section-placeholder">
                         <div class="loading"></div>
-                        <p class="mt-2">Chargement du mode sandbox...</p>
+                        <p class="mt-2" data-i18n="sandbox.loading">Chargement du mode sandbox...</p>
                     </div>
                 </div>
             </section>
@@ -216,49 +216,49 @@
             <!-- Tab: About -->
             <section id="tab-about" class="tab-content">
                 <div class="tab-header">
-                    <h2>ℹ️ À Propos</h2>
-                    <p class="tab-description">Informations système et documentation</p>
+                    <h2 data-i18n="tab.about.title">ℹ️ À Propos</h2>
+                    <p class="tab-description" data-i18n="tab.about.desc">Informations système et documentation</p>
                 </div>
                 <div class="tab-body">
                     <div class="card">
                         <div class="card-header">
-                            <div class="card-title">Camoufox Optimizer</div>
+                            <div class="card-title" data-i18n="about.app.title">Camoufox Optimizer</div>
                             <span class="card-badge badge-success">v2.0.0</span>
                         </div>
                         <div class="card-body">
-                            <p class="mb-1"><strong>Système de checkout automatisé</strong></p>
-                            <p class="text-muted mb-2">Dashboard moderne avec gestion d'add-ons modulaire</p>
+                            <p class="mb-1"><strong data-i18n="about.app.subtitle">Système de checkout automatisé</strong></p>
+                            <p class="text-muted mb-2" data-i18n="about.app.description">Dashboard moderne avec gestion d'add-ons modulaire</p>
                             <div class="btn-group mt-2">
                                 <button class="btn btn-secondary btn-small" onclick="window.open('https://github.com/daijro/camoufox', '_blank')">
-                                    📚 Documentation
+                                    📚 <span data-i18n="about.documentation">Documentation</span>
                                 </button>
                                 <button class="btn btn-secondary btn-small" onclick="alert('Dashboard v2.0.0\\nPython + BaseHTTPServer\\nOptimisé pour performance')">
-                                    ℹ️ Info
+                                    ℹ️ <span data-i18n="about.info">Info</span>
                                 </button>
                             </div>
                         </div>
                     </div>
                     <div class="card">
                         <div class="card-header">
-                            <div class="card-title">Technologies</div>
+                            <div class="card-title" data-i18n="about.technologies.title">Technologies</div>
                         </div>
                         <div class="card-body">
-                            <p class="mb-1">• Backend: Python 3.x + BaseHTTPServer</p>
-                            <p class="mb-1">• Frontend: Vanilla JavaScript (pas de framework)</p>
-                            <p class="mb-1">• CSS: Variables CSS + Dark Mode</p>
-                            <p class="mb-1">• API: REST JSON (19 endpoints)</p>
-                            <p class="text-muted mt-2">Consommation RAM: ~20-30 MB</p>
+                            <p class="mb-1" data-i18n="about.technologies.backend">• Backend: Python 3.x + BaseHTTPServer</p>
+                            <p class="mb-1" data-i18n="about.technologies.frontend">• Frontend: Vanilla JavaScript (pas de framework)</p>
+                            <p class="mb-1" data-i18n="about.technologies.css">• CSS: Variables CSS + Dark Mode</p>
+                            <p class="mb-1" data-i18n="about.technologies.api">• API: REST JSON (19 endpoints)</p>
+                            <p class="text-muted mt-2" data-i18n="about.technologies.ram">Consommation RAM: ~20-30 MB</p>
                         </div>
                     </div>
                     <div class="card">
                         <div class="card-header">
-                            <div class="card-title">Raccourcis Clavier</div>
+                            <div class="card-title" data-i18n="about.shortcuts.title">Raccourcis Clavier</div>
                         </div>
                         <div class="card-body">
-                            <p class="mb-1">• <code>Ctrl+T</code> : Toggle thème</p>
-                            <p class="mb-1">• <code>Ctrl+R</code> : Rafraîchir données</p>
-                            <p class="mb-1">• <code>1-7</code> : Navigation rapide onglets</p>
-                            <p class="text-muted mt-2">Plus de raccourcis à venir...</p>
+                            <p class="mb-1" data-i18n="about.shortcuts.toggle_theme">• <code>Ctrl+T</code> : Toggle thème</p>
+                            <p class="mb-1" data-i18n="about.shortcuts.refresh">• <code>Ctrl+R</code> : Rafraîchir données</p>
+                            <p class="mb-1" data-i18n="about.shortcuts.navigation">• <code>1-7</code> : Navigation rapide onglets</p>
+                            <p class="text-muted mt-2" data-i18n="about.shortcuts.more">Plus de raccourcis à venir...</p>
                         </div>
                     </div>
                 </div>
@@ -268,10 +268,10 @@
         <!-- Footer -->
         <footer class="dashboard-footer">
             <div class="footer-left">
-                <span>Camoufox Optimizer v2.0 • Dashboard modernisé</span>
+                <span data-i18n="footer.version">Camoufox Optimizer v2.0 • Dashboard modernisé</span>
             </div>
             <div class="footer-right">
-                <span id="uptime">Uptime: 00:00:00</span>
+                <span id="uptime"><span data-i18n="footer.uptime">Uptime</span>: 00:00:00</span>
             </div>
         </footer>
     </div>
