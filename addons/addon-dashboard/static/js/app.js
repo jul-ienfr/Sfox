@@ -96,8 +96,11 @@ class DashboardApp {
             case 'checkout':
                 this.renderCheckout();
                 break;
-            case 'configuration':
-                this.renderConfiguration();
+            case 'sites':
+                this.renderSites();
+                break;
+            case 'settings':
+                this.renderSettings();
                 break;
             case 'system':
                 this.renderSystem();
@@ -158,9 +161,9 @@ class DashboardApp {
             }
             // 1-8 = Navigation rapide
             const num = parseInt(e.key);
-            if (num >= 1 && num <= 8 && !e.ctrlKey && !e.metaKey) {
-                const tabs = ['analytics', 'profiles', 'checkout', 'configuration', 'system', 'advanced', 'addons', 'about'];
-                this.switchTab(tabs[num - 1]);
+            if (num >= 1 && num <= 9 && !e.ctrlKey && !e.metaKey) {
+                const tabs = ['analytics', 'profiles', 'checkout', 'sites', 'settings', 'system', 'advanced', 'addons', 'about'];
+                if (tabs[num - 1]) this.switchTab(tabs[num - 1]);
             }
         });
     }
@@ -185,7 +188,7 @@ class DashboardApp {
      * Changer d'onglet
      */
     switchTab(tabName) {
-        const validTabs = ['analytics', 'profiles', 'checkout', 'configuration', 'system', 'advanced', 'addons', 'logs', 'sandbox', 'about'];
+        const validTabs = ['analytics', 'profiles', 'checkout', 'sites', 'settings', 'system', 'advanced', 'addons', 'logs', 'sandbox', 'about'];
         if (!validTabs.includes(tabName)) {
             tabName = 'analytics';
         }
@@ -481,10 +484,10 @@ class DashboardApp {
     }
 
     /**
-     * RENDU: Onglet Configuration - Version améliorée avec cartes et filtres
+     * RENDU: Onglet Sites - Gestion des configurations de sites
      */
-    renderConfiguration() {
-        const container = document.querySelector('#tab-configuration .tab-body');
+    renderSites() {
+        const container = document.querySelector('#tab-sites .tab-body');
         if (!container) return;
 
         // Initialiser l'état des filtres si nécessaire
@@ -715,7 +718,7 @@ class DashboardApp {
     // Filtres et recherche configs
     filterConfigs(filter) {
         this.configViewState.filter = filter;
-        this.renderConfiguration();
+        this.renderSites();
     }
 
     searchConfigs(query) {
@@ -731,7 +734,7 @@ class DashboardApp {
 
     setConfigsView(mode) {
         this.configViewState.viewMode = mode;
-        this.renderConfiguration();
+        this.renderSites();
     }
 
     // Actions sur configs
@@ -971,6 +974,212 @@ class DashboardApp {
 
     async validateConfig() {
         this.validateConfigEditor();
+    }
+
+    /**
+     * RENDU: Onglet Settings - Paramètres du dashboard
+     */
+    async renderSettings() {
+        const container = document.querySelector('#tab-settings .tab-body');
+        if (!container) return;
+
+        const t = (key) => i18n?.t(key) || key;
+        const currentTheme = this.theme || 'dark';
+        const currentLang = i18n?.currentLanguage || 'fr';
+
+        // Charger les thèmes disponibles
+        let themes = [];
+        try {
+            const response = await fetch('/api/themes/list');
+            const data = await response.json();
+            themes = data.themes || [];
+        } catch (e) {
+            themes = [
+                { id: 'light', name: 'Light Mode' },
+                { id: 'dark', name: 'Dark Mode' }
+            ];
+        }
+
+        // Charger les préférences
+        let prefs = {};
+        try {
+            const response = await fetch('/api/themes/preferences');
+            prefs = await response.json();
+        } catch (e) {
+            prefs = { theme: currentTheme, language: currentLang };
+        }
+
+        container.innerHTML = `
+            <div class="settings-grid">
+                <!-- Apparence -->
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">🎨 ${t('settings.appearance')}</div>
+                    </div>
+                    <div class="card-body">
+                        <div class="form-group">
+                            <label>${t('settings.theme')}</label>
+                            <select id="settings-theme" class="form-select" onchange="window.dashboardApp.changeTheme(this.value)">
+                                ${themes.map(th => `
+                                    <option value="${th.id}" ${th.id === currentTheme ? 'selected' : ''}>
+                                        ${th.name}
+                                    </option>
+                                `).join('')}
+                            </select>
+                            <p class="form-hint">${t('settings.theme_hint')}</p>
+                        </div>
+
+                        <div class="form-group mt-2">
+                            <label>${t('settings.language')}</label>
+                            <select id="settings-language" class="form-select" onchange="window.dashboardApp.changeLanguage(this.value)">
+                                <option value="fr" ${currentLang === 'fr' ? 'selected' : ''}>🇫🇷 Français</option>
+                                <option value="en" ${currentLang === 'en' ? 'selected' : ''}>🇬🇧 English</option>
+                            </select>
+                            <p class="form-hint">${t('settings.language_hint')}</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Préférences -->
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">⚡ ${t('settings.preferences')}</div>
+                    </div>
+                    <div class="card-body">
+                        <div class="form-group">
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="settings-animations" 
+                                       ${prefs.reduced_motion ? '' : 'checked'}
+                                       onchange="window.dashboardApp.toggleAnimations(this.checked)">
+                                <span>${t('settings.animations')}</span>
+                            </label>
+                            <p class="form-hint">${t('settings.animations_hint')}</p>
+                        </div>
+
+                        <div class="form-group mt-2">
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="settings-shortcuts" 
+                                       ${prefs.keyboard_shortcuts !== false ? 'checked' : ''}
+                                       onchange="window.dashboardApp.toggleShortcuts(this.checked)">
+                                <span>${t('settings.shortcuts')}</span>
+                            </label>
+                            <p class="form-hint">${t('settings.shortcuts_hint')}</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Actions -->
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">🔧 ${t('settings.actions')}</div>
+                    </div>
+                    <div class="card-body">
+                        <button class="btn btn-secondary mb-1" onclick="window.dashboardApp.resetSettings()">
+                            🔄 ${t('settings.reset')}
+                        </button>
+                        <p class="form-hint">${t('settings.reset_hint')}</p>
+
+                        <button class="btn btn-primary mt-2" onclick="window.dashboardApp.saveAllSettings()">
+                            💾 ${t('settings.save_all')}
+                        </button>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    // Settings actions
+    async changeTheme(themeId) {
+        this.setTheme(themeId);
+        
+        // Sauvegarder côté serveur
+        try {
+            await fetch('/api/themes/preferences', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ theme: themeId })
+            });
+        } catch (e) {
+            console.warn('Could not save theme preference to server');
+        }
+        
+        this.showSuccess(i18n?.t('settings.theme_changed') || 'Thème modifié');
+    }
+
+    changeLanguage(lang) {
+        if (i18n) {
+            i18n.setLanguage(lang);
+            // Re-render current tab to apply translations
+            this.renderSettings();
+        }
+        this.showSuccess(i18n?.t('settings.language_changed') || 'Langue modifiée');
+    }
+
+    async toggleAnimations(enabled) {
+        document.body.classList.toggle('reduced-motion', !enabled);
+        try {
+            await fetch('/api/themes/preferences', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ reduced_motion: !enabled })
+            });
+        } catch (e) {}
+    }
+
+    async toggleShortcuts(enabled) {
+        this.keyboardShortcutsEnabled = enabled;
+        try {
+            await fetch('/api/themes/preferences', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ keyboard_shortcuts: enabled })
+            });
+        } catch (e) {}
+    }
+
+    async resetSettings() {
+        if (!confirm(i18n?.t('settings.reset_confirm') || 'Réinitialiser tous les paramètres ?')) return;
+        
+        localStorage.removeItem('dashboard-theme');
+        localStorage.removeItem('dashboard_language');
+        this.setTheme('dark');
+        if (i18n) i18n.setLanguage('fr');
+        
+        try {
+            await fetch('/api/themes/preferences', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    theme: 'dark',
+                    language: 'fr',
+                    reduced_motion: false,
+                    keyboard_shortcuts: true
+                })
+            });
+        } catch (e) {}
+        
+        this.renderSettings();
+        this.showSuccess(i18n?.t('settings.reset_done') || 'Paramètres réinitialisés');
+    }
+
+    async saveAllSettings() {
+        const prefs = {
+            theme: this.theme,
+            language: i18n?.currentLanguage || 'fr',
+            reduced_motion: document.body.classList.contains('reduced-motion'),
+            keyboard_shortcuts: this.keyboardShortcutsEnabled !== false
+        };
+        
+        try {
+            await fetch('/api/themes/preferences', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(prefs)
+            });
+            this.showSuccess(i18n?.t('settings.saved') || 'Paramètres sauvegardés');
+        } catch (e) {
+            this.showError(i18n?.t('settings.save_error') || 'Erreur de sauvegarde');
+        }
     }
 
     /**
