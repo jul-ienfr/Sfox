@@ -112,10 +112,15 @@
     padding: 0.3rem 0.5rem;
     border: 1px solid var(--border-color);
     border-radius: var(--border-radius);
-    background: var(--input-bg);
-    color: var(--text-color);
+    background: var(--bg-secondary, var(--input-bg));
+    color: var(--text-primary, var(--text-color));
     font-size: 0.8rem;
     cursor: pointer;
+}
+
+.nav-select option {
+    background: var(--bg-secondary, #1e293b);
+    color: var(--text-primary, #f1f5f9);
 }
 
 .nav-controls .btn-icon {
