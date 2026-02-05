@@ -25,7 +25,8 @@
     --info: #0ea5e9;
     
     /* Layout */
-    --header-height: 60px;
+    --header-height: 56px;
+    --nav-height: 56px;
 }
 
 [data-theme="dark"] {
@@ -87,17 +88,10 @@ a:hover {
     background: var(--bg-primary);
 }
 
-/* Header */
+/* Header (legacy - now merged with nav) */
 .dashboard-header {
-    background: var(--bg-secondary);
-    border-bottom: 1px solid var(--border-color);
-    padding: 1rem 2rem;
-    height: var(--header-height, 60px);
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 2rem;
-    box-shadow: var(--shadow);
+    display: none; /* Fusionné avec la nav unifiée */
+}
     position: sticky;
     top: 0;
     z-index: 100;

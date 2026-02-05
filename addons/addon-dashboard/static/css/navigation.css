@@ -1,41 +1,72 @@
 /* ================================================
    CAMOUFOX DASHBOARD v2 - NAVIGATION STYLES
-   Responsive tabs navigation
+   Navigation unifiée (brand + tabs + controls)
    ================================================ */
 
-.dashboard-nav {
+.dashboard-nav.unified {
     background: var(--bg-secondary);
     border-bottom: 1px solid var(--border-color);
     display: flex;
-    gap: 0;
-    overflow-x: auto;
-    padding: 0 2rem;
-    scroll-behavior: smooth;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 1rem;
     position: sticky;
-    top: var(--header-height, 60px); /* Sous le header */
-    z-index: 99;
+    top: 0;
+    z-index: 100;
     box-shadow: var(--shadow);
+    min-height: 56px;
 }
 
-/* Hide scrollbar but keep functionality */
-.dashboard-nav::-webkit-scrollbar {
-    height: 4px;
-}
-
-.dashboard-nav::-webkit-scrollbar-track {
-    background: transparent;
-}
-
-.dashboard-nav::-webkit-scrollbar-thumb {
-    background: var(--border-color);
-    border-radius: 2px;
-}
-
-.nav-tab {
+/* Brand / Logo */
+.nav-brand {
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    padding: 1rem 1.5rem;
+    padding: 0.5rem 0;
+    flex-shrink: 0;
+}
+
+.brand-icon {
+    font-size: 1.5rem;
+}
+
+.brand-name {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.nav-brand .version {
+    background: var(--primary);
+    color: white;
+    font-size: 0.7rem;
+    padding: 0.15rem 0.4rem;
+    border-radius: 4px;
+    font-weight: 600;
+}
+
+/* Tabs Container */
+.nav-tabs {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    overflow-x: auto;
+    flex: 1;
+    justify-content: center;
+    margin: 0 1rem;
+}
+
+/* Hide scrollbar but keep functionality */
+.nav-tabs::-webkit-scrollbar {
+    height: 0;
+}
+
+/* Individual Tab */
+.nav-tab {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.9rem 1rem;
     border-bottom: 3px solid transparent;
     transition: all 0.2s ease;
     white-space: nowrap;
@@ -44,6 +75,7 @@
     text-decoration: none;
     font-weight: 500;
     position: relative;
+    font-size: 0.9rem;
 }
 
 .nav-tab:hover {
@@ -58,84 +90,137 @@
     font-weight: 600;
 }
 
-.nav-tab.active::after {
-    content: '';
-    position: absolute;
-    bottom: -1px;
-    left: 0;
-    right: 0;
-    height: 3px;
-    background: linear-gradient(90deg, var(--primary), var(--primary-light));
-    border-radius: 3px 3px 0 0;
-}
-
 .tab-icon {
-    font-size: 1.2rem;
+    font-size: 1rem;
     display: flex;
     align-items: center;
 }
 
 .tab-label {
-    font-size: 0.95rem;
+    font-size: 0.85rem;
 }
 
-/* Mobile Responsive */
-@media (max-width: 768px) {
-    .dashboard-nav {
-        padding: 0;
-        gap: 0;
-    }
+/* Controls (right side) */
+.nav-controls {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-shrink: 0;
+}
 
-    .nav-tab {
-        flex: 1;
-        justify-content: center;
-        padding: 0.75rem 0.5rem;
-        min-width: auto;
-    }
+.nav-select {
+    padding: 0.3rem 0.5rem;
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius);
+    background: var(--input-bg);
+    color: var(--text-color);
+    font-size: 0.8rem;
+    cursor: pointer;
+}
 
+.nav-controls .btn-icon {
+    background: transparent;
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius);
+    padding: 0.4rem 0.5rem;
+    cursor: pointer;
+    font-size: 1rem;
+    transition: background 0.2s;
+}
+
+.nav-controls .btn-icon:hover {
+    background: var(--bg-tertiary);
+}
+
+.status-indicator {
+    font-size: 0.8rem;
+    color: var(--success);
+    font-weight: 500;
+}
+
+/* ================================================
+   RESPONSIVE
+   ================================================ */
+
+/* Tablet */
+@media (max-width: 1200px) {
     .tab-label {
         display: none;
     }
-
+    
+    .nav-tab {
+        padding: 0.8rem 0.7rem;
+    }
+    
     .tab-icon {
-        font-size: 1.5rem;
+        font-size: 1.2rem;
+    }
+}
+
+/* Mobile */
+@media (max-width: 768px) {
+    .dashboard-nav.unified {
+        flex-wrap: wrap;
+        padding: 0.5rem;
+    }
+    
+    .nav-brand {
+        order: 1;
+    }
+    
+    .nav-controls {
+        order: 2;
+    }
+    
+    .nav-tabs {
+        order: 3;
+        width: 100%;
+        margin: 0.5rem 0 0 0;
+        justify-content: flex-start;
+        overflow-x: auto;
+    }
+    
+    .nav-tab {
+        padding: 0.6rem;
+    }
+    
+    .brand-name {
+        display: none;
     }
 }
 
 @media (max-width: 480px) {
-    .nav-tab {
-        padding: 0.5rem;
+    .nav-tabs {
+        justify-content: space-between;
     }
-
-    .tab-icon {
-        font-size: 1.3rem;
+    
+    .nav-tab {
+        flex: 1;
+        justify-content: center;
+        padding: 0.5rem 0.3rem;
+    }
+    
+    .status-indicator {
+        display: none;
     }
 }
 
-/* Tablet */
-@media (min-width: 769px) and (max-width: 1024px) {
-    .nav-tab {
-        padding: 1rem;
-    }
+/* ================================================
+   ANIMATIONS
+   ================================================ */
 
-    .tab-label {
-        font-size: 0.9rem;
-    }
-}
-
-/* Animation lors du changement d'onglet */
 .nav-tab:active {
     transform: scale(0.98);
 }
 
-/* Badge de notification (pour futur) */
+/* Badge de notification */
 .nav-tab .badge-count {
     background: var(--danger);
     color: white;
-    font-size: 0.7rem;
-    padding: 0.2rem 0.4rem;
+    font-size: 0.65rem;
+    padding: 0.1rem 0.35rem;
     border-radius: 10px;
-    margin-left: 0.25rem;
+    margin-left: 0.2rem;
     font-weight: 700;
 }
 
@@ -152,10 +237,6 @@
 }
 
 @keyframes loading-slide {
-    0% {
-        transform: translateX(-100%);
-    }
-    100% {
-        transform: translateX(100%);
-    }
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
 }

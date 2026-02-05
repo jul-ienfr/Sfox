@@ -15,68 +15,65 @@
 </head>
 <body>
     <div id="app">
-        <!-- Header -->
-        <header class="dashboard-header">
-            <div class="header-left">
-                <h1>🚀 Camoufox Dashboard</h1>
+        <!-- Navigation unifiée -->
+        <nav class="dashboard-nav unified">
+            <div class="nav-brand">
+                <span class="brand-icon">🦊</span>
+                <span class="brand-name">Camoufox</span>
                 <span class="version">v2.0</span>
             </div>
-            <div class="header-right">
-                <select id="language-selector" style="padding: 0.3rem 0.5rem; border: 1px solid var(--border-color); border-radius: var(--border-radius); background: var(--input-bg); color: var(--text-color); font-size: 0.85rem; margin-right: 0.5rem;">
+            
+            <div class="nav-tabs">
+                <a href="#analytics" class="nav-tab active" data-tab="analytics">
+                    <span class="tab-icon">📊</span>
+                    <span class="tab-label">Analytics</span>
+                </a>
+                <a href="#profiles" class="nav-tab" data-tab="profiles">
+                    <span class="tab-icon">👤</span>
+                    <span class="tab-label">Profils</span>
+                </a>
+                <a href="#checkout" class="nav-tab" data-tab="checkout">
+                    <span class="tab-icon">🛒</span>
+                    <span class="tab-label">Checkout</span>
+                </a>
+                <a href="#configuration" class="nav-tab" data-tab="configuration">
+                    <span class="tab-icon">⚙️</span>
+                    <span class="tab-label">Configuration</span>
+                </a>
+                <a href="#system" class="nav-tab" data-tab="system">
+                    <span class="tab-icon">🖥️</span>
+                    <span class="tab-label">Système</span>
+                </a>
+                <a href="#advanced" class="nav-tab" data-tab="advanced">
+                    <span class="tab-icon">🔧</span>
+                    <span class="tab-label">Avancé</span>
+                </a>
+                <a href="#addons" class="nav-tab" data-tab="addons">
+                    <span class="tab-icon">🧩</span>
+                    <span class="tab-label">Add-ons</span>
+                </a>
+                <a href="#logs" class="nav-tab" data-tab="logs">
+                    <span class="tab-icon">📋</span>
+                    <span class="tab-label">Logs</span>
+                </a>
+                <a href="#sandbox" class="nav-tab" data-tab="sandbox">
+                    <span class="tab-icon">🧪</span>
+                    <span class="tab-label">Sandbox</span>
+                </a>
+                <a href="#about" class="nav-tab" data-tab="about">
+                    <span class="tab-icon">ℹ️</span>
+                    <span class="tab-label">À Propos</span>
+                </a>
+            </div>
+            
+            <div class="nav-controls">
+                <select id="language-selector" class="nav-select">
                     <option value="fr">🇫🇷 FR</option>
                     <option value="en">🇬🇧 EN</option>
                 </select>
-                <button id="theme-toggle" class="btn-icon" title="Changer thème">
-                    🌙
-                </button>
-                <div class="user-info">
-                    <span id="user-status">● En ligne</span>
-                </div>
+                <button id="theme-toggle" class="btn-icon" title="Changer thème">🌙</button>
+                <span id="user-status" class="status-indicator">● En ligne</span>
             </div>
-        </header>
-
-        <!-- Navigation -->
-        <nav class="dashboard-nav">
-            <a href="#analytics" class="nav-tab active" data-tab="analytics">
-                <span class="tab-icon">📊</span>
-                <span class="tab-label">Analytics</span>
-            </a>
-            <a href="#profiles" class="nav-tab" data-tab="profiles">
-                <span class="tab-icon">👤</span>
-                <span class="tab-label">Profils</span>
-            </a>
-            <a href="#checkout" class="nav-tab" data-tab="checkout">
-                <span class="tab-icon">🛒</span>
-                <span class="tab-label">Checkout</span>
-            </a>
-            <a href="#configuration" class="nav-tab" data-tab="configuration">
-                <span class="tab-icon">⚙️</span>
-                <span class="tab-label">Configuration</span>
-            </a>
-            <a href="#system" class="nav-tab" data-tab="system">
-                <span class="tab-icon">🖥️</span>
-                <span class="tab-label">Système</span>
-            </a>
-            <a href="#advanced" class="nav-tab" data-tab="advanced">
-                <span class="tab-icon">🔧</span>
-                <span class="tab-label">Avancé</span>
-            </a>
-            <a href="#addons" class="nav-tab" data-tab="addons">
-                <span class="tab-icon">🧩</span>
-                <span class="tab-label">Add-ons</span>
-            </a>
-            <a href="#logs" class="nav-tab" data-tab="logs">
-                <span class="tab-icon">📋</span>
-                <span class="tab-label">Logs</span>
-            </a>
-            <a href="#sandbox" class="nav-tab" data-tab="sandbox">
-                <span class="tab-icon">🧪</span>
-                <span class="tab-label">Sandbox</span>
-            </a>
-            <a href="#about" class="nav-tab" data-tab="about">
-                <span class="tab-icon">ℹ️</span>
-                <span class="tab-label">À Propos</span>
-            </a>
         </nav>
 
         <!-- Main Content -->
