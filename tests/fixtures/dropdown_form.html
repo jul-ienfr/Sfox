@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><title>Dropdown Form</title></head>
+<body>
+<form id="dropdown-form">
+  <select id="country" name="country">
+    <option value="">Select country</option>
+    <option value="FR">France</option>
+    <option value="US">United States</option>
+    <option value="DE">Germany</option>
+    <option value="GB">United Kingdom</option>
+    <option value="TR">Turkey</option>
+    <option value="ES">Spain</option>
+    <option value="IT">Italy</option>
+    <option value="JP">Japan</option>
+    <option value="CA">Canada</option>
+    <option value="AU">Australia</option>
+  </select>
+  <select id="state" name="state">
+    <option value="">Select state</option>
+    <option value="CA">California</option>
+    <option value="NY">New York</option>
+    <option value="TX">Texas</option>
+    <option value="FL">Florida</option>
+    <option value="IL">Illinois</option>
+  </select>
+  <!-- Custom dropdown (Radix-like) -->
+  <div id="custom-dropdown" role="combobox" aria-expanded="false">
+    <button type="button" class="trigger">Choose option</button>
+    <div class="dropdown-list" style="display:none;">
+      <div role="option" data-value="opt1">Option 1</div>
+      <div role="option" data-value="opt2">Option 2</div>
+      <div role="option" data-value="opt3">Option 3</div>
+    </div>
+  </div>
+  <!-- Searchable dropdown -->
+  <div id="search-dropdown">
+    <input type="text" id="search-input" placeholder="Search...">
+    <ul class="search-results" style="display:none;">
+      <li data-value="paris">Paris</li>
+      <li data-value="lyon">Lyon</li>
+      <li data-value="marseille">Marseille</li>
+    </ul>
+  </div>
+</form>
+</body>
+</html>

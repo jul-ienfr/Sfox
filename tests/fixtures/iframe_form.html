@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><title>Iframe Form</title></head>
+<body>
+<form id="payment-form">
+  <input type="email" id="email" name="email" placeholder="Email">
+  <div id="card-container">
+    <iframe id="card-frame" name="card-frame" srcdoc="
+      <html><body>
+        <input type='text' id='card_number' name='card_number' placeholder='Card Number'>
+        <input type='text' id='expiry' name='expiry' placeholder='MM/YY'>
+        <input type='text' id='cvv' name='cvv' placeholder='CVV'>
+      </body></html>
+    "></iframe>
+  </div>
+  <button type="submit" id="pay-btn">Pay Now</button>
+</form>
+</body>
+</html>

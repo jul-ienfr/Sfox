@@ -14,6 +14,7 @@ Conformité plan §9 (Améliorations site_recorder) :
 
 Contrôles clavier :
 - F1 : Marquer une nouvelle PHASE (pour découper le checkout en étapes)
+- F2 : Analyser la page (IA) — suggère des sélecteurs CSS pour les champs détectés
 - F4 : Marquer un point important (ajoute une note)
 - ESC ou Ctrl+Q : Terminer et sauvegarder
 """
@@ -42,6 +43,25 @@ from core.exceptions import TimeoutError as CheckoutTimeoutError  # Alias pour �
 
 # Import recording_engine (module partagé avec hybrid_checkout)
 from recording_engine import EventCapture, KeyboardListener, FrameInjector, MemoryGuard
+
+# ========== AI ASSISTANT (graceful degradation) ==========
+def _try_ai(func_name: str, *args, **kwargs):
+    """Try AI assistance, return None if unavailable. Never blocks recording."""
+    try:
+        from addons_loader import addons_loader
+        ai = addons_loader.get_addon("ai-assistant")
+        if not ai or not ai.get("module"):
+            return None
+        module = ai["module"]
+        if hasattr(module, '_is_available') and not module._is_available():
+            return None
+        func = getattr(module, func_name, None)
+        if not func:
+            return None
+        return func(*args, **kwargs)
+    except Exception:
+        return None
+
 
 # ========== CONFIGURATION ==========
 RECORDINGS_DIR = BASE_DIR / "recordings"
@@ -74,6 +94,7 @@ class RecorderState:
         self.stop_flag = False
         self.note_flag = False
         self.phase_marker_flag = False
+        self.ai_analyze_flag = False
         self.phase_marker_count = 0
         self.event_counter = 0
         self.session_folder = None
@@ -139,6 +160,18 @@ class RecorderState:
         with self._lock:
             if self.note_flag:
                 self.note_flag = False
+                return True
+            return False
+
+    def set_ai_analyze(self):
+        with self._lock:
+            self.ai_analyze_flag = True
+
+    def consume_ai_analyze(self):
+        """Returns True and resets flag if AI analyze was requested."""
+        with self._lock:
+            if self.ai_analyze_flag:
+                self.ai_analyze_flag = False
                 return True
             return False
 
@@ -399,10 +432,13 @@ from recorder_script import CLICK_LISTENER_SCRIPT, CLICK_LISTENER_INIT_SCRIPT
 # Utilise KeyboardListener de recording_engine avec callbacks specifiques au recorder
 
 def _recorder_key_callback(action_name: str):
-    """Callback pour les touches du recorder (F1, F4, ESC)."""
+    """Callback pour les touches du recorder (F1, F2, F4, ESC)."""
     if action_name == "phase":
         count = _state.set_phase_marker()
         print(f"\n  {Colors.MAGENTA}[F1] ═══ MARQUEUR PHASE #{count} ═══{Colors.RESET}")
+    elif action_name == "ai_analyze":
+        _state.set_ai_analyze()
+        print(f"\n  {Colors.CYAN}[F2] Analyse IA en cours...{Colors.RESET}")
     elif action_name == "note":
         _state.set_note()
         print(f"\n  {Colors.YELLOW}[F4] Note marquée{Colors.RESET}")
@@ -412,9 +448,10 @@ def _recorder_key_callback(action_name: str):
 
 # Mapping touches du recorder
 _RECORDER_KEY_MAP = {
-    0x70: "phase",    # F1 = Marqueur de phase
-    0x73: "note",     # F4 = Note
-    0x1B: "stop",     # ESC = Arrêter
+    0x70: "phase",       # F1 = Marqueur de phase
+    0x71: "ai_analyze",  # F2 = Analyse IA
+    0x73: "note",        # F4 = Note
+    0x1B: "stop",        # ESC = Arrêter
 }
 
 _keyboard_listener = KeyboardListener(
@@ -435,60 +472,6 @@ def keyboard_listener_thread():
 
 
 # ========== POSITIONNEMENT FENETRE ==========
-def position_browser_window_top_right(width: int = 800, height: int = 900):
-    """Positionne la fenêtre du navigateur Firefox/Camoufox à droite de la console, en haut."""
-    if sys.platform != "win32":
-        return
-
-    import ctypes
-    from ctypes import wintypes
-
-    user32 = ctypes.windll.user32
-
-    screen_width = user32.GetSystemMetrics(0)
-    screen_height = user32.GetSystemMetrics(1)
-
-    # Si la console est positionnée à gauche, placer le navigateur juste à droite
-    console_right = getattr(_state, '_console_right_edge', 0)
-    if console_right > 0:
-        x = console_right
-        width = screen_width - console_right
-        height = screen_height
-    else:
-        x = screen_width - width - 10
-        height = min(height, screen_height)
-    y = 0
-
-    EnumWindows = user32.EnumWindows
-    EnumWindowsProc = ctypes.WINFUNCTYPE(ctypes.c_bool, wintypes.HWND, wintypes.LPARAM)
-    GetClassName = user32.GetClassNameW
-    SetWindowPos = user32.SetWindowPos
-    IsWindowVisible = user32.IsWindowVisible
-
-    SWP_NOZORDER = 0x0004
-    SWP_NOACTIVATE = 0x0010
-
-    found_hwnd = [None]
-
-    def enum_callback(hwnd, lparam):
-        if not IsWindowVisible(hwnd):
-            return True
-        class_name = ctypes.create_unicode_buffer(256)
-        GetClassName(hwnd, class_name, 256)
-        if class_name.value == "MozillaWindowClass":
-            found_hwnd[0] = hwnd
-            return False
-        return True
-
-    EnumWindows(EnumWindowsProc(enum_callback), 0)
-
-    if found_hwnd[0]:
-        SetWindowPos(found_hwnd[0], None, x, y, width, height, SWP_NOZORDER | SWP_NOACTIVATE)
-        _state._browser_positioned = True
-    else:
-        _state._browser_positioned = False
-
-
 def _compute_browser_geometry() -> tuple:
     """Calcule la position et taille de la fenêtre navigateur selon l'espace disponible.
     Returns: (x, y, outer_w, outer_h, viewport_w, viewport_h)
@@ -515,56 +498,6 @@ def _compute_browser_geometry() -> tuple:
     viewport_w = max(outer_w - 40, 800)
     viewport_h = max(outer_h - 130, 600)
     return (x, 0, outer_w, outer_h, viewport_w, viewport_h)
-
-
-def position_browser_window_chromium(width: int = 800, height: int = 900):
-    """Positionne la fenêtre du navigateur Chromium à droite de la console, en haut."""
-    if sys.platform != "win32":
-        return
-
-    import ctypes
-    from ctypes import wintypes
-
-    user32 = ctypes.windll.user32
-
-    screen_width = user32.GetSystemMetrics(0)
-    screen_height = user32.GetSystemMetrics(1)
-
-    console_right = getattr(_state, '_console_right_edge', 0)
-    if console_right > 0:
-        x = console_right
-        width = screen_width - console_right
-        height = screen_height
-    else:
-        x = screen_width - width - 10
-        height = min(height, screen_height)
-    y = 0
-
-    EnumWindows = user32.EnumWindows
-    EnumWindowsProc = ctypes.WINFUNCTYPE(ctypes.c_bool, wintypes.HWND, wintypes.LPARAM)
-    GetClassName = user32.GetClassNameW
-    SetWindowPos = user32.SetWindowPos
-    IsWindowVisible = user32.IsWindowVisible
-
-    SWP_NOZORDER = 0x0004
-    SWP_NOACTIVATE = 0x0010
-
-    found_hwnd = [None]
-
-    def enum_callback(hwnd, lparam):
-        if not IsWindowVisible(hwnd):
-            return True
-        class_name = ctypes.create_unicode_buffer(256)
-        GetClassName(hwnd, class_name, 256)
-        if class_name.value == "Chrome_WidgetWin_1":
-            found_hwnd[0] = hwnd
-            return False
-        return True
-
-    EnumWindows(EnumWindowsProc(enum_callback), 0)
-
-    if found_hwnd[0]:
-        SetWindowPos(found_hwnd[0], None, x, y, width, height, SWP_NOZORDER | SWP_NOACTIVATE)
 
 
 # ========== GESTION FINGERPRINT PAR NAVIGATEUR ==========
@@ -802,8 +735,12 @@ class SiteRecorder:
             return
         
         try:
-            # Créer la session CDP
-            self._cdp_session = self.page.context.new_cdp_session(self.page)
+            # Créer la session CDP (non disponible sur Firefox/Camoufox #123)
+            try:
+                self._cdp_session = self.page.context.new_cdp_session(self.page)
+            except Exception as cdp_err:
+                print(f"{Colors.YELLOW}[CDP] Session CDP non disponible sur ce navigateur: {cdp_err}{Colors.RESET}")
+                return
             print(f"{Colors.GREEN}[M1] Session CDP créée{Colors.RESET}")
             
             # M1: Page.addScriptToEvaluateOnNewDocument - injection bas niveau
@@ -848,7 +785,9 @@ class SiteRecorder:
             print(f"{Colors.YELLOW}[M2] Erreur JSON binding CDP: {e}{Colors.RESET}")
         except (KeyError, TypeError) as e:
             print(f"{Colors.YELLOW}[M2] Erreur binding CDP: {e}{Colors.RESET}")
-    
+        except Exception as _e:
+            print(f"  {Colors.YELLOW}[M2] Erreur inattendue CDP: {_e!r}{Colors.RESET}")
+
     def _on_cdp_console(self, event: dict):
         """Handler pour Runtime.consoleAPICalled (M5 - backup CDP)."""
         try:
@@ -891,6 +830,10 @@ class SiteRecorder:
 
         # Affichage en temps réel
         self._display_event(event_data)
+
+        # #96 — AI hint overlay: pour form_scan, envoyer les hints AI au navigateur
+        if event_type == 'form_scan' and self.page:
+            self._inject_ai_field_hints(event_data)
     
     def _display_event(self, event_data: dict):
         """Affiche un événement dans la console."""
@@ -946,6 +889,37 @@ class SiteRecorder:
         if capture_method:
             print(f"       {Colors.WHITE}Capturé via:{Colors.RESET} {Colors.CYAN}{capture_method}{Colors.RESET}")
     
+    def _inject_ai_field_hints(self, form_scan_event: dict):
+        """#96 — Inject AI field hints into browser overlay for ambiguous fields."""
+        try:
+            fields = form_scan_event.get("fields", [])
+            if not fields:
+                return
+            # Build context for ambiguous fields (no clear name/autocomplete)
+            ambiguous = []
+            for f in fields[:20]:
+                name = f.get("name") or f.get("id") or ""
+                ac = f.get("autocomplete_hint") or ""
+                if not ac and name:
+                    ambiguous.append({"name": name, "label": f.get("label", ""), "type": f.get("type", "")})
+            if not ambiguous:
+                return
+            ai_result = _try_ai("ai_infer_field_type", {"fields": ambiguous})
+            if not ai_result or not isinstance(ai_result, dict):
+                return
+            hints = ai_result.get("hints", {})
+            if not hints:
+                # Single field response format
+                fn = ai_result.get("field_name")
+                if fn and ambiguous:
+                    hints = {ambiguous[0].get("name", ""): fn}
+            if hints:
+                import json as _json
+                js_hints = _json.dumps(hints)
+                self.page.evaluate(f"() => {{ window._recorderAIHints = Object.assign(window._recorderAIHints || {{}}, {js_hints}); }}")
+        except Exception:
+            pass  # AI hints are best-effort, never block recording
+
     def on_console_message(self, msg):
         """Gère les messages console du navigateur - M6 méthode PRINCIPALE pour Chrome."""
         try:
@@ -1003,7 +977,9 @@ class SiteRecorder:
 
         except (AttributeError, TypeError):
             pass  # Message console malformé (msg.text None ou invalide)
-    
+        except Exception as _e:
+            print(f"  {Colors.YELLOW}[M6] Erreur inattendue console: {_e!r}{Colors.RESET}")
+
     def on_navigation(self, frame):
         """Gère les changements de page."""
         try:
@@ -1062,32 +1038,37 @@ class SiteRecorder:
             print(f"       {Colors.WHITE}URL:{Colors.RESET} {new_url[:65]}")
             if len(new_url) > 65:
                 print(f"            {new_url[65:130]}")
-            
-            # M4: Injection unique après navigation (add_init_script persiste entre navigations)
-            # add_init_script (configuré dans run()) injecte automatiquement le script,
-            # donc on fait une seule vérification/injection de sécurité au lieu de 3
-            if not is_external:
-                try:
-                    if self._is_page_alive():
-                        # Vérifier si le script est déjà installé (via add_init_script)
-                        is_installed = self.page.evaluate("() => window._recorderInstalled === true")
-                        if not is_installed:
-                            # Fallback: injection manuelle si add_init_script n'a pas fonctionné
-                            self.page.evaluate(CLICK_LISTENER_SCRIPT)
-                            print(f"       {Colors.CYAN}[M4] Injection fallback (add_init_script absent){Colors.RESET}")
-                        else:
-                            print(f"       {Colors.CYAN}[M4] Script déjà présent (via add_init_script){Colors.RESET}")
-                except (InjectionError, NetworkError) as e:
-                    # Tentative d'injection en cas d'erreur de vérification
-                    try:
-                        if self._is_page_alive():
-                            self.page.evaluate(CLICK_LISTENER_SCRIPT)
-                            print(f"       {Colors.CYAN}[M4] Injection forcée après erreur{Colors.RESET}")
-                    except (InjectionError, NetworkError):
-                        print(f"       {Colors.YELLOW}[M4] Erreur injection: {e}{Colors.RESET}")
+
         except (CheckoutError, OSError):  # Erreur callback navigation - on ignore pour ne pas bloquer
             pass
-    
+        except Exception as _e:
+            print(f"  {Colors.YELLOW}[NAV] Erreur inattendue navigation: {_e!r}{Colors.RESET}")
+            return
+
+        # M4: Injection unique après navigation (add_init_script persiste entre navigations)
+        # Séparé du try principal pour ne pas masquer les erreurs d'enregistrement
+        try:
+            if not is_external:
+                if self._is_page_alive():
+                    # Vérifier si le script est déjà installé (via add_init_script)
+                    is_installed = self.page.evaluate("() => window._recorderInstalled === true")
+                    if not is_installed:
+                        # Fallback: injection manuelle si add_init_script n'a pas fonctionné
+                        self.page.evaluate(CLICK_LISTENER_SCRIPT)
+                        print(f"       {Colors.CYAN}[M4] Injection fallback (add_init_script absent){Colors.RESET}")
+                    else:
+                        print(f"       {Colors.CYAN}[M4] Script déjà présent (via add_init_script){Colors.RESET}")
+        except (InjectionError, NetworkError) as e2:
+            # Tentative d'injection en cas d'erreur de vérification
+            try:
+                if self._is_page_alive():
+                    self.page.evaluate(CLICK_LISTENER_SCRIPT)
+                    print(f"       {Colors.CYAN}[M4] Injection forcée après erreur{Colors.RESET}")
+            except (InjectionError, NetworkError) as e3:
+                print(f"       {Colors.YELLOW}[M4] Erreur injection: {e3}{Colors.RESET}")
+        except Exception:
+            pass  # Injection non-critique - ne pas bloquer le recorder
+
     def _launch_chromium_standard(self, fingerprint: dict, ident: dict, is_mobile: bool):
         """Lance Chromium standard avec Playwright - capture fiable + optimisations performance."""
         from playwright.sync_api import sync_playwright
@@ -1421,10 +1402,7 @@ class SiteRecorder:
             camoufox_kw["block_images"] = True
 
         # ===== Exclude addons inutiles pendant l'enregistrement =====
-        try:
-            camoufox_kw["exclude_addons"] = ["ublock"]  # Pas de blocage pub pendant recording
-        except Exception:
-            pass
+        camoufox_kw["exclude_addons"] = ["ublock"]  # Pas de blocage pub pendant recording
 
         # ===== GÉOMÉTRIE : calculer AVANT le lancement pour passer window= =====
         geo_x, geo_y, geo_w, geo_h, vp_w, vp_h = _compute_browser_geometry()
@@ -1629,15 +1607,20 @@ class SiteRecorder:
             ]
         });
 
-        // Corriger navigator.languages
+        // Corriger navigator.languages (#137 - dynamique selon profil)
         if (!navigator.languages || navigator.languages.length === 0) {
-            Object.defineProperty(navigator, 'languages', { get: () => ['fr-FR', 'fr', 'en-US', 'en'] });
+            Object.defineProperty(navigator, 'languages', { get: () => __STEALTH_LANGUAGES__ });
         }
 
         // Masquer Permission query
         const originalQuery = window.Notification && Notification.permission
             ? Notification.permission : 'default';
         """
+        # Remplacer le placeholder de langues par les vraies valeurs (#137)
+        locale_str = ident.get("locale", "fr-FR") if ident else "fr-FR"
+        lang_base = locale_str.split("-")[0] if "-" in locale_str else locale_str
+        languages = [locale_str, lang_base, "en-US", "en"]
+        stealth_init = stealth_init.replace("__STEALTH_LANGUAGES__", json.dumps(languages))
         try:
             self.context.add_init_script(stealth_init)
         except Exception:
@@ -1703,14 +1686,14 @@ class SiteRecorder:
                 except (json.JSONDecodeError, OSError, KeyError):  # Fichier corrompu ou inaccessible
                     pass
             
-            # Merger les cookies (nouveaux remplacent les anciens pour le même domaine/nom)
+            # Merger les cookies (nouveaux remplacent les anciens pour le même domaine/nom/path #136)
             cookies_dict = {}
             for c in existing_cookies:
-                key = f"{c.get('domain', '')}|{c.get('name', '')}"
+                key = f"{c.get('domain', '')}|{c.get('name', '')}|{c.get('path', '/')}"
                 cookies_dict[key] = c
-            
+
             for c in cookies:
-                key = f"{c.get('domain', '')}|{c.get('name', '')}"
+                key = f"{c.get('domain', '')}|{c.get('name', '')}|{c.get('path', '/')}"
                 cookies_dict[key] = c
             
             merged_cookies = list(cookies_dict.values())
@@ -1845,7 +1828,7 @@ class SiteRecorder:
             return False
 
     def _cleanup_browser(self):
-        """Ferme proprement le navigateur."""
+        """Ferme proprement le navigateur, y compris kill du process orphelin (#135)."""
         try:
             if self.browser_type in ("chromium", "chromium-fp", "nodriver"):
                 if self.context:
@@ -1859,6 +1842,19 @@ class SiteRecorder:
                     self._camoufox.__exit__(None, None, None)
         except (OSError, RuntimeError):  # Cleanup silencieux - navigateur peut être déjà fermé
             pass
+        # Kill process orphelin si PID connu (#135)
+        browser_pid = getattr(self, '_browser_pid', None)
+        if browser_pid:
+            try:
+                if sys.platform == "win32":
+                    import subprocess
+                    subprocess.run(["taskkill", "/F", "/PID", str(browser_pid)],
+                                   capture_output=True, timeout=5)
+                else:
+                    import os as _os, signal
+                    _os.kill(browser_pid, signal.SIGTERM)
+            except Exception:
+                pass  # Deja termine
     
     def _on_page_crash(self):
         """Recovery après crash de page Playwright (JS OOM, etc.) (#33)."""
@@ -1942,7 +1938,11 @@ class SiteRecorder:
 
     def _on_frame_attached(self, frame):
         """Callback pour les nouvelles frames - délègue à FrameInjector."""
-        self._frame_injector._inject_frame(frame, CLICK_LISTENER_SCRIPT)
+        try:
+            if self._frame_injector is not None:
+                self._frame_injector._inject_frame(frame, CLICK_LISTENER_SCRIPT)
+        except Exception as _e:
+            print(f"  {Colors.YELLOW}[FRAME] Erreur injection frame: {_e!r}{Colors.RESET}")
 
     def _on_network_response(self, response):
         """Capture les réponses réseau pertinentes (checkout, paiement, validation AJAX)."""
@@ -2058,6 +2058,13 @@ class SiteRecorder:
                 try:
                     with open(resume_file, 'r', encoding='utf-8') as f:
                         old_session = json.load(f)
+                    # Valider les cles requises (#125)
+                    if not isinstance(old_session, dict) or "events" not in old_session:
+                        print(f"{Colors.RED}[RESUME] Session invalide: cles 'events' manquante{Colors.RESET}")
+                        old_session = {"events": [], "notes": [], "phase_markers": []}
+                    if not isinstance(old_session.get("events"), list):
+                        print(f"{Colors.RED}[RESUME] Session corrompue: 'events' n'est pas une liste{Colors.RESET}")
+                        old_session["events"] = []
                     # Charger les events existants
                     for evt in old_session.get("events", []):
                         _state.session_data["events"].append(evt)
@@ -2082,8 +2089,14 @@ class SiteRecorder:
         # Créer le dossier de session
         _state.session_folder = create_session_folder(site_name)
 
-        # Ouvrir le fichier de log console
-        _state.console_log_file = open(_state.session_folder / "console.log", 'w', encoding='utf-8')
+        # Ouvrir le fichier de log console (avec atexit cleanup #121)
+        try:
+            _state.console_log_file = open(_state.session_folder / "console.log", 'w', encoding='utf-8')
+            import atexit
+            atexit.register(lambda: _state.console_log_file.close() if _state.console_log_file and not _state.console_log_file.closed else None)
+        except OSError as e:
+            print(f"{Colors.RED}[!] Impossible d'ouvrir le log console: {e}{Colors.RESET}")
+            _state.console_log_file = None
 
         self.start_time = time.time()
 
@@ -2143,7 +2156,7 @@ class SiteRecorder:
         print(f"{Colors.CYAN}    Profil: {self.profile_name or 'Mode Invité'}{Colors.RESET}")
         print(f"{Colors.CYAN}    Device: {device_type.upper()} ({viewport_w}x{viewport_h}){Colors.RESET}")
         print(f"{Colors.CYAN}    Dossier: {_state.session_folder}{Colors.RESET}")
-        print(f"\n{Colors.YELLOW}    Contrôles: F1=Phase, F4=Note, ESC=Terminer{Colors.RESET}\n")
+        print(f"\n{Colors.YELLOW}    Contrôles: F1=Phase, F2=Analyser(IA), F4=Note, ESC=Terminer{Colors.RESET}\n")
 
         try:
             # Lancer le navigateur selon le type choisi
@@ -2160,7 +2173,17 @@ class SiteRecorder:
                 # Camoufox — optimisé : os, webgl, proxy, geoip, Firefox prefs
                 self._launch_camoufox(fingerprint, camoufox_config, is_mobile, ident)
 
+            # Tracker le PID du navigateur pour cleanup (#135)
+            try:
+                if self.browser and hasattr(self.browser, '_impl_obj'):
+                    proc = getattr(self.browser._impl_obj, '_process', None)
+                    if proc and hasattr(proc, 'pid'):
+                        self._browser_pid = proc.pid
+            except Exception:
+                pass
+
             # ===== ORDRE CRITIQUE POUR LA CAPTURE D'ÉVÉNEMENTS (MULTI-MÉTHODES) =====
+            # IMPORTANT (#138): tous les listeners DOIVENT être attachés AVANT page.goto()
 
             # 1. D'abord configurer les listeners Python (AVANT tout le reste)
             self.page.on("console", self.on_console_message)
@@ -2237,6 +2260,15 @@ class SiteRecorder:
             except (CheckoutTimeoutError, RuntimeError) as e:
                 print(f"{Colors.YELLOW}[!] Injection manuelle échouée: {e}{Colors.RESET}")
 
+            # #97 — AI status indicator: expose AI availability to overlay
+            try:
+                ai_available = _try_ai("ai_check_status") is not None
+                self.page.evaluate(f"() => {{ window._recorderAIActive = {str(ai_available).lower()}; window._recorderAIHints = {{}}; }}")
+                if ai_available:
+                    print(f"{Colors.MAGENTA}[AI] Assistant IA actif{Colors.RESET}")
+            except Exception:
+                pass
+
             print(f"{Colors.GREEN}[OK] Navigateur prêt. Effectuez vos actions...{Colors.RESET}\n")
 
             # Variable pour le polling (heartbeat-based health check)
@@ -2271,14 +2303,35 @@ class SiteRecorder:
                     })
                     print(f"  {Colors.YELLOW}[NOTE] Point marqué{Colors.RESET}")
 
+                # AI Analyze (F2) - consume pattern
+                if _state.consume_ai_analyze():
+                    try:
+                        from recorder_ai_assist import RecorderAIAssist
+                        _ai_assist = RecorderAIAssist()
+                        if _ai_assist.is_available():
+                            print(f"  {Colors.CYAN}[AI] Analyse de la page en cours...{Colors.RESET}")
+                            suggestions = _ai_assist.analyze_page(self.page)
+                            if suggestions:
+                                _ai_assist.highlight_suggestions(self.page, suggestions)
+                                print(f"  {Colors.GREEN}[AI] {len(suggestions)} suggestions trouvées :{Colors.RESET}")
+                                for s in suggestions:
+                                    conf_color = Colors.GREEN if s.confidence > 80 else (Colors.YELLOW if s.confidence >= 50 else Colors.RED)
+                                    print(f"       {conf_color}{s.field_name}{Colors.RESET}: {s.selector} ({s.confidence}%)")
+                            else:
+                                print(f"  {Colors.YELLOW}[AI] Aucun champ détecté sur cette page{Colors.RESET}")
+                        else:
+                            print(f"  {Colors.YELLOW}[AI] Assistant IA non disponible (aucun provider configuré){Colors.RESET}")
+                    except Exception as _ai_err:
+                        print(f"  {Colors.YELLOW}[AI] Erreur analyse: {_ai_err}{Colors.RESET}")
+
                 # M3: Heartbeat-based polling - vérifie que les listeners sont vivants (toutes les 2s)
                 if time.time() - last_listener_check > 2.0:
                     try:
                         if not self._is_page_alive():
                             print(f"\n{Colors.YELLOW}[*] Navigateur fermé, arrêt de l'enregistrement...{Colors.RESET}")
                             break
-                        heartbeat = self.page.evaluate("() => window._recorderHeartbeatCount || 0")
-                        is_installed = self.page.evaluate("() => window._recorderInstalled === true")
+                        heartbeat = self.page.evaluate("() => window._recorderHeartbeatCount || 0", timeout=3000)
+                        is_installed = self.page.evaluate("() => window._recorderInstalled === true", timeout=3000)
                         if not is_installed or (heartbeat <= last_heartbeat_count and last_heartbeat_count > 0):
                             self.page.evaluate(CLICK_LISTENER_SCRIPT)
                             reason = "flag absent" if not is_installed else "heartbeat stale"
@@ -2322,9 +2375,22 @@ class SiteRecorder:
 
             # Sauvegarder le JSON (avant fermeture navigateur pour validation live)
             json_path = _state.session_folder / "session.json"
-            with open(json_path, 'w', encoding='utf-8') as f:
-                json.dump(_state.session_data, f, indent=2, ensure_ascii=False)
-            _state._session_saved = True  # Flag pour éviter double sauvegarde urgence (#34)
+            try:
+                with open(json_path, 'w', encoding='utf-8') as f:
+                    json.dump(_state.session_data, f, indent=2, ensure_ascii=False)
+                _state._session_saved = True  # Flag pour éviter double sauvegarde urgence (#34)
+            except (OSError, TypeError, ValueError) as e:
+                print(f"{Colors.RED}[!] Erreur sauvegarde session JSON: {e}{Colors.RESET}")
+                # Fallback: tenter un chemin temporaire
+                try:
+                    import tempfile
+                    fallback_path = Path(tempfile.gettempdir()) / f"swiftfox_session_{int(time.time())}.json"
+                    with open(fallback_path, 'w', encoding='utf-8') as f:
+                        json.dump(_state.session_data, f, indent=2, ensure_ascii=False)
+                    _state._session_saved = True
+                    print(f"{Colors.YELLOW}[!] Session sauvegardée en fallback: {fallback_path}{Colors.RESET}")
+                except Exception as e2:
+                    print(f"{Colors.RED}[!] Echec sauvegarde fallback: {e2}{Colors.RESET}")
 
             # Nettoyer le fichier emergency si reprise réussie (#49)
             if resume_path:
@@ -2345,6 +2411,36 @@ class SiteRecorder:
 
             # ===== RÉSUMÉ DE COUVERTURE =====
             self._print_coverage_summary(_state.session_data)
+
+            # ===== AI POST-RECORDING (#88 + #95) =====
+            ai_analysis = _try_ai("ai_analyze_session", _state.session_data)
+            if ai_analysis and not ai_analysis.get("error"):
+                _state.session_data["ai_analysis"] = ai_analysis
+                # Re-save with AI analysis
+                try:
+                    with open(json_path, 'w', encoding='utf-8') as f:
+                        json.dump(_state.session_data, f, indent=2, ensure_ascii=False)
+                except Exception:
+                    pass
+
+            ai_summary = _try_ai("ai_summarize_session", _state.session_data)
+            if ai_summary and not ai_summary.get("error"):
+                _state.session_data["ai_summary"] = ai_summary
+                print(f"\n{Colors.CYAN}  {'─'*50}")
+                print(f"  🤖 Résumé AI : {ai_summary.get('summary', '')}")
+                strengths = ai_summary.get("strengths", [])
+                if strengths:
+                    for s in strengths[:3]:
+                        print(f"  {Colors.GREEN}  ✓ {s}{Colors.RESET}")
+                weaknesses = ai_summary.get("weaknesses", [])
+                if weaknesses:
+                    for w in weaknesses[:3]:
+                        print(f"  {Colors.YELLOW}  ⚠ {w}{Colors.RESET}")
+                recs = ai_summary.get("recommendations", [])
+                if recs:
+                    for r in recs[:3]:
+                        print(f"  {Colors.MAGENTA}  → {r}{Colors.RESET}")
+                print(f"{Colors.CYAN}  {'─'*50}{Colors.RESET}")
 
             # Proposer de générer directement le site_config.json
             # La page est encore ouverte : on peut valider les sélecteurs live (Sprint 3 Phase 2.6)
@@ -2536,7 +2632,11 @@ def select_profile_or_guest() -> Optional[tuple]:
         if not profiles:
             print(f"{Colors.RED}[!] Aucun profil disponible, utilisez [I] pour Mode Invité{Colors.RESET}")
             return None
-        
+
+        # Validation du choix avant conversion (#124)
+        if not choice.strip().isdigit():
+            print(f"{Colors.RED}[!] Choix invalide: '{choice}'. Entrez un numéro.{Colors.RESET}")
+            return None
         idx = int(choice) - 1
         if 0 <= idx < len(profiles):
             selected = profiles[idx]
@@ -2714,6 +2814,21 @@ def main():
 
     # Mode interactif
     resize_console(100, 35)
+    # Positionner la console en haut à gauche et calculer l'espace restant (#63)
+    _console_right_edge = 0
+    if sys.platform == "win32":
+        try:
+            import ctypes
+            from ctypes import wintypes
+            hwnd = ctypes.windll.kernel32.GetConsoleWindow()
+            if hwnd:
+                ctypes.windll.user32.SetWindowPos(hwnd, None, 0, 0, 0, 0, 0x0001 | 0x0004)
+                rect = wintypes.RECT()
+                ctypes.windll.user32.GetWindowRect(hwnd, ctypes.byref(rect))
+                _console_right_edge = rect.right
+        except Exception:
+            pass
+    _state._console_right_edge = _console_right_edge
     print_header("SITE RECORDER")
 
     while True:
