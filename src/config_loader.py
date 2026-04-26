@@ -1,18 +1,36 @@
 """
 Chargeur centralisé des configurations JSON.
 Charge les fichiers de configuration une seule fois au démarrage et les met en cache.
+Utilise SmartCache pour TTL, invalidation fichier, et LRU.
+Inclut validation Pydantic avec fallback gracieux.
 """
 
 import json
+import logging
 from pathlib import Path
-from typing import Dict, Any, Optional
+from typing import Dict, Any, Optional, TYPE_CHECKING
+
+from src.core.cache import SmartCache, cache_stats as global_cache_stats
+
+if TYPE_CHECKING:
+    from src.core.schemas import UIConfigSchema
+
+logger = logging.getLogger(__name__)
 
 # Chemins de base
 BASE_DIR = Path(__file__).parent.parent
 DATA_DIR = BASE_DIR / "data"
 
-# Cache des configurations chargées
-_config_cache: Dict[str, Any] = {}
+# Cache intelligent pour les configurations
+# TTL=None signifie pas d'expiration auto, mais invalide si fichier modifié
+_config_cache = SmartCache(
+    max_entries=50,
+    default_ttl=None,  # Configs persistantes, invalidées par modification fichier
+    name="config"
+)
+
+# Cache pour les configurations validées par Pydantic
+_validated_cache: Dict[str, Any] = {}
 
 
 def _load_json_file(file_path: Path, default: Any = None) -> Any:
@@ -21,8 +39,13 @@ def _load_json_file(file_path: Path, default: Any = None) -> Any:
         if file_path.exists():
             with open(file_path, "r", encoding="utf-8") as f:
                 return json.load(f)
+    except json.JSONDecodeError as e:
+        logger.error(f"JSON corrompu: {file_path.name}: {e}")
+        # Configs critiques : propager l'erreur
+        if file_path.name in ("settings.json", "engine_defaults.json"):
+            raise
     except Exception as e:
-        print(f"[WARN] Impossible de charger {file_path.name}: {e}")
+        logger.error(f"Impossible de charger {file_path.name}: {e}")
     return default if default is not None else {}
 
 
@@ -37,10 +60,17 @@ def get_config(config_name: str, reload: bool = False) -> Dict[str, Any]:
     Returns:
         Dictionnaire de configuration
     """
-    if config_name not in _config_cache or reload:
-        file_path = DATA_DIR / f"{config_name}.json"
-        _config_cache[config_name] = _load_json_file(file_path, {})
-    return _config_cache[config_name]
+    if reload:
+        _config_cache.invalidate(config_name)
+    
+    file_path = DATA_DIR / f"{config_name}.json"
+    
+    # Utilise le loader automatique du cache
+    return _config_cache.get(
+        config_name,
+        loader=lambda: _load_json_file(file_path, {}),
+        file_path=file_path
+    )
 
 
 def get_messages() -> Dict[str, Any]:
@@ -66,6 +96,58 @@ def get_identity_defaults() -> Dict[str, Any]:
 def get_ui_config() -> Dict[str, Any]:
     """Récupère la configuration UI."""
     return get_config("ui_config")
+
+
+def get_validated_ui_config() -> "UIConfigSchema":
+    """
+    Récupère la configuration UI validée par Pydantic.
+    
+    Charge la config brute, la valide avec les schémas Pydantic,
+    et retourne un objet typé avec valeurs par défaut si nécessaire.
+    
+    Returns:
+        UIConfigSchema: Configuration validée avec valeurs par défaut si nécessaire
+    """
+    global _validated_cache
+    
+    if "ui_config" not in _validated_cache:
+        try:
+            from src.core.schemas import validate_ui_config, get_default_ui_config
+            raw_config = get_config("ui_config")
+            validated, warnings = validate_ui_config(raw_config)
+            
+            for warning in warnings:
+                logger.warning(f"[UIConfig] {warning}")
+            
+            _validated_cache["ui_config"] = validated
+        except ImportError as e:
+            logger.warning(f"Module schemas non disponible: {e}")
+            # Fallback: créer un objet mock minimal
+            return get_config("ui_config")  # type: ignore
+        except Exception as e:
+            logger.error(f"Erreur validation UIConfig: {e}")
+            # Fallback: retourner config par défaut
+            try:
+                from src.core.schemas import get_default_ui_config
+                _validated_cache["ui_config"] = get_default_ui_config()
+            except ImportError:
+                return get_config("ui_config")  # type: ignore
+    
+    return _validated_cache["ui_config"]
+
+
+def invalidate_validated_cache(config_name: str = None) -> None:
+    """
+    Invalide le cache des configurations validées.
+    
+    Args:
+        config_name: Nom spécifique à invalider, ou None pour tout
+    """
+    global _validated_cache
+    if config_name:
+        _validated_cache.pop(config_name, None)
+    else:
+        _validated_cache.clear()
 
 
 def get_settings() -> Dict[str, Any]:
@@ -232,6 +314,66 @@ def get_delivery_label(delivery_type: str) -> str:
     """Récupère le label d'un type de livraison."""
     labels = get_ui_value("labels", default={}).get("delivery_types", {})
     return labels.get(delivery_type, delivery_type)
+
+
+# === Gestion du cache ===
+
+def cache_stats() -> Dict[str, Any]:
+    """
+    Retourne les statistiques du cache de configuration.
+    
+    Returns:
+        Dictionnaire avec hits, misses, hit_rate, etc.
+    """
+    return _config_cache.stats()
+
+
+def cache_clear() -> int:
+    """
+    Vide le cache de configuration (brut + validé).
+    
+    Returns:
+        Nombre d'entrées supprimées
+    """
+    invalidate_validated_cache()  # Clear validated cache too
+    return _config_cache.clear()
+
+
+def cache_invalidate(config_name: str) -> bool:
+    """
+    Invalide une configuration spécifique du cache (brut + validé).
+    
+    Args:
+        config_name: Nom de la configuration à invalider
+        
+    Returns:
+        True si l'entrée existait
+    """
+    invalidate_validated_cache(config_name)  # Invalidate validated too
+    return _config_cache.invalidate(config_name)
+
+
+def cache_info(config_name: str) -> Optional[Dict[str, Any]]:
+    """
+    Retourne les infos détaillées d'une entrée du cache.
+    
+    Args:
+        config_name: Nom de la configuration
+        
+    Returns:
+        Dictionnaire avec métadonnées ou None
+    """
+    return _config_cache.info(config_name)
+
+
+def cache_cleanup() -> int:
+    """
+    Nettoie les entrées expirées ou invalides.
+    
+    Returns:
+        Nombre d'entrées supprimées
+    """
+    return _config_cache.cleanup()
 
 
 # === Préchargement au démarrage ===

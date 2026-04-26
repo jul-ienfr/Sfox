@@ -1,0 +1,470 @@
+{
+  "config_version": "1.0",
+  "_comment": "XPay Direct Order - members-iframe.xpay.app (community Jqkg7q1, order 8p9Gv53). SPA React, paiement via MPGS (Mastercard Payment Gateway). Flow: page d'accueil (terms) -> Step 1 billing info -> Step 2 carte.",
+  "domains": [
+    "members-iframe.xpay.app",
+    "xpay.app"
+  ],
+  "speed_profile": "moyen",
+  "_speed_profile_comment": "SPA React avec chargement dynamique AJAX, vitesse modérée recommandée",
+  "human_behavior": {
+    "_comment": "Comportement humain simulé - formulaire de paiement SPA",
+    "mouse_steps": 4,
+    "click_duration": 0.12,
+    "typo_rate": 0.02,
+    "typing_delay": [30, 85],
+    "after_step_delay": [0.3, 0.7],
+    "scroll_before_click": true
+  },
+  "retry": {
+    "_comment": "Nombre de tentatives avant échec",
+    "navigation_max_attempts": 3,
+    "phase_max_attempts": 3,
+    "field_max_attempts": 3,
+    "delay_between_attempts_sec": 2
+  },
+  "execution_settings": {
+    "max_retries": 3,
+    "max_field_retries": 3,
+    "wait_between_phases": 2.5,
+    "wait_after_verify": 1.5,
+    "phase_ready_timeout_ms": 10000,
+    "_phase_ready_comment": "XPay est un SPA React, le rendu dynamique peut prendre du temps",
+    "detect_phase_dynamically": true,
+    "log_mode": "ALL",
+    "check_errors_per_field": true,
+    "check_errors_after_verify": true,
+    "digit_keywords": [
+      "phone",
+      "card",
+      "cvv",
+      "amount"
+    ],
+    "final_phase_wait": {
+      "enabled": true,
+      "wait_seconds": 12,
+      "network_idle_timeout_ms": 20000,
+      "confirmation_timeout_ms": 18000,
+      "_comment": "Attente après soumission du paiement - événement payment-complete dispatché par XPay",
+      "confirmation_selectors": [
+        "[class*='success']",
+        "[class*='confirmation']",
+        "[class*='thank']",
+        "[class*='complete']",
+        "[class*='approved']",
+        "[class*='payment-success']",
+        "[class*='order-confirmed']"
+      ]
+    },
+    "start_condition": {
+      "_comment": "Attendre que la page d'accueil XPay soit chargée avec la checkbox terms",
+      "selector": "input[type='checkbox'], [class*='terms'], [class*='accept']",
+      "wait_after_visible": 3
+    },
+    "error_handlers": [
+      {
+        "trigger_text": "payment failed",
+        "fatal_if_match": true,
+        "check_timing": "after_verify"
+      },
+      {
+        "trigger_text": "transaction declined",
+        "fatal_if_match": true,
+        "check_timing": "after_verify"
+      },
+      {
+        "trigger_text": "card declined",
+        "fatal_if_match": true,
+        "check_timing": "after_verify"
+      },
+      {
+        "trigger_text": "insufficient funds",
+        "fatal_if_match": true,
+        "check_timing": "after_verify"
+      },
+      {
+        "trigger_text": "invalid card",
+        "fatal_if_match": false,
+        "check_timing": "after_verify"
+      },
+      {
+        "trigger_text": "error",
+        "fatal_if_match": false,
+        "check_timing": "after_verify"
+      },
+      {
+        "trigger_text": "expired",
+        "fatal_if_match": true,
+        "check_timing": "before_phase"
+      }
+    ]
+  },
+  "engine_settings": {
+    "_comment": "Paramètres moteur - SPA React, pas d'iframe pour la carte (formulaire natif XPay)",
+    "wait_after_button_click": 3.0,
+    "wait_after_phase_verify": 1.5,
+    "wait_after_verify": 1.5,
+    "scroll_into_view_timeout_ms": 5000,
+    "click_timeout_ms": 5000,
+    "check_errors_after_verify": true
+  },
+  "phases_order": [
+    "phase_1_accept_terms",
+    "phase_2_billing_info",
+    "phase_3_card_payment",
+    "phase_4_confirmation"
+  ],
+  "injection_phases": {
+    "phase_1_accept_terms": {
+      "_comment": "Page d'accueil : résumé de commande (lecture seule) + checkbox terms + bouton Pay",
+      "steps": [
+        "accept_terms_checkbox",
+        "screenshot_after_terms",
+        "pay_button_landing"
+      ]
+    },
+    "phase_2_billing_info": {
+      "_comment": "Step 1/2 : Billing Information (champs pré-remplis) + Payment Method dropdown + bouton Next",
+      "steps": [
+        "billing_full_name",
+        "billing_email",
+        "billing_phone",
+        "payment_method_dropdown",
+        "screenshot_after_billing",
+        "next_button"
+      ]
+    },
+    "phase_3_card_payment": {
+      "_comment": "Step 2/2 : Enter your Card - Card Number, Expiry (2 dropdowns mois+année), CVV, Cardholder Name, Pay",
+      "steps": [
+        "card_number",
+        "expiry_month",
+        "expiry_year",
+        "cvv",
+        "cardholder_name",
+        "screenshot_after_card",
+        "pay_button_card"
+      ]
+    },
+    "phase_4_confirmation": {
+      "_comment": "Résultat du paiement",
+      "steps": [
+        "screenshot_confirmation"
+      ],
+      "confirmation_selectors": [
+        "[class*='success']",
+        "[class*='confirmation']",
+        "[class*='complete']",
+        "[class*='approved']"
+      ]
+    }
+  },
+  "checkboxes": {
+    "accept_terms_checkbox": {
+      "_comment": "Checkbox 'I accept the merchant's terms, refund, and cancellation policy' - active le bouton Pay",
+      "selector": "input[type='checkbox']",
+      "selector_alt": [
+        "input[type='checkbox'][id*='terms']",
+        "input[type='checkbox'][name*='terms']",
+        "input[type='checkbox'][id*='accept']",
+        "input[type='checkbox'][name*='accept']",
+        "[class*='terms'] input[type='checkbox']",
+        "[class*='accept'] input[type='checkbox']",
+        "label:has-text('accept') input[type='checkbox']",
+        "label:has-text('terms') input[type='checkbox']"
+      ],
+      "wait_before": 2.0,
+      "wait_after": 1.0,
+      "verification_method": "visual"
+    }
+  },
+  "selectors": {
+    "accept_terms_checkbox": {
+      "_comment": "Checkbox 'I accept the merchant's terms, refund, and cancellation policy'",
+      "selector": "input[type='checkbox']",
+      "selector_alt": [
+        "input[type='checkbox'][id*='terms']",
+        "input[type='checkbox'][name*='terms']",
+        "input[type='checkbox'][id*='accept']",
+        "label:has-text('accept') input[type='checkbox']",
+        "label:has-text('terms') input[type='checkbox']",
+        "[class*='checkbox'] input",
+        "span[class*='checkbox']"
+      ],
+      "interaction": "button",
+      "wait_before": 2.0,
+      "wait_after": 1.5,
+      "_wait_after_comment": "Attendre que le bouton Pay devienne actif après avoir coché"
+    },
+    "pay_button_landing": {
+      "_comment": "Bouton 'Pay' sur la page d'accueil (activé après checkbox). Fond bleu foncé quand actif.",
+      "selector": "button:has-text('Pay')",
+      "selector_alt": [
+        "button[type='submit']:has-text('Pay')",
+        "button[type='button']:has-text('Pay')",
+        "button:has-text('ادفع')",
+        "button.btn-primary:has-text('Pay')",
+        "[class*='pay-btn']",
+        "[class*='pay-button']",
+        "button[class*='primary']"
+      ],
+      "interaction": "button",
+      "execute_in_order": true,
+      "wait_after": 4.0,
+      "_wait_after_comment": "Attente du chargement du Step 1 (Billing Information)"
+    },
+    "billing_full_name": {
+      "_comment": "Full name - pré-rempli depuis la commande, vérifier/modifier si nécessaire",
+      "selector": "input[placeholder*='Full name' i]",
+      "selector_alt": [
+        "input[name='name']",
+        "input[name='full_name']",
+        "input[name='fullName']",
+        "input[name='billing_name']",
+        "input[placeholder*='name' i]",
+        "input[aria-label*='Full name' i]",
+        "input[aria-label*='name' i]",
+        "input[id*='name' i]",
+        "input[type='text']:first-of-type"
+      ],
+      "interaction": "input",
+      "wait_before": 2.0,
+      "wait_after": 0.5,
+      "verify_as": "text",
+      "_comment_prefill": "Champ pré-rempli par XPay, clear+retype si valeur différente"
+    },
+    "billing_email": {
+      "_comment": "Email address - pré-rempli depuis la commande",
+      "selector": "input[placeholder*='Email' i]",
+      "selector_alt": [
+        "input[type='email']",
+        "input[name='email']",
+        "input[name='billing_email']",
+        "input[placeholder*='email' i]",
+        "input[aria-label*='Email' i]",
+        "input[id*='email' i]",
+        "input[autocomplete='email']"
+      ],
+      "interaction": "input",
+      "wait_after": 0.5,
+      "verify_as": "text"
+    },
+    "billing_phone": {
+      "_comment": "Phone Number - intlTelInput avec sélecteur de pays (drapeau + indicatif). Le numéro est pré-rempli.",
+      "selector": "input[type='tel']",
+      "selector_alt": [
+        "input[name='phone']",
+        "input[name='phone_number']",
+        "input[name='phoneNumber']",
+        "input[placeholder*='phone' i]",
+        "input[placeholder*='Phone' i]",
+        "input[aria-label*='Phone' i]",
+        "input[id*='phone' i]",
+        "input[autocomplete='tel']",
+        ".iti input[type='tel']",
+        "[class*='intl-tel'] input"
+      ],
+      "interaction": "input",
+      "wait_after": 0.5,
+      "verify_as": "text",
+      "autocomplete_aware": true,
+      "_autocomplete_comment": "intlTelInput actif - drapeau pays + indicatif automatique"
+    },
+    "payment_method_dropdown": {
+      "_comment": "Dropdown 'Payment Method' - sélection 'Add new card'. Pré-sélectionné par défaut.",
+      "selector": "select[name*='payment' i]",
+      "selector_alt": [
+        "select[id*='payment' i]",
+        "select[name*='method' i]",
+        "[class*='payment-method'] select",
+        "[class*='payment'] select",
+        "select:has(option:has-text('Add new card'))",
+        "div[class*='select']:has-text('Add new card')",
+        "[aria-label*='Payment'] select",
+        "select[aria-label*='Payment Method']"
+      ],
+      "interaction": "dropdown",
+      "skip_if_not_found": true,
+      "_skip_comment": "Peut être pré-sélectionné si une seule option disponible",
+      "wait_after": 1.0
+    },
+    "next_button": {
+      "_comment": "Bouton 'Next' du Step 1 pour passer au Step 2 (Card Payment)",
+      "selector": "button:has-text('Next')",
+      "selector_alt": [
+        "button[type='submit']:has-text('Next')",
+        "button[type='button']:has-text('Next')",
+        "button:has-text('التالي')",
+        "button:has-text('Continue')",
+        "button.btn-primary:has-text('Next')",
+        "button[class*='next']",
+        "button[class*='continue']",
+        "input[type='submit'][value='Next']"
+      ],
+      "interaction": "button",
+      "execute_in_order": true,
+      "wait_after": 4.0,
+      "_wait_after_comment": "Attente du chargement du Step 2 (formulaire carte)"
+    },
+    "card_number": {
+      "_comment": "Card Number - input texte, placeholder 'Card Number'",
+      "selector": "input[placeholder='Card Number']",
+      "selector_alt": [
+        "input[placeholder*='Card Number' i]",
+        "input[name='cardNumber']",
+        "input[name='cardnumber']",
+        "input[name='card_number']",
+        "input[id*='cardNumber' i]",
+        "input[id*='card-number' i]",
+        "input[autocomplete='cc-number']",
+        "input[placeholder*='card number' i]",
+        "input[placeholder*='رقم البطاقة']",
+        "input[type='tel'][name*='card']"
+      ],
+      "interaction": "type",
+      "verify_as": "digits_only",
+      "wait_before": 3.0,
+      "wait_after": 0.5
+    },
+    "expiry_month": {
+      "_comment": "Expiry Date - DROPDOWN mois (ex: '02 (Feb)'). Premier des 2 selects d'expiration.",
+      "selector": "select[name*='month' i]",
+      "selector_alt": [
+        "select[name*='expMonth' i]",
+        "select[name*='exp_month' i]",
+        "select[name*='expiryMonth' i]",
+        "select[id*='month' i]",
+        "select[id*='expMonth' i]",
+        "select[aria-label*='Month' i]",
+        "select[aria-label*='month' i]",
+        "select[autocomplete='cc-exp-month']",
+        "select:first-of-type"
+      ],
+      "interaction": "dropdown",
+      "wait_before": 1.0,
+      "wait_after": 0.5
+    },
+    "expiry_year": {
+      "_comment": "Expiry Date - DROPDOWN année (ex: '2026'). Deuxième des 2 selects d'expiration.",
+      "selector": "select[name*='year' i]",
+      "selector_alt": [
+        "select[name*='expYear' i]",
+        "select[name*='exp_year' i]",
+        "select[name*='expiryYear' i]",
+        "select[id*='year' i]",
+        "select[id*='expYear' i]",
+        "select[aria-label*='Year' i]",
+        "select[aria-label*='year' i]",
+        "select[autocomplete='cc-exp-year']",
+        "select:last-of-type"
+      ],
+      "interaction": "dropdown",
+      "wait_after": 0.5
+    },
+    "cvv": {
+      "_comment": "CVV - input texte, placeholder 'CVV'",
+      "selector": "input[placeholder='CVV']",
+      "selector_alt": [
+        "input[placeholder*='CVV' i]",
+        "input[placeholder*='CVC' i]",
+        "input[name='cvv' i]",
+        "input[name='cvc' i]",
+        "input[name='csc' i]",
+        "input[name='securityCode']",
+        "input[id*='cvv' i]",
+        "input[id*='cvc' i]",
+        "input[autocomplete='cc-csc']",
+        "input[placeholder*='123']"
+      ],
+      "interaction": "type",
+      "verify_as": "digits_only",
+      "wait_after": 0.3
+    },
+    "cardholder_name": {
+      "_comment": "Cardholder Name - input texte, placeholder 'Cardholder Name'",
+      "selector": "input[placeholder='Cardholder Name']",
+      "selector_alt": [
+        "input[placeholder*='Cardholder' i]",
+        "input[placeholder*='cardholder' i]",
+        "input[name='cardholderName' i]",
+        "input[name='cardholder' i]",
+        "input[name='card_name']",
+        "input[id*='cardHolder' i]",
+        "input[id*='cardholder' i]",
+        "input[autocomplete='cc-name']",
+        "input[placeholder*='Name on card' i]"
+      ],
+      "interaction": "type",
+      "verify_as": "text",
+      "wait_after": 0.5
+    },
+    "pay_button_card": {
+      "_comment": "Bouton 'Pay' vert du Step 2 pour soumettre le paiement par carte. Bouton 'Cancel' rouge à côté.",
+      "selector": "button:has-text('Pay'):not(:has-text('Cancel'))",
+      "selector_alt": [
+        "button[type='submit']:has-text('Pay')",
+        "button.btn-success:has-text('Pay')",
+        "button[class*='success']:has-text('Pay')",
+        "button[class*='pay']",
+        "button:has-text('ادفع')",
+        "button.btn-primary:has-text('Pay')",
+        "input[type='submit'][value='Pay']"
+      ],
+      "interaction": "button",
+      "execute_in_order": true,
+      "wait_after": 15.0,
+      "_wait_after_comment": "Attente après soumission carte - 3DS possible puis événement payment-complete/payment-error"
+    },
+    "screenshot_after_terms": {
+      "interaction": "screenshot",
+      "wait": 2,
+      "filename_suffix": "phase_1_terms_accepted"
+    },
+    "screenshot_after_billing": {
+      "interaction": "screenshot",
+      "wait": 2,
+      "filename_suffix": "phase_2_billing_info"
+    },
+    "screenshot_after_card": {
+      "interaction": "screenshot",
+      "wait": 2,
+      "filename_suffix": "phase_3_card_details"
+    },
+    "screenshot_confirmation": {
+      "interaction": "screenshot",
+      "wait": 12,
+      "_comment": "Attente longue pour résultat du paiement / 3DS / événement payment-complete",
+      "filename_suffix": "phase_4_confirmation"
+    }
+  },
+  "logic_rules": {
+    "accept_terms_checkbox": {
+      "condition": "always",
+      "value": true
+    }
+  },
+  "payment_methods": {
+    "_comment": "XPay utilise MPGS (Mastercard Payment Gateway Service) - callbacks resultIndicator/sessionVersion",
+    "credit_card": {
+      "type": "credit_card",
+      "brands": ["visa", "mastercard"],
+      "3ds_required": true,
+      "_comment": "3DS géré automatiquement par MPGS après soumission"
+    }
+  },
+  "field_transforms": {
+    "_comment": "Transformations pour le champ téléphone (intlTelInput avec préfixe pays automatique)",
+    "billing_phone": {
+      "format": "international",
+      "strip_characters": [" ", "-", "(", ")"]
+    }
+  },
+  "settings": {
+    "_comment": "XPay Direct Order - pas de panier, paiement direct sur lien de commande",
+    "quantity_to_inject": 1,
+    "base_quantity": 1,
+    "use_full_country_name": false,
+    "default_currency": "USD",
+    "supported_currencies": ["EGP", "USD", "EUR", "SAR", "AED", "GBP"]
+  }
+}

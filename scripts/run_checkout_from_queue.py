@@ -10,32 +10,15 @@ import sys
 import importlib.util
 from pathlib import Path
 
+from common import _msg, load_addons_once, ensure_src_in_path
+
 ROOT = Path(__file__).resolve().parent.parent
-SRC = ROOT / "src"
 ADDON_QUEUE_INIT = ROOT / "addons" / "addon-queue" / "__init__.py"
 
 
-def _msg(key: str, default: str) -> str:
-    """Message traduit si addon-i18n chargé (addons_loader), sinon default."""
-    try:
-        if str(SRC) not in sys.path:
-            sys.path.insert(0, str(SRC))
-        from addons_loader import load_addons, get_i18n_message
-        load_addons()
-        return get_i18n_message(key, default) or default
-    except Exception:
-        return default
-
-
 def main():
-    sys.path.insert(0, str(SRC))
-
-    # Charger les add-ons (comme checkout_runner) pour que les hooks soient enregistrés
-    try:
-        from addons_loader import load_addons
-        load_addons()
-    except ImportError:
-        pass
+    ensure_src_in_path()
+    load_addons_once()
 
     # Récupérer le prochain élément de la file
     spec = importlib.util.spec_from_file_location("addon_queue", ADDON_QUEUE_INIT)

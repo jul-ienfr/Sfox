@@ -1,0 +1,75 @@
+{
+  "name": "Testing",
+  "description": "Configuration pour tests automatisés et CI/CD",
+  "parallel_enabled": true,
+  "max_workers": 3,
+  "auto_generate_profiles": true,
+  "profile_strategy": "minimal",
+  "screenshot_on_error": false,
+  "screenshot_on_success": false,
+  "screenshot_dir": "screenshots/card_checker",
+  "log_level": "WARNING",
+  "cooldown_between_tests_ms": 100,
+  "timeout_per_test_ms": 30000,
+  "retry_on_error": false,
+  "max_retries": 0,
+  "save_results_realtime": false,
+  "simulation_mode": true,
+
+  "modules": {
+    "integrations": false,
+    "security": false,
+    "bin_checker": true,
+    "threeds_handler": false,
+    "smart_tester": false,
+    "categorizer": true,
+    "bulk_operations": false,
+    "advanced_features": false,
+    "extended_features": false,
+    "auth_mode": false,
+    "threeds_advanced": false,
+    "cooldown": false,
+    "balance": false,
+    "data_quality": true,
+    "avs": false,
+    "config_center": false,
+    "analysis_center": false,
+    "corporate": false,
+    "ml": false
+  },
+
+  "cooldown_config": {
+    "default_cooldown_ms": 0,
+    "cooldown_after_success_ms": 0,
+    "cooldown_after_fail_ms": 0,
+    "cooldown_after_block_ms": 0
+  },
+
+  "balance_config": {
+    "enabled": false,
+    "method": "binary_search",
+    "min_amount": 1.0,
+    "max_amount": 100.0,
+    "precision": 1.0,
+    "max_attempts": 5
+  },
+
+  "data_quality_config": {
+    "validate_on_import": true,
+    "skip_duplicates": true,
+    "skip_expired": true,
+    "quality_threshold": 70
+  },
+
+  "advanced_features_config": {
+    "bin_api_enabled": false,
+    "bin_api_url": "",
+    "bin_api_fallback_url": "",
+    "bin_api_key": "",
+    "bin_auto_enrich": false,
+    "smart_testing_enabled": false,
+    "min_tests_for_category": 1,
+    "bulk_batch_size": 100,
+    "txt_separator": "|"
+  }
+}

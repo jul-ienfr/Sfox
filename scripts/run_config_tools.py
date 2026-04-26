@@ -9,20 +9,9 @@ import sys
 import importlib.util
 from pathlib import Path
 
+from common import _msg, load_addons_once, ensure_src_in_path
+
 ROOT = Path(__file__).resolve().parent.parent
-SRC = ROOT / "src"
-
-
-def _msg(key: str, default: str) -> str:
-    """Message traduit si addon-i18n chargé (addons_loader), sinon default."""
-    try:
-        if str(SRC) not in sys.path:
-            sys.path.insert(0, str(SRC))
-        from addons_loader import load_addons, get_i18n_message
-        load_addons()
-        return get_i18n_message(key, default) or default
-    except Exception:
-        return default
 
 
 def _load_addon(name, module_name):
@@ -36,13 +25,8 @@ def _load_addon(name, module_name):
 
 
 def main():
-    if str(SRC) not in sys.path:
-        sys.path.insert(0, str(SRC))
-    try:
-        from addons_loader import load_addons
-        load_addons()
-    except Exception:
-        pass
+    ensure_src_in_path()
+    load_addons_once()
     print()
     print("  " + "=" * 56)
     print("  " + _msg("config_tools_title", "OUTILS CONFIG (diff / lint / validate)"))

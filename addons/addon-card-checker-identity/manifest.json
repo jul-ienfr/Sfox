@@ -1,0 +1,23 @@
+{
+    "name": "Card Checker Identity",
+    "version": "1.0.0",
+    "description": "Identity generation and management for card testing - generates realistic identities (name, address, phone, email) matching card country/locale with pool rotation",
+    "author": "Camoufox Team",
+    "tier": 2,
+    "dependencies": ["addon-card-checker"],
+    "hooks": {
+        "before_checkout": "before_checkout_handler",
+        "after_checkout": "after_checkout_handler"
+    },
+    "provides": {
+        "api_prefix": "/api/card-checker/identity",
+        "data_files": ["identity_pool.json"]
+    },
+    "settings": {
+        "default_locale": "fr_FR",
+        "auto_generate_on_missing": true,
+        "pool_size": 100,
+        "rotation_enabled": true,
+        "supported_locales": ["fr_FR", "en_US", "en_GB", "de_DE"]
+    }
+}

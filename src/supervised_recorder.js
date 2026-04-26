@@ -517,30 +517,198 @@
     var _overlayEl = null;
     var _highlightedEl = null;
     var _pulseInterval = null;
+    var _overlayMinimized = false;
+    var _overlayTheme = 'dark'; // 'dark' ou 'light' (#35)
+    var _currentKeybindings = null; // (#36)
+
+    // ===== THEME DETECTION (#35) =====
+    function _detectTheme() {
+        try {
+            // 1. prefers-color-scheme media query
+            if (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) {
+                return 'light';
+            }
+            // 2. Background color of body
+            var bg = window.getComputedStyle(document.body).backgroundColor;
+            if (bg && bg !== 'rgba(0, 0, 0, 0)') {
+                var m = bg.match(/\d+/g);
+                if (m && m.length >= 3) {
+                    var luminance = (parseInt(m[0]) * 299 + parseInt(m[1]) * 587 + parseInt(m[2]) * 114) / 1000;
+                    return luminance > 128 ? 'light' : 'dark';
+                }
+            }
+        } catch (e) { /* silencieux */ }
+        return 'dark';
+    }
+
+    function _getOverlayStyles() {
+        _overlayTheme = _detectTheme();
+        if (_overlayTheme === 'light') {
+            return {
+                bg: 'rgba(245,245,250,0.95)',
+                color: '#333',
+                border: '#e67e22',
+                shadow: '0 2px 8px rgba(0,0,0,0.15)',
+                statusColor: '#2980b9',
+                keysColor: '#666',
+                countColor: '#27ae60',
+                badgeBg: 'rgba(0,0,0,0.08)'
+            };
+        }
+        return {
+            bg: 'rgba(15,15,25,0.92)',
+            color: '#fff',
+            border: '#f39c12',
+            shadow: '0 2px 8px rgba(0,0,0,0.4)',
+            statusColor: '#3498db',
+            keysColor: '#888',
+            countColor: '#2ecc71',
+            badgeBg: 'rgba(255,255,255,0.1)'
+        };
+    }
+
+    function _getKeysDisplay(asHtml) {
+        var kb = _currentKeybindings || {retry:'F2',pass:'F3',stop:'F5',drop:'F6',add_mode:'F8',undo:'F9'};
+        if (!asHtml) {
+            return kb.retry + ':Reprendre ' + kb.pass + ':Passer ' + kb.stop + ':Stop ' +
+                   kb.drop + ':Suppr ' + kb.add_mode + ':Ajouter ' + kb.undo + ':Annuler';
+        }
+        // (#39) HTML avec tooltips sur chaque raccourci
+        var items = [
+            {key: kb.retry, label: 'Reprendre', action: 'retry'},
+            {key: kb.pass, label: 'Passer', action: 'pass'},
+            {key: kb.stop, label: 'Stop', action: 'stop'},
+            {key: kb.drop, label: 'Suppr', action: 'drop'},
+            {key: kb.add_mode, label: 'Ajouter', action: 'add_mode'},
+            {key: kb.undo, label: 'Annuler', action: 'undo'}
+        ];
+        return items.map(function(it) {
+            var tip = _tooltipTexts[it.action] || '';
+            return '<span title="' + tip.replace(/"/g, '&quot;') + '" style="cursor:help;">' +
+                   it.key + ':' + it.label + '</span>';
+        }).join(' ');
+    }
+
+    // ===== TOOLTIP HELPERS (#39) =====
+    var _tooltipTexts = {
+        retry: 'Reprendre : applique l\'action capturee et continue le checkout',
+        pass: 'Passer : ignore cette etape sans apprentissage',
+        stop: 'Stop : arrete la session d\'apprentissage',
+        drop: 'Supprimer : marque cette etape pour suppression du config',
+        add_mode: 'Ajouter : capture un nouvel element a ajouter au config',
+        undo: 'Annuler : annule la derniere action capturee'
+    };
 
     function _createOverlay() {
         if (document.getElementById('_swiftfox_hybrid_overlay')) return;
 
+        var styles = _getOverlayStyles();
+        var isMobile = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+
         var div = document.createElement('div');
         div.id = '_swiftfox_hybrid_overlay';
-        div.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:2147483647;' +
-            'background:rgba(15,15,25,0.92);color:#fff;font-family:monospace;font-size:13px;' +
+        div.style.cssText = 'position:fixed;' +
+            (isMobile ? 'bottom:0;' : 'top:0;') + // (#38) position bas sur mobile, haut sur desktop
+            'left:0;right:0;z-index:2147483647;' +
+            'background:' + styles.bg + ';color:' + styles.color + ';font-family:monospace;font-size:13px;' +
             'padding:6px 12px;display:flex;align-items:center;gap:12px;' +
-            'border-bottom:2px solid #f39c12;box-shadow:0 2px 8px rgba(0,0,0,0.4);';
+            (isMobile ? 'border-top' : 'border-bottom') + ':2px solid ' + styles.border + ';' +
+            'box-shadow:' + styles.shadow + ';flex-wrap:wrap;';
+
+        // Keys display (#36) with tooltips (#39)
+        var keysDisplay = _getKeysDisplay(true);
 
         div.innerHTML =
-            '<span style="color:#f39c12;font-weight:bold;font-size:14px;">SWIFTFOX</span>' +
-            '<span id="_sfx_status" style="flex:1;color:#3498db;">En attente...</span>' +
-            '<span id="_sfx_count" style="color:#2ecc71;min-width:90px;text-align:center;">0 appris</span>' +
-            '<span id="_sfx_keys" style="color:#888;font-size:11px;">' +
-                'F2:Reprendre F3:Passer F5:Stop F6:Suppr F8:Ajouter F9:Annuler' +
+            '<span id="_sfx_brand" style="color:' + styles.border + ';font-weight:bold;font-size:14px;cursor:pointer;"' +
+            ' title="Cliquer pour minimiser/agrandir l\'overlay">SWIFTFOX</span>' +
+            '<span id="_sfx_status" style="flex:1;color:' + styles.statusColor + ';">En attente...</span>' +
+            '<span id="_sfx_count" style="color:' + styles.countColor + ';min-width:90px;text-align:center;">0 appris</span>' +
+            '<span id="_sfx_keys" style="color:' + styles.keysColor + ';font-size:11px;">' +
+                keysDisplay +
             '</span>';
 
         document.body.appendChild(div);
         _overlayEl = div;
 
+        // (#38) Touch-friendly: min touch target 44px on buttons
+        if (isMobile) {
+            div.style.padding = '10px 12px';
+            div.style.fontSize = '14px';
+        }
+
+        // (#35) Toggle minimise via clic sur SWIFTFOX
+        var brand = document.getElementById('_sfx_brand');
+        if (brand) {
+            var handler = function() {
+                _toggleMinimize();
+            };
+            brand.addEventListener('click', handler);
+            brand.addEventListener('touchstart', handler, {passive: true}); // (#38)
+        }
+
+        // (#39) Tooltip aide au premier lancement
+        if (!window._sfxHelpShown) {
+            window._sfxHelpShown = true;
+            var helpDiv = document.createElement('div');
+            helpDiv.id = '_sfx_first_help';
+            helpDiv.style.cssText = 'position:fixed;' +
+                (isMobile ? 'bottom:50px;' : 'top:42px;') +
+                'left:50%;transform:translateX(-50%);z-index:2147483646;' +
+                'background:' + styles.border + ';color:#fff;padding:8px 16px;border-radius:6px;' +
+                'font:12px monospace;pointer-events:none;opacity:1;transition:opacity 1s;' +
+                'min-height:' + (isMobile ? '44px' : 'auto') + ';display:flex;align-items:center;'; // (#38)
+            helpDiv.textContent = 'Cliquez sur l\'element attendu puis appuyez sur ' +
+                (_currentKeybindings ? _currentKeybindings.retry : 'F2');
+            document.body.appendChild(helpDiv);
+            setTimeout(function() {
+                helpDiv.style.opacity = '0';
+                setTimeout(function() { if (helpDiv.parentNode) helpDiv.remove(); }, 1000);
+            }, 5000);
+        }
+
         // Decaler le body pour ne pas masquer le contenu
-        document.body.style.marginTop = (div.offsetHeight || 32) + 'px';
+        if (!isMobile) {
+            document.body.style.marginTop = (div.offsetHeight || 32) + 'px';
+        } else {
+            document.body.style.marginBottom = (div.offsetHeight || 44) + 'px';
+        }
+    }
+
+    // (#35) Toggle entre bandeau complet et badge minimise
+    function _toggleMinimize() {
+        var overlay = document.getElementById('_swiftfox_hybrid_overlay');
+        if (!overlay) return;
+        _overlayMinimized = !_overlayMinimized;
+
+        var status = document.getElementById('_sfx_status');
+        var keys = document.getElementById('_sfx_keys');
+        var count = document.getElementById('_sfx_count');
+
+        if (_overlayMinimized) {
+            if (status) status.style.display = 'none';
+            if (keys) keys.style.display = 'none';
+            if (count) {
+                count.style.minWidth = 'auto';
+                count.style.fontSize = '11px';
+            }
+            overlay.style.width = 'auto';
+            overlay.style.left = 'auto';
+            overlay.style.right = '8px';
+            overlay.style.borderRadius = '0 0 6px 6px';
+            overlay.style.padding = '4px 10px';
+        } else {
+            if (status) status.style.display = '';
+            if (keys) keys.style.display = '';
+            if (count) {
+                count.style.minWidth = '90px';
+                count.style.fontSize = '';
+            }
+            overlay.style.width = '';
+            overlay.style.left = '0';
+            overlay.style.right = '0';
+            overlay.style.borderRadius = '';
+            overlay.style.padding = '6px 12px';
+        }
     }
 
     /**
@@ -558,7 +726,7 @@
     };
 
     /**
-     * Met a jour le compteur d'actions apprises.
+     * Met a jour le compteur d'actions apprises avec animation +1 (#35).
      * @param {number} count
      */
     window._hybridUpdateCount = function(count) {
@@ -566,9 +734,31 @@
         if (el) {
             el.textContent = count + ' appris';
             // Flash animation
-            el.style.transition = 'color 0.3s';
+            var styles = _getOverlayStyles();
+            el.style.transition = 'color 0.3s, transform 0.3s';
             el.style.color = '#f1c40f';
-            setTimeout(function() { el.style.color = '#2ecc71'; }, 400);
+            el.style.transform = 'scale(1.2)';
+            setTimeout(function() {
+                el.style.color = styles.countColor;
+                el.style.transform = 'scale(1)';
+            }, 400);
+
+            // +1 floating badge (#35)
+            try {
+                var badge = document.createElement('span');
+                badge.textContent = '+1';
+                badge.style.cssText = 'position:absolute;color:#f1c40f;font-weight:bold;font-size:14px;' +
+                    'pointer-events:none;transition:all 0.6s ease-out;opacity:1;';
+                var rect = el.getBoundingClientRect();
+                badge.style.left = (rect.right + 4) + 'px';
+                badge.style.top = rect.top + 'px';
+                document.body.appendChild(badge);
+                setTimeout(function() {
+                    badge.style.opacity = '0';
+                    badge.style.transform = 'translateY(-20px)';
+                }, 50);
+                setTimeout(function() { if (badge.parentNode) badge.remove(); }, 700);
+            } catch (e) { /* silencieux */ }
         }
     };
 
@@ -643,8 +833,34 @@
         if (overlay) {
             overlay.remove();
             document.body.style.marginTop = '';
+            document.body.style.marginBottom = '';
         }
+        // Retirer le tooltip d'aide (#39)
+        var help = document.getElementById('_sfx_first_help');
+        if (help) help.remove();
         _overlayEl = null;
+        _overlayMinimized = false;
+    };
+
+    /**
+     * Injecte les raccourcis clavier configurables depuis Python (#36).
+     * @param {object} bindings - {retry:"F2", pass:"F3", ...}
+     */
+    window._hybridSetKeybindings = function(bindings) {
+        _currentKeybindings = bindings;
+        // Mettre a jour l'affichage des raccourcis dans l'overlay (#39 tooltips)
+        var keysEl = document.getElementById('_sfx_keys');
+        if (keysEl) {
+            keysEl.innerHTML = _getKeysDisplay(true);
+        }
+        // Mettre a jour le keydown map (#36)
+        _hybridKeyMap = {};
+        if (bindings.retry) _hybridKeyMap[bindings.retry] = bindings.retry;
+        if (bindings.pass) _hybridKeyMap[bindings.pass] = bindings.pass;
+        if (bindings.stop) _hybridKeyMap[bindings.stop] = bindings.stop;
+        if (bindings.drop) _hybridKeyMap[bindings.drop] = bindings.drop;
+        if (bindings.add_mode) _hybridKeyMap[bindings.add_mode] = bindings.add_mode;
+        if (bindings.undo) _hybridKeyMap[bindings.undo] = bindings.undo;
     };
 
     // =========================================================================
@@ -652,6 +868,7 @@
     //  F-keys pour eviter les conflits avec la saisie dans les champs
     // =========================================================================
 
+    // (#36) Configurable key map - default F-keys, updated via _hybridSetKeybindings
     var _hybridKeyMap = {
         'F2': 'F2',   // retry/reprendre
         'F3': 'F3',   // pass/passer
@@ -670,9 +887,16 @@
         }
     }, true);
 
+    // (#38) Touch support: touchstart listener mirrors click
+    document.addEventListener('touchstart', function(e) {
+        // Handled by click listener via touch events - no extra action needed
+        // This ensures touch events are captured on devices that don't fire click
+    }, {passive: true, capture: true});
+
     // =========================================================================
     console.log('[SUPERVISED] Tous les listeners installes avec succes');
     console.log('[SUPERVISED] API disponibles: _markBotAction, _markBotActionDone, _getSupervisedEvents, _clearSupervisedEvents, _getSupervisedSummary');
-    console.log('[SUPERVISED] Overlay hybride: _hybridShowStatus, _hybridHighlight, _hybridHideOverlay, _hybridUpdateCount');
-    console.log('[SUPERVISED] Keydown: F2=Reprendre F3=Passer F5=Stop F6=Suppr F8=Ajouter F9=Annuler');
+    console.log('[SUPERVISED] Overlay hybride: _hybridShowStatus, _hybridHighlight, _hybridHideOverlay, _hybridUpdateCount, _hybridSetKeybindings');
+    console.log('[SUPERVISED] Theme detecte: ' + _detectTheme() + ' | Touch: ' + (('ontouchstart' in window) ? 'oui' : 'non'));
+    console.log('[SUPERVISED] Keydown: ' + _getKeysDisplay());
 })();

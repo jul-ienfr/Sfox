@@ -1,0 +1,8 @@
+{
+    "name": "addon-browser-stealth",
+    "version": "1.0.0",
+    "description": "Browser fingerprint randomization and session pool management for anti-detection",
+    "author": "Swiftfox Team",
+    "dependencies": [],
+    "optional_dependencies": []
+}

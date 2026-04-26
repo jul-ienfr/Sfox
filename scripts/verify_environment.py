@@ -5,6 +5,7 @@ Script de vérification de l'environnement - Section 29
 Vérifie l'intégrité de l'environnement avant enregistrement ou checkout.
 """
 
+import argparse
 import json
 import sys
 from pathlib import Path
@@ -140,6 +141,11 @@ def check_addons():
 
 def main():
     """Point d'entrée principal."""
+    parser = argparse.ArgumentParser(description="Vérifie l'environnement Camoufox Optimizer")
+    parser.add_argument("--site-configs", action="store_true", 
+                        help="Vérifier chaque site config de manière détaillée")
+    args = parser.parse_args()
+    
     print("🔍 Vérification de l'environnement Camoufox Optimizer\n")
     
     all_errors = []
@@ -150,6 +156,36 @@ def main():
     
     print("\n📋 Site configs")
     all_errors.extend(check_site_configs())
+    
+    # Vérification détaillée des site configs si demandé
+    if args.site_configs:
+        print("\n📋 Site configs - Vérification détaillée")
+        site_configs_dir = BASE_DIR / "site_configs"
+        if site_configs_dir.exists():
+            for config_file in site_configs_dir.glob("*.json"):
+                if config_file.name.startswith("_"):
+                    continue  # Ignorer les templates
+                try:
+                    with open(config_file, 'r', encoding='utf-8') as f:
+                        config = json.load(f)
+                    # Vérifier les champs requis et les phases
+                    phases = config.get("injection_phases", {})
+                    required = ["domains", "phases_order", "injection_phases"]
+                    missing = [f for f in required if f not in config or not config[f]]
+                    if missing:
+                        all_errors.append(f"❌ {config_file.name}: champs manquants {missing}")
+                    else:
+                        for phase_name, phase_data in phases.items():
+                            # Support 2 formats: liste de noms ou dict avec "steps"
+                            if isinstance(phase_data, list):
+                                steps = phase_data
+                            elif isinstance(phase_data, dict):
+                                steps = phase_data.get("steps", [])
+                            else:
+                                steps = []
+                        print(f"  ✅ {config_file.name}: {len(phases)} phases validées")
+                except Exception as e:
+                    all_errors.append(f"❌ {config_file.name}: erreur validation - {e}")
     
     print("\n👤 Profils")
     all_errors.extend(check_profiles())

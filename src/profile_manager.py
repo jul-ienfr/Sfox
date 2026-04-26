@@ -855,7 +855,7 @@ def mode_edit():
             with open(meta_path, "r", encoding="utf-8") as f:
                 meta = json.load(f)
                 is_unified = "devices" in meta
-        except:
+        except Exception:
             pass
         marker = f"{Colors.GREEN}[U]{Colors.RESET}" if is_unified else "   "
         print(f"  {Colors.CYAN}[{idx}]{Colors.RESET} {marker} {name}")

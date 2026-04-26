@@ -1,0 +1,10 @@
+{
+  "task_id": "01-audit-restart-connection",
+  "step": 04,
+  "name": "plan",
+  "status": "in_progress",
+  "pct": 33,
+  "timestamp": "2026-02-24T09:20:28+01:00",
+  "findings": null,
+  "validation": null
+}

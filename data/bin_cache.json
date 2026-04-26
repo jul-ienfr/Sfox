@@ -1,0 +1,122 @@
+{
+  "416538": {
+    "bin": "416538",
+    "brand": "visa",
+    "type": "credit",
+    "bank": "",
+    "country": "",
+    "country_code": "",
+    "cached_at": 1771277682.8956785,
+    "ttl": 86400
+  },
+  "497756": {
+    "bin": "497756",
+    "brand": "visa",
+    "type": "credit",
+    "bank": "",
+    "country": "",
+    "country_code": "",
+    "cached_at": 1771277682.8956785,
+    "ttl": 86400
+  },
+  "529434": {
+    "bin": "529434",
+    "brand": "mastercard",
+    "type": "credit",
+    "bank": "",
+    "country": "",
+    "country_code": "",
+    "cached_at": 1771277682.8956785,
+    "ttl": 86400
+  },
+  "513024": {
+    "bin": "513024",
+    "brand": "mastercard",
+    "type": "credit",
+    "bank": "",
+    "country": "",
+    "country_code": "",
+    "cached_at": 1771277682.8956785,
+    "ttl": 86400
+  },
+  "513162": {
+    "bin": "513162",
+    "brand": "mastercard",
+    "type": "credit",
+    "bank": "",
+    "country": "",
+    "country_code": "",
+    "cached_at": 1771277682.8956785,
+    "ttl": 86400
+  },
+  "497355": {
+    "bin": "497355",
+    "brand": "visa",
+    "type": "credit",
+    "bank": "",
+    "country": "",
+    "country_code": "",
+    "cached_at": 1771277682.8956785,
+    "ttl": 86400
+  },
+  "416533": {
+    "bin": "416533",
+    "brand": "visa",
+    "type": "credit",
+    "bank": "",
+    "country": "",
+    "country_code": "",
+    "cached_at": 1771278173.0042508,
+    "ttl": 86400
+  },
+  "497760": {
+    "bin": "497760",
+    "brand": "visa",
+    "type": "credit",
+    "bank": "",
+    "country": "",
+    "country_code": "",
+    "cached_at": 1771278173.0057552,
+    "ttl": 86400
+  },
+  "529435": {
+    "bin": "529435",
+    "brand": "mastercard",
+    "type": "credit",
+    "bank": "",
+    "country": "",
+    "country_code": "",
+    "cached_at": 1771278173.0067594,
+    "ttl": 86400
+  },
+  "513050": {
+    "bin": "513050",
+    "brand": "mastercard",
+    "type": "credit",
+    "bank": "",
+    "country": "",
+    "country_code": "",
+    "cached_at": 1771278173.0072622,
+    "ttl": 86400
+  },
+  "513116": {
+    "bin": "513116",
+    "brand": "mastercard",
+    "type": "credit",
+    "bank": "",
+    "country": "",
+    "country_code": "",
+    "cached_at": 1771278173.0072622,
+    "ttl": 86400
+  },
+  "497361": {
+    "bin": "497361",
+    "brand": "visa",
+    "type": "credit",
+    "bank": "",
+    "country": "",
+    "country_code": "",
+    "cached_at": 1771278173.0072622,
+    "ttl": 86400
+  }
+}

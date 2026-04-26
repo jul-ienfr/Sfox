@@ -1,0 +1,19 @@
+{
+  "id": "addon-cost-tracking",
+  "name": "Cost Tracking",
+  "version": "1.0.0",
+  "description": "Track costs for proxies, captcha solving, and calculate ROI",
+  "author": "Camoufox Team",
+  "category": "analytics",
+  "dependencies": [],
+  "optional_dependencies": ["addon-proxy", "addon-captcha"],
+  "hooks": ["on_checkout_success", "on_checkout_failure", "before_run", "after_run"],
+  "api_prefix": "/api/costs",
+  "settings": {
+    "enabled": true,
+    "currency": "EUR",
+    "track_proxy_costs": true,
+    "track_captcha_costs": true,
+    "budget_alerts": true
+  }
+}

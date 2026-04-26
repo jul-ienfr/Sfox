@@ -1,0 +1,24 @@
+{
+  "name": "addon-browser-use",
+  "version": "1.0.0",
+  "description": "Self-healing de sélecteurs et auto-exploration checkout via Browser Use + LLM",
+  "min_core_version": "1.0",
+  "hooks_used": [
+    "on_step_failure",
+    "on_checkout_failure"
+  ],
+  "api_routes": {
+    "GET": [
+      "/api/browser-use/status",
+      "/api/browser-use/history"
+    ],
+    "POST": [
+      "/api/browser-use/heal-config"
+    ]
+  },
+  "optional_dependencies": [
+    "browser-use>=0.1.0",
+    "langchain-anthropic>=0.3.0",
+    "langchain-openai>=0.2.0"
+  ]
+}

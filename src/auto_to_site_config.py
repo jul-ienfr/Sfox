@@ -17,12 +17,42 @@ Usage :
 """
 
 import json
+import logging
 import re
 import sys
+import unicodedata
 from datetime import datetime
 from pathlib import Path
 from typing import List, Dict, Any, Optional, Tuple
 from urllib.parse import urlparse
+
+logger = logging.getLogger("auto_to_site_config")
+
+
+def _normalize_text(text):
+    """Remove accents and normalize text for pattern matching."""
+    nfkd = unicodedata.normalize('NFKD', text)
+    return ''.join(c for c in nfkd if not unicodedata.combining(c)).lower()
+
+
+# Import exceptions personnalisées
+try:
+    from core.exceptions import (
+        ConfigurationError, CheckoutError, NetworkError,
+        SelectorNotFound, CheckoutTimeoutError
+    )
+except ImportError:
+    # Fallback si le module n'est pas disponible
+    class ConfigurationError(Exception):
+        pass
+    class CheckoutError(Exception):
+        pass
+    class NetworkError(Exception):
+        pass
+    class SelectorNotFound(Exception):
+        pass
+    class CheckoutTimeoutError(Exception):
+        pass
 
 # ========== CONFIGURATION ==========
 def get_base_dir():
@@ -39,8 +69,30 @@ def _msg(key: str, default: str) -> str:
         from addons_loader import load_addons, get_i18n_message
         load_addons()
         return get_i18n_message(key, default) or default
-    except Exception:
+    except (ImportError, AttributeError, ConfigurationError):
         return default
+
+
+# ========== AI ASSISTANT (graceful degradation) ==========
+def _try_ai(func_name: str, *args, **kwargs):
+    """Try AI assistance, return None if unavailable. Never blocks generation."""
+    try:
+        src = get_base_dir() / "src"
+        if str(src) not in sys.path:
+            sys.path.insert(0, str(src))
+        from addons_loader import addons_loader
+        ai = addons_loader.get_addon("ai-assistant")
+        if not ai or not ai.get("module"):
+            return None
+        module = ai["module"]
+        if hasattr(module, '_is_available') and not module._is_available():
+            return None
+        func = getattr(module, func_name, None)
+        if not func:
+            return None
+        return func(*args, **kwargs)
+    except Exception:
+        return None
 
 
 BASE_DIR = get_base_dir()
@@ -66,7 +118,7 @@ def _load_json(path: Path) -> Dict:
     try:
         with open(path, "r", encoding="utf-8") as f:
             return json.load(f)
-    except Exception:
+    except (json.JSONDecodeError, OSError):
         return {}
 
 
@@ -144,7 +196,19 @@ def detect_platform(data: Dict, platform_templates: Dict) -> Optional[str]:
         # Seuil minimal pour éviter faux positifs
         if best_platform[1] >= 5:
             return best_platform[0]
-    
+
+    # #91 — AI PSP detection fallback (iframes, URL patterns inconnus)
+    ai_result = _try_ai("ai_detect_psp", {
+        "url": url,
+        "selectors_sample": all_selectors[:30],
+        "texts_sample": all_texts[:20],
+    })
+    if ai_result and isinstance(ai_result, dict):
+        ai_psp = ai_result.get("platform")
+        ai_conf = ai_result.get("confidence", 0)
+        if ai_psp and ai_conf >= 0.7:
+            return ai_psp
+
     return None
 
 
@@ -212,7 +276,19 @@ FIELD_MAPPING_PATTERNS = {
         r"civilit[ée]", r"gender", r"titre", r"monsieur", r"madame"
     ],
     "company": [
-        r"soci[ée]t[ée]", r"company", r"entreprise", r"raison.?sociale"
+        r"soci[ée]t[ée]", r"company", r"entreprise", r"raison.?sociale", r"company.?name"
+    ],
+    "birthdate": [
+        r"date.?naissance", r"birthdate", r"birth.?date", r"date.?of.?birth", r"dob",
+        r"naissance", r"geburtsdatum", r"fecha.?nacimiento"
+    ],
+    "vat_number": [
+        r"tva", r"vat", r"vat.?number", r"num[ée]ro.?tva", r"tax.?id",
+        r"siret", r"siren", r"tax.?number", r"steuer"
+    ],
+    "national_id": [
+        r"national.?id", r"id.?number", r"identity.?number", r"dni", r"nif",
+        r"num[ée]ro.?identit[ée]", r"carte.?identit[ée]", r"personal.?id"
     ],
     "chronorelais": [
         r"chronorelais", r"chronorelaisSelect", r"point.?relais", r"relais"
@@ -230,6 +306,90 @@ FIELD_MAPPING_PATTERNS = {
         r"cgv", r"terms", r"conditions", r"accept", r"agree", r"consent"
     ]
 }
+
+# Precompile patterns pour éviter recompilation à chaque appel (#152)
+_COMPILED_FIELD_PATTERNS: Dict[str, list] = {
+    field: [re.compile(p, re.IGNORECASE) for p in patterns]
+    for field, patterns in FIELD_MAPPING_PATTERNS.items()
+}
+
+# ========== CLASSIFICATION DES BOUTONS (#21) ==========
+# Patterns pour classifier automatiquement les clics sur boutons
+BUTTON_CLASSIFICATION_PATTERNS = {
+    "add_to_cart": [
+        r"a[jg]outer.*panier", r"add\s*to\s*cart", r"add\s*to\s*bag",
+        r"in\s*den\s*warenkorb", r"a[ñn]adir.*carrito", r"buy\s*now",
+        r"acheter", r"commander.*produit",
+    ],
+    "proceed_to_checkout": [
+        r"commander\b", r"passer.*commande", r"checkout\b", r"proceed.*checkout",
+        r"go\s*to\s*checkout", r"zur\s*kasse", r"finaliser",
+        r"valider.*panier", r"validate.*cart", r"view.*cart.*checkout",
+    ],
+    "continue_button": [
+        r"\bcontinuer?\b", r"\bcontinue\b", r"\bnext\b", r"\bsuivant\b",
+        r"\bweiter\b", r"\bproceed\b", r"\bsave\s*(?:and|&)\s*continue\b",
+        r"\benregistrer\b",
+    ],
+    "submit_order": [
+        r"\bpayer\b", r"\bpay\b", r"\bplace\s*order\b", r"\bconfirm.*order\b",
+        r"\bconfirmer.*commande\b", r"\bsubmit.*order\b", r"\bcomplete.*purchase\b",
+        r"\bvalider.*paiement\b", r"\bfinaliser.*commande\b",
+        r"\bbezahlen\b", r"\bbestellen\b",
+    ],
+    "close_modal": [
+        r"\bfermer\b", r"\bclose\b", r"\bdismiss\b", r"\bschlie[sß]en\b",
+        r"\bnon\s*merci\b", r"\bno\s*thanks\b", r"\bmaybe\s*later\b",
+    ],
+    "select_shipping": [
+        r"\blivraison\b", r"\bshipping\b", r"\bdelivery\b",
+        r"\bcolissimo\b", r"\bchronopost\b", r"\bdhl\b", r"\bups\b",
+        r"\bversand\b", r"\benvio\b",
+    ],
+    "login_button": [
+        r"\bse\s*connecter\b", r"\blogin\b", r"\bsign\s*in\b",
+        r"\banmelden\b", r"\biniciar\s*sesi[oó]n\b",
+    ],
+    "guest_checkout": [
+        r"\binvit[eé]\b", r"\bguest\b", r"\bsans\s*compte\b",
+        r"\bwithout\s*account\b", r"\bas\s*guest\b",
+    ],
+}
+
+
+def classify_button_click(event: Dict) -> Optional[str]:
+    """Classifie un clic bouton en catégorie sémantique (add_to_cart, checkout, pay...).
+
+    Retourne le nom classifié ou None si non reconnu.
+    """
+    if event.get("type") != "click":
+        return None
+
+    element_tag = (event.get("element_tag") or "").upper()
+    element_type = (event.get("element_type") or "").lower()
+
+    # Ne classifier que les éléments cliquables (boutons, liens, submit)
+    if element_tag not in ("BUTTON", "A", "INPUT", "SPAN", "DIV") and not event.get("element_role"):
+        return None
+    if element_tag == "INPUT" and element_type not in ("submit", "button", ""):
+        return None
+
+    text = _normalize_text(event.get("element_text", "") or "")
+    aria = _normalize_text(event.get("element_aria_label", "") or "")
+    href = _normalize_text(event.get("element_href", "") or "")
+    name = _normalize_text(event.get("element_name", "") or "")
+    combined = f"{text} {aria} {href} {name}"
+
+    if not combined.strip():
+        return None
+
+    for classification, patterns in BUTTON_CLASSIFICATION_PATTERNS.items():
+        for pattern in patterns:
+            if re.search(pattern, combined, re.IGNORECASE):
+                return classification
+
+    return None
+
 
 # Types d'interaction par défaut selon le tag/type
 INTERACTION_MAP = {
@@ -262,8 +422,10 @@ def load_reference_configs() -> List[Dict[str, Any]]:
                     config["_source_file"] = filename
                     configs.append(config)
                     print(f"  {Colors.GREEN}[OK]{Colors.RESET} {filename} chargé")
-            except Exception as e:
+            except (ConfigurationError, json.JSONDecodeError, OSError) as e:
                 print(f"  {Colors.RED}[!]{Colors.RESET} Erreur chargement {filename}: {e}")
+            except (ValueError, KeyError, TypeError) as e:
+                print(f"  {Colors.RED}[!]{Colors.RESET} Erreur inattendue chargement {filename}: {e}")
         else:
             print(f"  {Colors.YELLOW}[!]{Colors.RESET} {filename} non trouvé")
     return configs
@@ -431,10 +593,17 @@ def list_auto_files() -> List[Dict]:
     return files
 
 
-def load_auto_file(path: Path) -> Dict:
-    """Charge un fichier auto.json ou session.json."""
-    with open(path, 'r', encoding='utf-8') as f:
-        return json.load(f)
+def load_auto_file(path: Path) -> Optional[Dict]:
+    """Charge un fichier auto.json ou session.json. Retourne None si corrompu (#130)."""
+    try:
+        with open(path, 'r', encoding='utf-8') as f:
+            return json.load(f)
+    except (json.JSONDecodeError, ValueError) as e:
+        logger.error("Fichier JSON corrompu %s: %s", path, e)
+        return None
+    except OSError as e:
+        logger.error("Impossible de lire %s: %s", path, e)
+        return None
 
 
 # ========== FUSION DE SESSIONS (Section 50) ==========
@@ -463,7 +632,7 @@ def merge_sessions(sessions: List[Dict]) -> Dict:
         ts = ev.get("timestamp")
         typ = ev.get("type", "")
         sel = (ev.get("selector") or "")[:80]
-        key = (ts, typ, sel)
+        key = (ts, typ, sel, str(ev.get("value", ""))[:30])
         if key in seen:
             continue
         seen.add(key)
@@ -475,6 +644,75 @@ def merge_sessions(sessions: List[Dict]) -> Dict:
         "events": deduped,
         "_source_file": "+".join(str(d.get("_source_file", f"session_{i}")) for i, d in enumerate(sessions)),
     }
+
+
+# ========== FUSION DRAFT BROWSER USE (Section 51) ==========
+def merge_browser_use_draft(session_data: Dict, bu_draft: Dict) -> Dict:
+    """
+    Fusionne un draft généré par Browser Use avec une session d'enregistrement.
+
+    Le draft Browser Use fournit des steps avec sélecteurs sémantiques.
+    La session manuelle fournit la correction/validation humaine.
+    Les steps du draft sont utilisés comme point de départ, les corrections
+    manuelles ont priorité.
+
+    Args:
+        session_data: Session d'enregistrement manuelle (peut être vide {})
+        bu_draft: Draft généré par browser_use_explore_site() —
+                  {"steps": [...], "url": str}
+
+    Returns:
+        Session fusionnée prête pour generate_site_config()
+    """
+    if not bu_draft or bu_draft.get("error"):
+        return session_data
+
+    bu_steps = bu_draft.get("steps", [])
+    if not bu_steps:
+        return session_data
+
+    # Convertir les steps Browser Use en events compatibles
+    # Les steps sans sélecteur valide sont ignorés (évite des failures silencieux en checkout)
+    bu_events = []
+    skipped = 0
+    for i, step in enumerate(bu_steps):
+        selector = step.get("selector", "").strip()
+        if not selector:
+            skipped += 1
+            logger.debug(f"[browser-use-draft] Step {i} ignoré : sélecteur vide")
+            continue
+        event = {
+            "type": step.get("action", "click"),
+            "selector": selector,
+            "value": step.get("value", ""),
+            "timestamp": step.get("timestamp", i * 1000),
+            "url": step.get("url", bu_draft.get("url", "")),
+            "source": "browser_use_draft",
+            "confidence": step.get("confidence", 60),
+        }
+        bu_events.append(event)
+    if skipped:
+        logger.info(f"[browser-use-draft] {skipped} step(s) ignorés (sélecteur vide)")
+    if not bu_events:
+        return session_data
+
+    # Fusionner avec la session existante (les events manuels ont priorité)
+    manual_events = session_data.get("events", [])
+    if manual_events:
+        # La session manuelle prend le dessus sur le draft
+        merged = merge_sessions([
+            {"events": bu_events, "site": session_data.get("site", ""), "start_url": bu_draft.get("url", "")},
+            session_data,
+        ])
+        merged["_browser_use_draft"] = True
+        return merged
+    else:
+        # Pas de session manuelle : utiliser le draft comme base
+        result = dict(session_data)
+        result["events"] = bu_events
+        result["start_url"] = result.get("start_url") or bu_draft.get("url", "")
+        result["_browser_use_draft"] = True
+        return result
 
 
 # ========== DÉTECTION DES PHASES ==========
@@ -516,15 +754,16 @@ def detect_phases_from_markers(data: Dict) -> List[Dict]:
 def detect_phases_auto(data: Dict) -> List[Dict]:
     """Détecte automatiquement les phases par changements d'URL."""
     events = data.get("events", data.get("automated_actions", []))
-    
+
     if not events:
         return []
-    
+
     phases = []
     current_phase_events = []
     current_url = ""
     phase_index = 0
-    
+    first_event_ts = None
+
     # Patterns d'URL qui indiquent un changement de phase
     phase_url_patterns = [
         r"/cart", r"/panier", r"/basket",
@@ -533,13 +772,24 @@ def detect_phases_auto(data: Dict) -> List[Dict]:
         r"/shipping", r"/livraison", r"/delivery",
         r"/confirmation", r"/success", r"/thank"
     ]
-    
+
     for event in events:
         event_url = event.get("page_url", event.get("url", ""))
         event_type = event.get("type", "")
-        
+        event_ts = event.get("timestamp", 0) or 0
+
+        # Mémoriser le timestamp du premier événement
+        if first_event_ts is None and event_ts:
+            first_event_ts = event_ts
+
         # Navigation = potentiel changement de phase
         if event_type == "navigation":
+            # Ignorer la navigation initiale (chargement de page, < 2s après le début)
+            if not current_phase_events and not phases:
+                ts_delta = abs(event_ts - (first_event_ts or event_ts))
+                if ts_delta < 2000:
+                    current_url = event_url
+                    continue
             # Sauvegarder la phase précédente si elle a des événements
             if current_phase_events:
                 phase_index += 1
@@ -569,23 +819,252 @@ def detect_phases_auto(data: Dict) -> List[Dict]:
     return phases
 
 
+def detect_phases_by_dom_change(data: Dict) -> List[Dict]:
+    """Détecte les transitions de phase dans un SPA via analyse DOM/comportementale.
+
+    Utilisé quand l'URL ne change pas (Single Page Application).
+    Détection basée sur :
+      a) Pauses longues (>3s entre deux événements) = probable changement de vue
+      b) Clics sur boutons "Continue/Next/Submit/Suivant/Continuer" (texte ou aria-label)
+      c) Changements de structure de formulaire (>50% nouveaux champs après un clic)
+      d) Événements dom_mutation (ajouts/suppressions de form/fieldset/section)
+
+    Retourne une liste de phase boundaries :
+      [{"start_event_idx": int, "end_event_idx": int, "trigger": str, "phase_name": str}]
+    """
+    events = data.get("events", data.get("automated_actions", []))
+
+    if not events:
+        return []
+
+    # --- Patterns de boutons de transition SPA ---
+    _TRANSITION_BUTTON_PATTERNS = [
+        r"\bcontinue\b", r"\bcontinuer\b", r"\bnext\b", r"\bsuivant\b",
+        r"\bsubmit\b", r"\bsoumettre\b", r"\bvalider\b", r"\bvalidate\b",
+        r"\bproceed\b", r"\bconfirm\b", r"\bconfirmer\b", r"\bweiter\b",
+        r"\bplace\s*order\b", r"\bpasser\s*commande\b", r"\bcommander\b",
+        r"\bgo\s*to\s*payment\b", r"\bpay\b", r"\bpayer\b",
+        r"\bsave\s*(?:and|&)\s*continue\b", r"\benregistrer\b",
+    ]
+
+    def _is_transition_click(event: Dict) -> bool:
+        """Vérifie si un événement click correspond à un bouton de transition."""
+        if event.get("type") != "click":
+            return False
+        # Texte du bouton
+        text = _normalize_text(event.get("element_text", "") or "")
+        # aria-label
+        aria = _normalize_text(event.get("element_aria_label", "") or "")
+        # field_label (parfois utilisé)
+        label = _normalize_text(event.get("field_label", "") or "")
+        combined = f"{text} {aria} {label}"
+        for pattern in _TRANSITION_BUTTON_PATTERNS:
+            if re.search(pattern, combined):
+                return True
+        return False
+
+    def _extract_field_names(events_slice: List[Dict]) -> set:
+        """Extrait les noms/identifiants de champs depuis une tranche d'événements."""
+        fields = set()
+        for ev in events_slice:
+            if ev.get("type") in ("input", "change", "select", "focus", "paste"):
+                # Utiliser plusieurs sources pour identifier un champ
+                name = ev.get("element_name") or ""
+                eid = ev.get("element_id") or ""
+                label = ev.get("field_label") or ""
+                placeholder = ev.get("element_placeholder") or ""
+                selector = ev.get("selector") or ""
+                # Clé composite pour identifier le champ
+                field_key = name or eid or label or placeholder or selector
+                if field_key:
+                    fields.add(field_key.strip().lower())
+        return fields
+
+    # --- Identifier les boundaries (points de coupure entre phases) ---
+    boundaries = []  # Liste de (event_idx, trigger_description)
+
+    for i in range(len(events)):
+        ev = events[i]
+
+        # a) Pauses longues (>3 secondes entre deux événements consécutifs)
+        if i > 0:
+            ts_current = ev.get("timestamp", 0)
+            ts_prev = events[i - 1].get("timestamp", 0)
+            if ts_current and ts_prev:
+                # Les timestamps peuvent être en ms ou en secondes
+                delta = abs(ts_current - ts_prev)
+                # Si timestamps en millisecondes (>1e12), convertir le delta en secondes
+                if ts_current > 1e12:
+                    delta = delta / 1000.0
+                if delta > 3.0:
+                    boundaries.append((i, f"pause_{delta:.1f}s"))
+
+        # b) Clic sur bouton de transition
+        if _is_transition_click(ev):
+            # La boundary est APRES le clic (le clic fait partie de la phase précédente)
+            if i + 1 < len(events):
+                boundaries.append((i + 1, f"transition_click:{(ev.get('element_text') or '')[:30]}"))
+
+        # c) Événement dom_mutation significatif (ajout/suppression de forms)
+        if ev.get("type") == "dom_mutation":
+            added = ev.get("added_forms", 0) or 0
+            removed = ev.get("removed_forms", 0) or 0
+            if added > 0 or removed > 0:
+                boundaries.append((i, f"dom_mutation:+{added}/-{removed}"))
+
+        # d) Événement wizard_step_change (#19) - signal fort de changement de phase
+        if ev.get("type") == "wizard_step_change":
+            step_label = (ev.get("step_label") or ev.get("step_index") or "")[:30]
+            boundaries.append((i, f"wizard_step:{step_label}"))
+
+    # d) Changements de structure de formulaire : vérifier si les champs avant/après
+    #    un boundary sont très différents (>50% nouveaux)
+    confirmed_boundaries = []
+
+    for idx, trigger in boundaries:
+        # Prendre les champs avant et après la boundary
+        before_start = max(0, idx - 15)  # 15 événements avant
+        after_end = min(len(events), idx + 15)  # 15 événements après
+
+        fields_before = _extract_field_names(events[before_start:idx])
+        fields_after = _extract_field_names(events[idx:after_end])
+
+        # Si on a des champs des deux côtés, vérifier la différence
+        if fields_before and fields_after:
+            new_fields = fields_after - fields_before
+            ratio = len(new_fields) / len(fields_after) if fields_after else 0
+            if ratio > 0.5:
+                # >50% de nouveaux champs = changement de phase confirmé
+                confirmed_boundaries.append((idx, f"{trigger}|fields_changed:{ratio:.0%}"))
+            else:
+                # Même si les champs n'ont pas changé, un transition_click ou dom_mutation
+                # reste un signal fort
+                if "transition_click" in trigger or "dom_mutation" in trigger or "wizard_step" in trigger:
+                    confirmed_boundaries.append((idx, trigger))
+                # Les pauses seules sans changement de champs sont ignorées
+        else:
+            # Pas assez de champs pour comparer, garder les signaux forts
+            if "transition_click" in trigger or "dom_mutation" in trigger or "wizard_step" in trigger:
+                confirmed_boundaries.append((idx, trigger))
+            elif "pause_" in trigger:
+                # Garder les pauses >5s même sans données de champs
+                try:
+                    pause_val = float(trigger.split("_")[1].rstrip("s"))
+                    if pause_val > 5.0:
+                        confirmed_boundaries.append((idx, trigger))
+                except (ValueError, IndexError):
+                    pass
+
+    if not confirmed_boundaries:
+        return []
+
+    # Dédupliquer les boundaries proches (garder la première dans un rayon de 3 événements)
+    deduped = []
+    for idx, trigger in sorted(confirmed_boundaries, key=lambda x: x[0]):
+        if not deduped or idx - deduped[-1][0] > 3:
+            deduped.append((idx, trigger))
+
+    # --- Construire les phases à partir des boundaries ---
+    phases = []
+    phase_starts = [0] + [b[0] for b in deduped]
+    phase_triggers = ["start"] + [b[1] for b in deduped]
+
+    for p_idx in range(len(phase_starts)):
+        start_idx = phase_starts[p_idx]
+        end_idx = phase_starts[p_idx + 1] if p_idx + 1 < len(phase_starts) else len(events)
+
+        if start_idx >= end_idx:
+            continue
+
+        phase_events = events[start_idx:end_idx]
+
+        phases.append({
+            "index": len(phases) + 1,
+            "name": f"phase_{len(phases) + 1}",
+            "start_event_idx": start_idx,
+            "end_event_idx": end_idx - 1,
+            "trigger": phase_triggers[p_idx],
+            "start_url": phase_events[0].get("page_url", data.get("start_url", "")),
+            "events": phase_events,
+            "source": "dom_change"
+        })
+
+    # Ne retourner que si on a détecté plus d'une phase (sinon pas de split utile)
+    if len(phases) <= 1:
+        return []
+
+    return phases
+
+
 def detect_phases(data: Dict) -> Tuple[List[Dict], str]:
     """
     Détecte les phases avec priorité aux marqueurs F1.
     Retourne (phases, méthode_utilisée).
+
+    Priorités :
+      1. Marqueurs manuels F1/F2 (si existant)
+      2. Changements d'URL (navigation)
+      3. Changements DOM / SPA (pauses, boutons de transition, mutations)
     """
+    # Tri par timestamp pour synchroniser events multi-source (CDP + console + expose_function) (#38)
+    events_key = "events" if "events" in data else "automated_actions"
+    events = data.get(events_key, [])
+    if events:
+        data[events_key] = sorted(events, key=lambda e: e.get("timestamp", 0))
+
     # Priorité 1: Marqueurs F1
     phases = detect_phases_from_markers(data)
     if phases:
         return phases, "F1_markers"
-    
+
     # Priorité 2: Détection auto par URL
     phases = detect_phases_auto(data)
     if phases:
         return phases, "auto_url"
-    
-    # Fallback: une seule phase avec tous les événements
+
+    # Priorité 3: Détection par changements DOM / SPA
+    phases = detect_phases_by_dom_change(data)
+    if phases:
+        return phases, "dom_change"
+
+    # #92 — AI phase boundary detection fallback
     events = data.get("events", data.get("automated_actions", []))
+    if events and len(events) > 3:
+        # Préparer un résumé compact des événements pour l'AI
+        events_summary = []
+        for i, ev in enumerate(events[:80]):
+            events_summary.append({
+                "i": i, "type": ev.get("type", ""),
+                "url": (ev.get("page_url") or "")[-60:],
+                "selector": (ev.get("selector") or "")[:40],
+                "label": (ev.get("field_label") or ev.get("element_text") or "")[:30],
+            })
+        ai_result = _try_ai("ai_detect_phases", {
+            "events": events_summary,
+            "start_url": data.get("start_url", ""),
+        })
+        if ai_result and isinstance(ai_result, dict):
+            ai_boundaries = ai_result.get("boundaries", [])
+            if ai_boundaries and len(ai_boundaries) >= 1:
+                ai_phases = []
+                starts = [0] + [b.get("event_index", 0) for b in ai_boundaries if isinstance(b, dict)]
+                for p_idx in range(len(starts)):
+                    s = starts[p_idx]
+                    e = starts[p_idx + 1] if p_idx + 1 < len(starts) else len(events)
+                    if s >= e:
+                        continue
+                    phase_name = ai_boundaries[p_idx - 1].get("phase_name", f"phase_{len(ai_phases) + 1}") if p_idx > 0 else "phase_1"
+                    ai_phases.append({
+                        "index": len(ai_phases) + 1,
+                        "name": phase_name,
+                        "start_url": events[s].get("page_url", data.get("start_url", "")),
+                        "events": events[s:e],
+                        "source": "ai_detection"
+                    })
+                if len(ai_phases) > 1:
+                    return ai_phases, "ai_detection"
+
+    # Fallback: une seule phase avec tous les événements
     if events:
         return [{
             "index": 1,
@@ -594,7 +1073,7 @@ def detect_phases(data: Dict) -> Tuple[List[Dict], str]:
             "events": events,
             "source": "fallback"
         }], "fallback"
-    
+
     return [], "none"
 
 
@@ -730,17 +1209,28 @@ def map_field_name(label: str, selector: str, element_tag: str = "", element_nam
     Retourne le nom mappé ou un nom généré depuis le selector.
     """
     # Normaliser pour la recherche (inclure element_name pour confirm-addresses, chronorelaisSelect, etc.)
-    search_text = f"{label} {selector} {element_name}".lower()
+    search_text = _normalize_text(f"{label} {selector} {element_name}")
     
-    # Chercher une correspondance dans les patterns
-    for field_name, patterns in FIELD_MAPPING_PATTERNS.items():
-        for pattern in patterns:
-            if re.search(pattern, search_text, re.IGNORECASE):
+    # Chercher une correspondance dans les patterns precompiles (#152)
+    for field_name, compiled_patterns in _COMPILED_FIELD_PATTERNS.items():
+        for pattern in compiled_patterns:
+            if pattern.search(search_text):
                 return field_name
 
     # IDs Chrono Relais (#bt868BQ, #bt9350W, etc.)
     if re.match(r"#bt[a-zA-Z0-9]+$", selector or ""):
         return "chronorelais"
+
+    # #90 — AI field type inference fallback
+    ai_result = _try_ai("ai_infer_field_type", {
+        "label": label, "selector": selector,
+        "element_tag": element_tag, "element_name": element_name
+    })
+    if ai_result and isinstance(ai_result, dict):
+        ai_field = ai_result.get("field_name")
+        ai_conf = ai_result.get("confidence", 0)
+        if ai_field and ai_conf >= 0.8:
+            return ai_field
 
     # Fallback: générer un nom depuis le selector ou label
     if label:
@@ -749,17 +1239,17 @@ def map_field_name(label: str, selector: str, element_tag: str = "", element_nam
         clean_name = re.sub(r'_+', '_', clean_name).strip('_')
         if clean_name:
             return clean_name[:30]
-    
+
     if selector:
         # Extraire un nom depuis le selector (id ou classe)
         id_match = re.search(r'#([a-zA-Z0-9_-]+)', selector)
         if id_match:
             return id_match.group(1)[:30]
-        
+
         class_match = re.search(r'\.([a-zA-Z0-9_-]+)', selector)
         if class_match:
             return class_match.group(1)[:30]
-    
+
     return "field_unknown"
 
 
@@ -809,6 +1299,9 @@ COOKIE_CONSENT_SELECTOR_PATTERNS = [
     "accept-cookies", "accept-cookie", "cookie-consent", "gdpr-accept",
     "data-testid", "cookie", "consent", "aria-label",
     ".cookie", ".gdpr", "#accept", "btn-cookie", "cookie-banner",
+    # Solutions tierces courantes (#47)
+    "onetrust", "CybotCookiebot", "tarteaucitron", "axeptio", "didomi",
+    "cc-dismiss", "cc-allow",
 ]
 COOKIE_CONSENT_TEXT_PATTERNS = [
     r"accepter", r"accept\s*(all)?", r"allow\s*(all)?", r"tout\s*accepter",
@@ -845,6 +1338,13 @@ def is_cookie_consent_event(event: Dict, selector_patterns: Optional[List[str]] 
 
 
 # ========== GÉNÉRATION DU SITE CONFIG ==========
+def _escape_selector_text(text: str) -> str:
+    """Échappe les caractères spéciaux pour sélecteurs CSS/Playwright (#39)."""
+    if not text:
+        return text
+    return text.replace('\\', '\\\\').replace('"', '\\"').replace("'", "\\'").replace('(', '\\(').replace(')', '\\)')
+
+
 def _is_generic_class_selector(sel: str) -> bool:
     """True si le sélecteur est trop générique (ex: a.btn.btn-primary)."""
     if not sel or sel == "unknown":
@@ -917,7 +1417,7 @@ def generate_selector_config(event: Dict, field_name: str) -> Dict:
         primary_selector = "input[name='chronorelaisSelect']"
         value = event.get("value", "")
         if value:
-            alternatives.append(f"input[name='chronorelaisSelect'][value='{value}']")
+            alternatives.append(f"input[name='chronorelaisSelect'][value='{value.replace(chr(39), '')}']")  # #140 escape quotes
         alternatives.append(selector)
 
     # --- Autres IDs dynamiques (#xxx_12345 ou #xxx-12345) ---
@@ -941,22 +1441,21 @@ def generate_selector_config(event: Dict, field_name: str) -> Dict:
 
     # --- aria-label ---
     elif element_aria_label:
-        esc_aria = element_aria_label.replace("\\", "\\\\").replace("'", "\\'")
+        esc_aria = _escape_selector_text(element_aria_label)
         primary_selector = f"[aria-label='{esc_aria}']"
         if element_tag:
-            alternatives.append(f"{element_tag}[aria-label*='{element_aria_label[:30]}']")
+            alternatives.append(f"{element_tag}[aria-label*='{_escape_selector_text(element_aria_label[:30])}']")
 
     # --- Boutons/liens : préférer :has-text() si class-only trop générique ---
     elif _is_generic_class_selector(selector) and element_text and len(element_text) >= 2:
-        esc = element_text.replace("'", "\\'").replace('"', '\\"')[:40]
+        esc = _escape_selector_text(element_text[:40])
         primary_selector = f"{element_tag or 'button'}:has-text(\"{esc}\")"
         if element_tag == "a" and element_href:
             try:
-                from urllib.parse import urlparse
                 path = urlparse(element_href).path.strip("/").split("/")[-1] or ""
                 if path:
                     alternatives.append(f"a[href*='{path}']")
-            except Exception:
+            except (ValueError, AttributeError):
                 pass
         alternatives.append(selector)
 
@@ -968,10 +1467,10 @@ def generate_selector_config(event: Dict, field_name: str) -> Dict:
                 path = urlparse(element_href).path.strip("/").split("/")[-1] or ""
                 if path and len(path) > 4:
                     primary_selector = f"a[href*='{path}']"
-            except Exception:
+            except (ValueError, AttributeError):
                 pass
         if element_text:
-            esc = element_text.replace("'", "\\'").replace('"', '\\"')[:40]
+            esc = _escape_selector_text(element_text[:40])
             alternatives.append(f"a:has-text(\"{esc}\")")
         alternatives.append(selector)
 
@@ -1009,7 +1508,8 @@ def generate_selector_config(event: Dict, field_name: str) -> Dict:
         config["selector_alt"] = list(dict.fromkeys(alternatives))[:5]
 
     if interaction in ("input", "type", "fill"):
-        config["verify_as"] = "digits_only" if any(k in field_name.lower() for k in ("card", "cvv", "phone", "zip")) else "text"
+        _digits_keywords = ("card", "cvv", "phone", "zip", "telephone", "tel", "postal", "code_postal", "carte")
+        config["verify_as"] = "digits_only" if any(k in _normalize_text(field_name) for k in _digits_keywords) else "text"
     if interaction == "button" or field_name == "chronorelais":
         config["execute_in_order"] = True
         config["wait_after"] = 2.0
@@ -1039,23 +1539,216 @@ def _default_checkout_methods() -> Dict:
     }
 
 
-def _default_payment_methods(phases: List[Dict]) -> Dict:
-    """Bloc payment_methods minimal ; détecte phase paiement pour ajouter une méthode carte générique."""
+def _default_payment_methods(phases: List[Dict], events: Optional[List[Dict]] = None, all_events: Optional[List[Dict]] = None) -> Dict:
+    """Bloc payment_methods ; détecte PSP depuis iframes et méthodes de paiement depuis les events."""
     payment_phase = next((p["name"] for p in phases if "payment" in p["name"].lower() or "phase_5" in p["name"]), None)
-    if not payment_phase:
+
+    # Scanner tous les events pour détecter les méthodes de paiement utilisées
+    scan_events = all_events or events or []
+    detected_psp = None
+    detected_methods = set()
+
+    _payment_iframe_patterns = {
+        "paypal": re.compile(r"paypal\.com", re.IGNORECASE),
+        "stripe": re.compile(r"stripe\.com", re.IGNORECASE),
+        "adyen": re.compile(r"adyen\.com", re.IGNORECASE),
+        "mollie": re.compile(r"mollie\.(com|nl)", re.IGNORECASE),
+        "braintree": re.compile(r"braintree", re.IGNORECASE),
+        "klarna": re.compile(r"klarna", re.IGNORECASE),
+    }
+
+    for ev in scan_events:
+        ev_type = ev.get("type", "")
+        # Depuis iframe_detected
+        if ev_type == "iframe_detected":
+            if ev.get("detected_psp"):
+                detected_psp = ev["detected_psp"]
+            iframe_src = (ev.get("iframe_src") or "").lower()
+            for method, pattern in _payment_iframe_patterns.items():
+                if pattern.search(iframe_src):
+                    detected_methods.add(method)
+        # Depuis clics sur boutons de paiement (texte ou class contenant paypal, stripe, etc.)
+        if ev_type == "click":
+            el_text = (ev.get("element_text") or "").lower()
+            el_class = (ev.get("element_classes") or "").lower()
+            el_href = (ev.get("element_href") or "").lower()
+            combined = el_text + " " + el_class + " " + el_href
+            for method in ("paypal", "stripe", "klarna", "apple_pay", "google_pay"):
+                if method.replace("_", "") in combined.replace(" ", "").replace("-", ""):
+                    detected_methods.add(method)
+        # Depuis popup_opened
+        if ev_type == "popup_opened":
+            popup_url = (ev.get("url") or "").lower()
+            for method, pattern in _payment_iframe_patterns.items():
+                if pattern.search(popup_url):
+                    detected_methods.add(method)
+
+    if not payment_phase and not detected_methods:
         return {}
-    return {
-        "card": {
-            "description": "Carte bancaire (générique)",
+
+    result = {}
+
+    # Méthode carte si PSP détecté ou phase paiement présente
+    if payment_phase:
+        result["card"] = {
+            "description": f"Carte bancaire ({detected_psp})" if detected_psp else "Carte bancaire (générique)",
             "target_phase": payment_phase,
             "steps": []
         }
-    }
+        if detected_psp:
+            result["card"]["_detected_psp"] = detected_psp
+            result["card"]["_psp_iframe"] = True
+
+    # Ajouter les méthodes détectées depuis iframes/clics
+    for method in sorted(detected_methods):
+        if method == "paypal" and "paypal" not in result:
+            result["paypal"] = {
+                "description": "PayPal (détecté automatiquement)",
+                "target_phase": payment_phase or "",
+                "steps": [],
+                "_auto_detected": True
+            }
+        elif method == "klarna" and "klarna" not in result:
+            result["klarna"] = {
+                "description": "Klarna (détecté automatiquement)",
+                "target_phase": payment_phase or "",
+                "steps": [],
+                "_auto_detected": True
+            }
+
+    return result
+
+
+def _dedup_click_events(events: List[Dict]) -> List[Dict]:
+    """Déduplique les clics consécutifs sur le même sélecteur dans une fenêtre de 200ms.
+    Garde l'événement avec le plus d'informations (computed_styles, parent_path)."""
+    if not events or len(events) < 2:
+        return events
+    result = []
+    i = 0
+    while i < len(events):
+        ev = events[i]
+        if ev.get("type") == "click" and i + 1 < len(events):
+            next_ev = events[i + 1]
+            if (next_ev.get("type") == "click"
+                    and ev.get("selector") == next_ev.get("selector")
+                    and abs((next_ev.get("timestamp", 0) or 0) - (ev.get("timestamp", 0) or 0)) < 200):
+                # Garder celui avec le plus d'infos
+                ev_score = sum(1 for k in ("computed_styles", "parent_path", "element_classes", "dom_path") if ev.get(k))
+                next_score = sum(1 for k in ("computed_styles", "parent_path", "element_classes", "dom_path") if next_ev.get(k))
+                result.append(next_ev if next_score > ev_score else ev)
+                i += 2
+                continue
+        result.append(ev)
+        i += 1
+    return result
+
+
+def _simplify_checkbox_toggles(events: List[Dict]) -> List[Dict]:
+    """Quand un click suivi d'un change dans 500ms visent le même checkbox,
+    ne garder que le change (qui porte la value)."""
+    if not events or len(events) < 2:
+        return events
+    result = []
+    i = 0
+    while i < len(events):
+        ev = events[i]
+        if (ev.get("type") == "click"
+                and i + 1 < len(events)
+                and events[i + 1].get("type") == "change"
+                and ev.get("selector") == events[i + 1].get("selector")
+                and abs((events[i + 1].get("timestamp", 0) or 0) - (ev.get("timestamp", 0) or 0)) < 500
+                and (events[i + 1].get("element_type", "") or "").lower() == "checkbox"):
+            result.append(events[i + 1])
+            i += 2
+            continue
+        result.append(ev)
+        i += 1
+    return result
+
+
+def _build_field_values_lookup(events: List[Dict]) -> Dict[str, Dict]:
+    """Construit un lookup selector → {value, field_name} depuis les événements blur/input."""
+    lookup = {}
+    for ev in events:
+        ev_type = ev.get("type", "")
+        selector = ev.get("selector", "")
+        if not selector:
+            continue
+        value = ev.get("final_value") or ev.get("value_entered") or ev.get("selected_value") or ""
+        if ev_type in ("blur", "input", "change", "select") and value:
+            # Identifier le field_name via FIELD_MAPPING_PATTERNS
+            label = ev.get("field_label", "") or ""
+            element_name = ev.get("element_name", "") or ""
+            mapped = map_field_name(label, selector, ev.get("element_tag", ""), element_name)
+            lookup[selector] = {"value": value, "field_name": mapped}
+    return lookup
+
+
+def detect_site_type(events: List[Dict], url: str) -> str:
+    """Détecte le type de site (donation, ecommerce, subscription, generic)."""
+    url_lower = (url or "").lower()
+    all_text = url_lower
+    for ev in events:
+        all_text += " " + (ev.get("field_label", "") or "").lower()
+        all_text += " " + (ev.get("element_text", "") or "").lower()
+        all_text += " " + (ev.get("page_url", "") or "").lower()
+
+    donation_patterns = (
+        "donat", "funding", "fundrais", "crowdfund", "gofundme", "gogetfunding",
+        "tipee", "patreon", "ko-fi", "buymeacoffee", "don ", "faire un don",
+    )
+    ecommerce_patterns = (
+        "cart", "panier", "basket", "checkout", "shipping", "livraison",
+        "product", "produit", "shop", "boutique", "add to cart",
+    )
+    subscription_patterns = (
+        "subscri", "abonne", "membership", "plan", "pricing", "monthly",
+    )
+
+    donation_score = sum(1 for p in donation_patterns if p in all_text)
+    ecommerce_score = sum(1 for p in ecommerce_patterns if p in all_text)
+    subscription_score = sum(1 for p in subscription_patterns if p in all_text)
+
+    if donation_score >= 2 or (donation_score >= 1 and ecommerce_score == 0):
+        return "donation"
+    if subscription_score >= 2:
+        return "subscription"
+    if ecommerce_score >= 2:
+        return "ecommerce"
+    return "generic"
 
 
 def generate_site_config(data: Dict, phases: List[Dict], defaults: Dict, site_name: str) -> Dict:
-    """Génère le site_config.json complet. Détection plateforme (PrestaShop, WooCommerce, Shopify) pour fallbacks."""
-    
+    """Génère le site_config.json complet. Détection plateforme (PrestaShop, WooCommerce, Shopify) pour fallbacks.
+
+    TODO #151: Cette fonction (323 lignes) devrait etre refactoree en sous-fonctions:
+    _build_config_skeleton(), _build_phases(), _build_steps(), _apply_platform_templates()
+    """
+
+    # Guard: session vide (#131)
+    all_raw_events = data.get("events", data.get("automated_actions", []))
+    if not all_raw_events:
+        logger.warning("Session vide, aucun event capture — config minimaliste generee")
+        return {
+            "site_name": site_name,
+            "start_url": data.get("start_url", ""),
+            "selectors": {},
+            "injection_phases": {},
+            "_metadata": {"warning": "Session vide — aucun evenement capture"}
+        }
+
+    # Pré-traitement: dédup clics + simplification checkbox toggles dans chaque phase
+    for phase in phases:
+        phase_events = phase.get("events", [])
+        phase["events"] = _simplify_checkbox_toggles(_dedup_click_events(phase_events))
+
+    # Construire le lookup de valeurs saisies (blur/input → selector → value/field_name)
+    _field_values = _build_field_values_lookup(all_raw_events)
+
+    # Détecter le type de site pour adapter les defaults
+    site_type = detect_site_type(all_raw_events, data.get("start_url", ""))
+
     # Extraire le domaine
     start_url = data.get("start_url", "")
     domain = urlparse(start_url).netloc.replace("www.", "") if start_url else site_name
@@ -1095,9 +1788,22 @@ def generate_site_config(data: Dict, phases: List[Dict], defaults: Dict, site_na
         "selectors": {},
         "checkout_methods": _default_checkout_methods(),
         "shipping_methods": {},
-        "payment_methods": _default_payment_methods(phases),
+        "payment_methods": _default_payment_methods(phases, data.get("events"), all_raw_events),
         "field_transforms": {},
     }
+
+    # Adapter les defaults selon le type de site
+    if site_type != "ecommerce":
+        settings = config["settings"]
+        # Retirer les préférences e-commerce inadaptées
+        for key in ("shipping_method_preference", "payment_method_preference"):
+            settings.pop(key, None)
+        if site_type == "donation":
+            settings["checkout_method_preference"] = "guest"
+        # Désactiver cart_verification pour les sites non e-commerce
+        if "cart_verification" in exec_settings:
+            exec_settings["cart_verification"]["enabled"] = False
+    config["_site_type"] = site_type
     
     # Générer les phases et sélecteurs
     used_field_names = set()
@@ -1119,6 +1825,18 @@ def generate_site_config(data: Dict, phases: List[Dict], defaults: Dict, site_na
                 if isinstance(name, str) and not name.startswith("_"):
                     autocomplete_fields_set.add(name)
     
+    # Construire le mapping selector → address_context depuis form_scan (#22)
+    _address_context_map = {}  # selector -> 'shipping' | 'billing'
+    _address_field_types = {'address', 'address_2', 'first_name', 'last_name', 'city', 'zip_code', 'country', 'state', 'phone'}
+    all_events = data.get("events", data.get("automated_actions", []))
+    for evt in all_events:
+        if evt.get("type") == "form_scan":
+            for field in evt.get("fields", []):
+                ctx = field.get("address_context", "")
+                sel = field.get("selector", "")
+                if ctx and sel:
+                    _address_context_map[sel] = ctx
+
     for phase_idx, phase in enumerate(phases):
         phase_name = phase["name"]
         config["phases_order"].append(phase_name)
@@ -1146,9 +1864,13 @@ def generate_site_config(data: Dict, phases: List[Dict], defaults: Dict, site_na
             if phase_idx == 0 and cookie_consent_event_index is not None and ev_idx == cookie_consent_event_index:
                 continue
             event_type = event.get("type", "")
-            
+
             # Ignorer les navigations et autres événements non-actionnables
             if event_type not in ("click", "input"):
+                continue
+
+            # Filtrer les clics cookie consent/GDPR parasites dans toutes les phases (#47)
+            if event_type == "click" and phase_idx > 0 and is_cookie_consent_event(event, cookie_patterns_sel, cookie_patterns_txt):
                 continue
             
             # Déterminer le nom du champ
@@ -1159,6 +1881,17 @@ def generate_site_config(data: Dict, phases: List[Dict], defaults: Dict, site_na
 
             field_name = map_field_name(label, selector, element_tag, element_name)
 
+            # Suffixer shipping/billing si le champ est une adresse avec contexte (#22)
+            if field_name in _address_field_types and selector in _address_context_map:
+                ctx = _address_context_map[selector]
+                field_name = f"{field_name}_{ctx}"
+
+            # Classification smart des boutons (#21) : nommage sémantique des clics
+            if event_type == "click":
+                btn_class = classify_button_click(event)
+                if btn_class and (field_name in ("field_unknown", "button", "a") or field_name.startswith("btn")):
+                    field_name = btn_class
+
             # Fusion Chrono Relais : garder seulement le premier (#bt868BQ, #bt9350W, etc.)
             if field_name == "chronorelais" and "chronorelais" in used_field_names:
                 continue
@@ -1168,7 +1901,12 @@ def generate_site_config(data: Dict, phases: List[Dict], defaults: Dict, site_na
             counter = 1
             while field_name in used_field_names:
                 counter += 1
-                field_name = f"{original_name}_{counter}"
+                candidate = f"{original_name}_{counter}"
+                # Avoid collision with standard field names
+                if candidate in FIELD_MAPPING_PATTERNS:
+                    field_name = f"{original_name}_extra_{counter}"
+                else:
+                    field_name = candidate
             used_field_names.add(field_name)
             
             # Ajouter à la phase
@@ -1177,6 +1915,21 @@ def generate_site_config(data: Dict, phases: List[Dict], defaults: Dict, site_na
             # Générer la config du sélecteur
             selector_config = generate_selector_config(event, field_name)
             
+            # Enrichir avec _example_value si disponible (valeur saisie pendant l'enregistrement)
+            example_value = event.get("value_entered") or event.get("new_value") or event.get("selected_text")
+            if example_value and isinstance(example_value, str) and example_value != "***":
+                selector_config["_example_value"] = example_value[:100]
+
+            # Enrichir avec field_mapping et value depuis blur/input (amélioration 8)
+            if selector in _field_values and selector_config.get("interaction") == "input":
+                fv = _field_values[selector]
+                mapped_name = fv.get("field_name", "")
+                if mapped_name and mapped_name not in ("field_unknown", "donation_message"):
+                    selector_config["field_mapping"] = mapped_name
+                    selector_config["value"] = "{{" + mapped_name + "}}"
+                if not example_value and fv.get("value"):
+                    selector_config["_example_value"] = str(fv["value"])[:100]
+
             # Checkbox ou selector normal ?
             if is_checkbox_field(event):
                 config["checkboxes"][field_name] = {
@@ -1188,8 +1941,79 @@ def generate_site_config(data: Dict, phases: List[Dict], defaults: Dict, site_na
                 # Section 38 : champs autocomplete (attente plus longue après fill pour suggestions)
                 if field_name in autocomplete_fields_set:
                     selector_config["autocomplete_aware"] = True
+                # Stocker le timestamp de l'event pour wait_for_selector intelligente (#23)
+                event_ts = event.get("timestamp", 0)
+                if event_ts:
+                    selector_config["_event_timestamp"] = event_ts
                 config["selectors"][field_name] = selector_config
     
+    # Réordonnancement champs par position DOM (#50)
+    # Utiliser form_scan (ordre DOM = haut→bas) pour réordonner les steps d'input
+    form_scan_order = {}  # selector -> index dans le DOM
+    all_events = data.get("events", data.get("automated_actions", []))
+    for evt in all_events:
+        if evt.get("type") == "form_scan":
+            for idx, field in enumerate(evt.get("fields", [])):
+                sel = field.get("selector", "")
+                name = field.get("name", "")
+                if sel and sel not in form_scan_order:
+                    form_scan_order[sel] = idx
+                if name and name not in form_scan_order:
+                    form_scan_order[name] = idx
+
+    if form_scan_order:
+        for phase_name in config["phases_order"]:
+            step_names = config["injection_phases"].get(phase_name, [])
+            if len(step_names) < 2:
+                continue
+            # Séparer boutons (garder en fin) et champs (réordonner)
+            buttons = []
+            fields = []
+            for sn in step_names:
+                sel_cfg = config["selectors"].get(sn, {})
+                if sel_cfg.get("interaction") == "button":
+                    buttons.append(sn)
+                else:
+                    fields.append(sn)
+            # Réordonner les fields selon le form_scan (DOM order)
+            def dom_sort_key(field_name):
+                sel_cfg = config["selectors"].get(field_name, {})
+                sel = sel_cfg.get("selector", "")
+                if sel in form_scan_order:
+                    return form_scan_order[sel]
+                if field_name in form_scan_order:
+                    return form_scan_order[field_name]
+                return 9999  # Pas trouvé → garder en fin
+            fields.sort(key=dom_sort_key)
+            config["injection_phases"][phase_name] = fields + buttons
+
+    # wait_for_selector intelligente (#23) : analyser les gaps temporels entre steps
+    # Si gap >2s entre deux actions, remplacer wait_after fixe par wait_for_selector
+    for phase_name in config["phases_order"]:
+        step_names = config["injection_phases"].get(phase_name, [])
+        if len(step_names) < 2:
+            continue
+        # Reconstruire les timestamps des events correspondant aux steps
+        for i in range(len(step_names) - 1):
+            current_name = step_names[i]
+            next_name = step_names[i + 1]
+            current_sel = config["selectors"].get(current_name, {})
+            next_sel = config["selectors"].get(next_name, {})
+            ts_current = current_sel.get("_event_timestamp", 0)
+            ts_next = next_sel.get("_event_timestamp", 0)
+            if ts_current and ts_next:
+                delta = abs(ts_next - ts_current)
+                if delta > 1e12:
+                    delta = delta / 1000.0
+                # Gap >2s → wait_for_selector au lieu de wait_after fixe
+                if delta > 2.0 and current_sel.get("interaction") == "button":
+                    next_selector = next_sel.get("selector", "")
+                    if next_selector and "wait_for_selector_after" not in current_sel:
+                        current_sel["wait_for_selector_after"] = next_selector
+                        # Retirer wait_after fixe si wait_for_selector est plus intelligent
+                        if "wait_after" in current_sel and current_sel["wait_after"] <= 2.0:
+                            del current_sel["wait_after"]
+
     if platform:
         config["_platform"] = platform
         template = platform_templates.get(platform, {})
@@ -1218,6 +2042,18 @@ def generate_site_config(data: Dict, phases: List[Dict], defaults: Dict, site_na
                 if extra:
                     final_wait["confirmation_selectors"] = existing + extra
                     config["execution_settings"]["final_phase_wait"] = final_wait
+
+    # Fingerprint DOM : hash de la structure pour détecter les changements de site (#14)
+    import hashlib
+    dom_elements = []
+    for evt in all_events:
+        if evt.get("type") == "form_scan":
+            for field in evt.get("fields", []):
+                dom_elements.append(f"{field.get('element_tag', '')}:{field.get('name', '')}:{field.get('type', '')}")
+    if dom_elements:
+        dom_fingerprint = hashlib.sha256("|".join(sorted(set(dom_elements))).encode()).hexdigest()[:16]
+        config["_dom_fingerprint"] = dom_fingerprint
+        config["_dom_field_count"] = len(set(dom_elements))
 
     return config
 
@@ -1296,7 +2132,7 @@ def validate_urls_and_domains(config: Dict, source_url: str) -> List[str]:
             if d_clean.endswith("." + host) or d_clean.endswith("." + host_no_www):
                 continue
             messages.append(f"Domaine '{d}' incohérent avec l'URL source (host: {host})")
-    except Exception:
+    except (ValueError, AttributeError):
         pass
     return messages
 
@@ -1361,6 +2197,475 @@ def validate_site_config(config: Dict, strict: bool = False, source_url: Optiona
     score = max(0, min(100, score))
     ok = score == 100 if strict else score >= 70
     return (ok, score, messages)
+
+
+# ========== VALIDATION LIVE DES SELECTEURS (Sprint 3 Phase 2.6) ==========
+def validate_selectors_on_page(page, config: Dict) -> Dict:
+    """
+    Valide chaque selecteur du config sur une page Playwright vivante.
+
+    Pour chaque selecteur dans config["selectors"], teste sa presence sur la page :
+    - count == 0 : "missing"
+    - count == 1 : "ok"
+    - count > 1  : "ambiguous"
+
+    Pour les selecteurs manquants, tente des alternatives :
+    - Si le selecteur contient un #id, essaye [name="id_value"]
+    - Si des selector_alt existent, les teste un par un
+    - Si le selecteur est un attribut CSS specifique, essaye un selecteur plus generique
+
+    Retourne un dict avec total, found, missing, ambiguous, score, details, alternatives.
+    """
+    selectors = config.get("selectors", {})
+    total = len(selectors)
+    found = 0
+    missing = 0
+    ambiguous = 0
+    details = []
+    alternatives = []
+
+    if total == 0:
+        return {
+            "total": 0, "found": 0, "missing": 0, "ambiguous": 0,
+            "score": 100.0, "details": [], "alternatives": []
+        }
+
+    for field_name, sel_config in selectors.items():
+        if not isinstance(sel_config, dict):
+            continue
+
+        selector = sel_config.get("selector", "")
+        if not selector:
+            details.append({"field": field_name, "selector": "", "status": "missing", "count": 0})
+            missing += 1
+            continue
+
+        # --- Tester le selecteur principal ---
+        count = _safe_query_count(page, selector)
+
+        if count == 1:
+            found += 1
+            details.append({"field": field_name, "selector": selector, "status": "ok", "count": 1})
+            continue
+        elif count > 1:
+            ambiguous += 1
+            details.append({"field": field_name, "selector": selector, "status": "ambiguous", "count": count})
+            continue
+
+        # count == 0 : selecteur manquant, tenter les alternatives
+        alt_found = False
+
+        # 1. Essayer les selector_alt du config
+        for alt_sel in sel_config.get("selector_alt", []):
+            if not alt_sel or not isinstance(alt_sel, str):
+                continue
+            alt_count = _safe_query_count(page, alt_sel)
+            if alt_count == 1:
+                alternatives.append({
+                    "field": field_name,
+                    "original": selector,
+                    "alternative": alt_sel,
+                    "source": "selector_alt"
+                })
+                alt_found = True
+                break
+            elif alt_count > 1:
+                # Ambigue mais existe : on le note quand meme
+                alternatives.append({
+                    "field": field_name,
+                    "original": selector,
+                    "alternative": alt_sel,
+                    "source": "selector_alt",
+                    "note": f"ambiguous ({alt_count} matches)"
+                })
+
+        # 2. Si le selecteur contient un #id, essayer [name="id_value"]
+        if not alt_found:
+            id_match = re.search(r'#([a-zA-Z0-9_-]+)', selector)
+            if id_match:
+                id_value = id_match.group(1)
+                name_sel = f'[name="{id_value}"]'
+                alt_count = _safe_query_count(page, name_sel)
+                if alt_count >= 1:
+                    alternatives.append({
+                        "field": field_name,
+                        "original": selector,
+                        "alternative": name_sel,
+                        "source": "id_to_name"
+                    })
+                    alt_found = True
+
+        # 3. Essayer un selecteur plus generique (tag seul avec attribut partiel)
+        if not alt_found:
+            # Ex: input[id^='f-email'] -> input[id*='email']
+            attr_match = re.match(r"^(\w+)\[(\w+)[~|^$*]?=['\"]([^'\"]+)['\"]\]", selector)
+            if attr_match:
+                tag = attr_match.group(1)
+                attr_name = attr_match.group(2)
+                attr_val = attr_match.group(3)
+                # Extraire la partie significative (sans prefixe numerique)
+                clean_val = re.sub(r'^(f-|field-?|input-?)', '', attr_val)
+                if clean_val and len(clean_val) >= 3:
+                    generic_sel = f"{tag}[{attr_name}*='{clean_val}']"
+                    alt_count = _safe_query_count(page, generic_sel)
+                    if alt_count >= 1:
+                        alternatives.append({
+                            "field": field_name,
+                            "original": selector,
+                            "alternative": generic_sel,
+                            "source": "generic_attr"
+                        })
+                        alt_found = True
+
+        if alt_found:
+            found += 1
+            details.append({
+                "field": field_name, "selector": selector,
+                "status": "missing_but_alt_found", "count": 0
+            })
+        else:
+            missing += 1
+            details.append({"field": field_name, "selector": selector, "status": "missing", "count": 0})
+
+    score = (found / total * 100) if total > 0 else 100.0
+
+    return {
+        "total": total,
+        "found": found,
+        "missing": missing,
+        "ambiguous": ambiguous,
+        "score": round(score, 1),
+        "details": details,
+        "alternatives": alternatives
+    }
+
+
+def _safe_query_count(page, selector: str) -> int:
+    """
+    Teste un selecteur sur la page et retourne le nombre de matches.
+    Essaye d'abord page.locator().count(), puis fallback sur querySelectorAll via evaluate.
+    Retourne 0 en cas d'erreur (page fermee, selecteur invalide, etc.).
+    """
+    if not selector or not page:
+        return 0
+
+    # Selecteurs Playwright-only (pseudo-selecteurs :has-text, :text, etc.)
+    # => utiliser locator() uniquement, pas querySelectorAll
+    is_playwright_pseudo = bool(re.search(r':has-text\(|:text\(|:has\(|>>|:nth-match\(', selector))
+
+    # 1. Essayer page.locator().count() (supporte les pseudo-selecteurs Playwright)
+    try:
+        count = page.locator(selector).count()
+        return count
+    except Exception as e:
+        logger.debug("locator().count() failed for '%s': %s", selector[:50], e)
+
+    # 2. Fallback: querySelectorAll (CSS natif uniquement)
+    if not is_playwright_pseudo:
+        try:
+            # Echapper les guillemets simples dans le selecteur pour l'injection JS
+            escaped = selector.replace("\\", "\\\\").replace("'", "\\'")
+            count = page.evaluate(f"document.querySelectorAll('{escaped}').length")
+            if isinstance(count, int):
+                return count
+        except Exception as e:
+            logger.debug("querySelectorAll fallback failed for '%s': %s", selector[:50], e)
+
+    return 0
+
+
+def print_validation_summary(result: Dict) -> None:
+    """Affiche le resume de validation des selecteurs dans la console."""
+    total = result.get("total", 0)
+    found = result.get("found", 0)
+    missing = result.get("missing", 0)
+    ambiguous = result.get("ambiguous", 0)
+    score = result.get("score", 0.0)
+
+    # Couleur selon le score
+    if score >= 90:
+        color = Colors.GREEN
+    elif score >= 70:
+        color = Colors.YELLOW
+    else:
+        color = Colors.RED
+
+    print(f"\n  {color}[VALIDATION] Score: {score:.0f}% ({found}/{total} selecteurs trouves){Colors.RESET}", end="")
+
+    if missing > 0:
+        missing_fields = [
+            d["field"] for d in result.get("details", [])
+            if d.get("status") == "missing"
+        ]
+        if missing_fields:
+            print(f". Manquants: {', '.join(missing_fields[:10])}", end="")
+            if len(missing_fields) > 10:
+                print(f" (+{len(missing_fields) - 10} autres)", end="")
+    if ambiguous > 0:
+        ambiguous_fields = [
+            d["field"] for d in result.get("details", [])
+            if d.get("status") == "ambiguous"
+        ]
+        if ambiguous_fields:
+            print(f". Ambigus: {', '.join(ambiguous_fields[:5])}", end="")
+    print()
+
+    # Alternatives trouvees
+    alts = result.get("alternatives", [])
+    if alts:
+        print(f"  {Colors.CYAN}[VALIDATION] {len(alts)} alternative(s) trouvee(s):{Colors.RESET}")
+        for alt in alts[:5]:
+            note = f" ({alt['note']})" if alt.get("note") else ""
+            print(f"    {alt['field']}: {alt['alternative']}{note}")
+        if len(alts) > 5:
+            print(f"    ... et {len(alts) - 5} autre(s)")
+
+
+def auto_fix_selectors(config: Dict, validation_result: Dict, output_path: Optional[Path] = None) -> int:
+    """
+    Applique les corrections automatiques : remplace le sélecteur principal
+    par la première alternative fonctionnelle pour les sélecteurs manquants.
+
+    Retourne le nombre de corrections appliquées.
+    """
+    alts = validation_result.get("alternatives", [])
+    if not alts:
+        return 0
+
+    selectors = config.get("selectors", {})
+    fix_count = 0
+
+    for alt_info in alts:
+        field = alt_info.get("field", "")
+        alternative = alt_info.get("alternative", "")
+        original = alt_info.get("original", "")
+
+        if not field or not alternative or field not in selectors:
+            continue
+
+        # Ignorer les alternatives ambiguës
+        if alt_info.get("note") and "ambiguous" in alt_info.get("note", ""):
+            continue
+
+        sel_config = selectors[field]
+        if not isinstance(sel_config, dict):
+            continue
+
+        # Sauvegarder l'ancien sélecteur dans les alternatives
+        old_selector = sel_config.get("selector", "")
+        existing_alts = sel_config.get("selector_alt", [])
+
+        # Remplacer le primaire par l'alternative qui fonctionne
+        sel_config["selector"] = alternative
+        sel_config["_auto_fixed_from"] = old_selector
+
+        # Garder l'ancien dans selector_alt s'il n'y est pas
+        if old_selector and old_selector not in existing_alts:
+            existing_alts.append(old_selector)
+            sel_config["selector_alt"] = existing_alts
+
+        fix_count += 1
+        print(f"  {Colors.GREEN}[FIX]{Colors.RESET} {field}: {old_selector[:35]} -> {alternative[:35]}")
+
+    # #94 — AI selector healing: pour les sélecteurs toujours manquants, demander à l'AI
+    missing_fields = [
+        d for d in validation_result.get("details", [])
+        if d.get("status") == "missing" and d.get("field") in selectors
+    ]
+    # Ne tenter l'AI que pour les champs manquants non déjà corrigés
+    fixed_fields = {a.get("field") for a in alts}
+    ai_candidates = [d for d in missing_fields if d.get("field") not in fixed_fields]
+    for detail in ai_candidates[:10]:  # Limiter à 10 appels AI max
+        field = detail.get("field", "")
+        sel_config = selectors.get(field)
+        if not isinstance(sel_config, dict):
+            continue
+        old_selector = sel_config.get("selector", "")
+        ai_result = _try_ai("ai_suggest_selector", {
+            "field_name": field,
+            "original_selector": old_selector,
+            "selector_alternatives": sel_config.get("selector_alt", []),
+            "page_url": config.get("start_url", ""),
+        })
+        if ai_result and isinstance(ai_result, dict):
+            new_sel = ai_result.get("selector")
+            ai_conf = ai_result.get("confidence", 0)
+            if new_sel and ai_conf >= 0.7 and new_sel != old_selector:
+                existing_alts = sel_config.get("selector_alt", [])
+                sel_config["selector"] = new_sel
+                sel_config["_ai_healed_from"] = old_selector
+                if old_selector and old_selector not in existing_alts:
+                    existing_alts.append(old_selector)
+                    sel_config["selector_alt"] = existing_alts
+                fix_count += 1
+                print(f"  {Colors.MAGENTA}[AI-FIX]{Colors.RESET} {field}: {old_selector[:35]} -> {new_sel[:35]}")
+
+    # Sauvegarder le fichier corrigé
+    if fix_count > 0 and output_path and output_path.exists():
+        try:
+            with open(output_path, 'w', encoding='utf-8') as f:
+                json.dump(config, f, indent=2, ensure_ascii=False)
+            print(f"  {Colors.GREEN}[OK] {fix_count} correction(s) sauvegardée(s) dans {output_path.name}{Colors.RESET}")
+        except (OSError, TypeError) as e:
+            print(f"  {Colors.RED}[!] Erreur sauvegarde auto-fix: {e}{Colors.RESET}")
+
+    return fix_count
+
+
+# ========== SCORE DE CONFIANCE GLOBAL (#26) ==========
+def calculate_confidence_score(config: Dict, data: Optional[Dict] = None) -> Dict[str, Any]:
+    """
+    Calcule un score de confiance 0-100 pour la config générée.
+
+    Pondération :
+    - 30% : sélecteurs avec data-testid ou name (vs classes/IDs dynamiques)
+    - 20% : % champs avec _example_value
+    - 15% : présence selector_alt pour chaque champ
+    - 15% : couverture form_scan vs champs dans la config
+    - 10% : PSP détecté et section payment_methods remplie
+    - 10% : pas de sélecteurs fragiles (IDs dynamiques)
+
+    Retourne {"score": int, "breakdown": dict, "suggestions": list}
+    """
+    selectors = config.get("selectors") or {}
+    total = len(selectors)
+    if total == 0:
+        return {"score": 0, "breakdown": {}, "suggestions": ["Aucun sélecteur dans la config"]}
+
+    breakdown = {}
+    suggestions = []
+
+    # 1. Sélecteurs robustes (data-testid / name) : 30%
+    robust_count = 0
+    for name, sel in selectors.items():
+        if not isinstance(sel, dict):
+            continue
+        s = sel.get("selector", "")
+        if "data-testid" in s or "[name=" in s:
+            robust_count += 1
+        else:
+            # Vérifier les alternatives
+            for alt in sel.get("selector_alt", []):
+                if isinstance(alt, str) and ("data-testid" in alt or "[name=" in alt):
+                    robust_count += 0.5
+                    break
+    pct_robust = min(robust_count / total, 1.0)
+    breakdown["robust_selectors"] = round(pct_robust * 30, 1)
+    if pct_robust < 0.5:
+        suggestions.append("Beaucoup de sélecteurs fragiles. Privilégier data-testid ou [name=...]")
+
+    # 2. Champs avec _example_value : 20%
+    example_count = sum(1 for sel in selectors.values()
+                        if isinstance(sel, dict) and sel.get("_example_value"))
+    pct_examples = (example_count / total) if total > 0 else 0  # #139
+    breakdown["example_values"] = round(pct_examples * 20, 1)
+    if pct_examples < 0.3:
+        suggestions.append("Peu de valeurs d'exemple. Remplir plus de champs pendant l'enregistrement")
+
+    # 3. Présence selector_alt : 15%
+    alt_count = sum(1 for sel in selectors.values()
+                    if isinstance(sel, dict) and sel.get("selector_alt"))
+    pct_alts = (alt_count / total) if total > 0 else 0  # #139
+    breakdown["selector_alternatives"] = round(pct_alts * 15, 1)
+
+    # 4. Couverture form_scan : 15%
+    form_scan_fields = set()
+    config_fields = set()
+    if data:
+        events = data.get("events", [])
+        for ev in events:
+            if ev.get("type") == "form_scan":
+                for field in ev.get("fields", []):
+                    fname = field.get("name") or field.get("selector", "")
+                    if fname:
+                        form_scan_fields.add(fname.lower())
+        # Noms de champs dans la config
+        for name, sel in selectors.items():
+            if isinstance(sel, dict):
+                s = sel.get("selector", "")
+                # Extraire le name= du sélecteur
+                name_match = re.search(r'\[name=["\']([^"\']+)["\']', s)
+                if name_match:
+                    config_fields.add(name_match.group(1).lower())
+                config_fields.add(name.lower())
+
+    if form_scan_fields:
+        covered = len(form_scan_fields & config_fields)
+        pct_coverage = min(covered / len(form_scan_fields), 1.0) if form_scan_fields else 0
+        breakdown["form_scan_coverage"] = round(pct_coverage * 15, 1)
+        if pct_coverage < 0.5:
+            missing = form_scan_fields - config_fields
+            suggestions.append(f"Champs form_scan non couverts : {', '.join(list(missing)[:5])}")
+    else:
+        breakdown["form_scan_coverage"] = 7.5  # Score neutre si pas de form_scan
+
+    # 5. PSP détecté : 10%
+    payment_methods = config.get("payment_methods") or {}
+    has_psp = False
+    for pm in payment_methods.values():
+        if isinstance(pm, dict) and pm.get("_detected_psp"):
+            has_psp = True
+            break
+    breakdown["psp_detected"] = 10.0 if has_psp else 0.0
+    if not has_psp and not payment_methods:
+        suggestions.append("Aucune méthode de paiement détectée")
+
+    # 6. Pas de sélecteurs fragiles : 10%
+    fragile_count = 0
+    for sel in selectors.values():
+        if not isinstance(sel, dict):
+            continue
+        s = sel.get("selector", "")
+        # IDs dynamiques (>=4 chiffres consécutifs)
+        if re.search(r'#[\w-]*\d{4,}', s):
+            fragile_count += 1
+        # Sélecteurs trop profonds
+        elif s.count(">") >= 3 or s.count(" ") > 4:
+            fragile_count += 1
+    pct_solid = 1.0 - (fragile_count / total) if total > 0 else 1.0
+    breakdown["no_fragile_selectors"] = round(max(pct_solid, 0) * 10, 1)
+    if fragile_count > 0:
+        suggestions.append(f"{fragile_count} sélecteur(s) fragile(s) détecté(s)")
+
+    score = int(round(sum(breakdown.values())))
+    score = max(0, min(100, score))
+
+    return {"score": score, "breakdown": breakdown, "suggestions": suggestions}
+
+
+def print_confidence_score(result: Dict) -> None:
+    """Affiche le score de confiance dans la console."""
+    score = result.get("score", 0)
+    if score >= 80:
+        color = Colors.GREEN
+    elif score >= 60:
+        color = Colors.YELLOW
+    else:
+        color = Colors.RED
+
+    print(f"\n  {color}[CONFIANCE] Score: {score}/100{Colors.RESET}")
+    breakdown = result.get("breakdown", {})
+    labels = {
+        "robust_selectors": "Sélecteurs robustes",
+        "example_values": "Valeurs d'exemple",
+        "selector_alternatives": "Alternatives",
+        "form_scan_coverage": "Couverture form_scan",
+        "psp_detected": "PSP détecté",
+        "no_fragile_selectors": "Stabilité sélecteurs",
+    }
+    for key, val in breakdown.items():
+        label = labels.get(key, key)
+        max_val = {"robust_selectors": 30, "example_values": 20, "selector_alternatives": 15,
+                   "form_scan_coverage": 15, "psp_detected": 10, "no_fragile_selectors": 10}.get(key, 10)
+        bar_len = int(val / max_val * 10) if max_val > 0 else 0
+        bar = "█" * bar_len + "░" * (10 - bar_len)
+        print(f"    {label:<24} {bar} {val:.0f}/{max_val}")
+
+    suggestions = result.get("suggestions", [])
+    if suggestions:
+        print(f"  {Colors.YELLOW}Suggestions :{Colors.RESET}")
+        for s in suggestions[:5]:
+            print(f"    - {s}")
 
 
 # ========== RAPPORT DIAGNOSTIC (Section 27) ==========
@@ -1494,7 +2799,9 @@ def save_site_config(config: Dict, site_name: str, overwrite: bool = False, pres
             with open(output_path, "r", encoding="utf-8") as f:
                 existing = json.load(f)
             config = merge_preserve_comments(existing, config)
-        except Exception:
+        except (json.JSONDecodeError, OSError, ConfigurationError):
+            pass
+        except (TypeError, KeyError, ValueError):
             pass
     
     if output_path.exists() and not overwrite:
@@ -1531,8 +2838,11 @@ def run_migration(dry_run: bool = False) -> int:
         try:
             with open(path, "r", encoding="utf-8") as f:
                 config = json.load(f)
-        except Exception as e:
+        except (json.JSONDecodeError, OSError) as e:
             print(f"  {Colors.YELLOW}[skip] {path.name}: {e}{Colors.RESET}")
+            continue
+        except (TypeError, UnicodeDecodeError) as e:
+            print(f"  {Colors.YELLOW}[skip] {path.name}: erreur inattendue{Colors.RESET}")
             continue
         migrated = migrate_site_config_to_defaults(dict(config), defaults)
         if dry_run:
@@ -1558,8 +2868,14 @@ def _run_minimal_flow(site_name: str, domain: str, force_overwrite: bool = False
     try:
         with open(TEMPLATE_MINIMAL_PATH, "r", encoding="utf-8") as f:
             config = json.load(f)
-    except Exception as e:
+    except (json.JSONDecodeError, OSError) as e:
         print(f"  {Colors.RED}[!] Erreur lecture template: {e}{Colors.RESET}", file=sys.stderr)
+        return 1
+    except ConfigurationError as e:
+        print(f"  {Colors.RED}[!] Erreur configuration template: {e}{Colors.RESET}", file=sys.stderr)
+        return 1
+    except (TypeError, UnicodeDecodeError) as e:
+        print(f"  {Colors.RED}[!] Erreur inattendue: {e}{Colors.RESET}", file=sys.stderr)
         return 1
     config["domains"] = [domain or site_name or "example.com"]
     config["config_version"] = "1.0"
@@ -1579,18 +2895,83 @@ def _run_minimal_flow(site_name: str, domain: str, force_overwrite: bool = False
 
 
 # ========== MAIN ==========
-def _run_generate_flow(data: Dict, defaults: Dict, site_name: str, strict: bool, do_report: bool, force_overwrite: bool = False, preserve_comments: bool = False) -> int:
+def _merge_base_config(config: Dict, base_path: str) -> Dict:
+    """Merge une config existante comme base (#30). Les sélecteurs existants deviennent alternatives."""
+    try:
+        with open(base_path, 'r', encoding='utf-8') as f:
+            base = json.load(f)
+        merged = 0
+        for name, base_sel in base.get("selectors", {}).items():
+            if name in config.get("selectors", {}):
+                # Le nouveau sélecteur est primaire, l'ancien devient alternative
+                new_sel = config["selectors"][name]
+                base_selector = base_sel.get("selector", "") if isinstance(base_sel, dict) else base_sel
+                existing_alts = new_sel.get("selector_alt", [])
+                if isinstance(existing_alts, str):
+                    existing_alts = [existing_alts]
+                if base_selector and base_selector not in existing_alts and base_selector != new_sel.get("selector"):
+                    existing_alts.append(base_selector)
+                    new_sel["selector_alt"] = existing_alts
+                    merged += 1
+            else:
+                # Sélecteur uniquement dans la base → l'ajouter comme hérité
+                config.setdefault("selectors", {})[name] = base_sel
+                if isinstance(base_sel, dict):
+                    base_sel["_inherited_from_base"] = True
+                merged += 1
+        # Merger les shipping_methods, payment_methods de la base si absents
+        for key in ("shipping_methods", "payment_methods", "checkout_methods"):
+            if not config.get(key) and base.get(key):
+                config[key] = base[key]
+        print(f"  {Colors.GREEN}[BASE] {merged} sélecteurs mergés depuis {Path(base_path).name}{Colors.RESET}")
+    except (json.JSONDecodeError, OSError) as e:
+        print(f"  {Colors.RED}[BASE] Erreur chargement: {e}{Colors.RESET}")
+    return config
+
+
+def _run_generate_flow(data: Dict, defaults: Dict, site_name: str, strict: bool, do_report: bool, force_overwrite: bool = False, preserve_comments: bool = False, base_config_path: str = None) -> int:
     """Génère le site_config à partir de data déjà chargé. force_overwrite pour --auto, preserve_comments pour §52."""
     phases, method = detect_phases(data)
     if not phases:
         print(f"  {Colors.RED}[!] Aucune phase détectée.{Colors.RESET}")
         return 1
     config = generate_site_config(data, phases, defaults, site_name)
-    ok, score, messages = validate_site_config(config, strict=strict, source_url=data.get("start_url") or "")
+    # Merger config base si fournie (#30)
+    if base_config_path:
+        config = _merge_base_config(config, base_config_path)
+    # #93 — AI config draft from URL: enrichir la config avec des suggestions AI
+    start_url = data.get("start_url") or ""
+    if start_url:
+        ai_draft = _try_ai("ai_generate_config_from_url", start_url)
+        if ai_draft and isinstance(ai_draft, dict):
+            for key in ("shipping_methods", "payment_methods", "checkout_methods"):
+                if not config.get(key) and ai_draft.get(key):
+                    config[key] = ai_draft[key]
+                    print(f"  {Colors.MAGENTA}[AI]{Colors.RESET} {key} enrichi depuis l'analyse URL")
+            if not config.get("platform") and ai_draft.get("platform"):
+                config["platform"] = ai_draft["platform"]
+                print(f"  {Colors.MAGENTA}[AI]{Colors.RESET} Plateforme détectée: {ai_draft['platform']}")
+
+    ok, score, messages = validate_site_config(config, strict=strict, source_url=start_url or data.get("start_url") or "")
     if messages:
         print(f"  {Colors.YELLOW}[Validation]{Colors.RESET} score={score}/100: {'; '.join(messages)}")
     else:
         print(f"  {Colors.GREEN}[Validation]{Colors.RESET} score={score}/100 OK")
+
+    # #89 — AI config quality review
+    ai_review = _try_ai("ai_review_config", config)
+    if ai_review and isinstance(ai_review, dict):
+        ai_warnings = ai_review.get("warnings", [])
+        ai_suggestions = ai_review.get("suggestions", [])
+        if ai_warnings:
+            print(f"  {Colors.MAGENTA}[AI Review]{Colors.RESET} {len(ai_warnings)} avertissement(s):")
+            for w in ai_warnings[:5]:
+                print(f"    {Colors.YELLOW}!{Colors.RESET} {w}")
+        if ai_suggestions:
+            print(f"  {Colors.MAGENTA}[AI Review]{Colors.RESET} {len(ai_suggestions)} suggestion(s):")
+            for s in ai_suggestions[:5]:
+                print(f"    {Colors.CYAN}->{Colors.RESET} {s}")
+
     if strict and not ok:
         print(f"  {Colors.RED}[--strict] Score insuffisant (100 requis). Fichier non sauvegardé.{Colors.RESET}")
         return 1
@@ -1610,16 +2991,55 @@ def _run_generate_flow(data: Dict, defaults: Dict, site_name: str, strict: bool,
 
 
 def main():
-    """Point d'entrée principal. Options : --auto <path>, --merge-sessions f1.json f2.json, --strict, --migrate, --report, --preserve-comments."""
+    """Point d'entrée principal. Options : --auto <path>, --merge-sessions f1.json f2.json, --strict, --migrate, --report, --preserve-comments, --base-config <path>."""
     strict = "--strict" in sys.argv
+    # Option --base-config <path> (#30)
+    base_config_path = None
+    for i, a in enumerate(sys.argv):
+        if a == "--base-config" and i + 1 < len(sys.argv):
+            base_config_path = sys.argv[i + 1]
+            break
     try:
         src = get_base_dir() / "src"
         if str(src) not in sys.path:
             sys.path.insert(0, str(src))
         from addons_loader import load_addons
         load_addons()
-    except Exception:
+    except (ImportError, AttributeError, ConfigurationError):
         pass
+    # Mode health-check : valider toutes les configs (#28)
+    if "--health-check" in sys.argv:
+        configs_dir = get_base_dir() / "site_configs"
+        if not configs_dir.exists():
+            print(f"  {Colors.RED}[!] Dossier site_configs/ introuvable{Colors.RESET}")
+            return 1
+        config_files = sorted(configs_dir.glob("*.json"))
+        if not config_files:
+            print(f"  {Colors.YELLOW}Aucune config trouvée dans site_configs/{Colors.RESET}")
+            return 0
+        print(f"\n  {Colors.BOLD}HEALTH CHECK - {len(config_files)} configs{Colors.RESET}\n")
+        total_score = 0
+        issues = 0
+        for cf in config_files:
+            try:
+                with open(cf, 'r', encoding='utf-8') as f:
+                    cfg = json.load(f)
+                ok, score, msgs = validate_site_config(cfg, strict=False)
+                status = f"{Colors.GREEN}OK{Colors.RESET}" if score >= 80 else f"{Colors.YELLOW}WARN{Colors.RESET}" if score >= 50 else f"{Colors.RED}FAIL{Colors.RESET}"
+                total_score += score
+                if score < 80:
+                    issues += 1
+                print(f"  [{status}] {cf.name:<35} score={score}/100", end="")
+                if msgs:
+                    print(f"  ({msgs[0][:50]})", end="")
+                print()
+            except (json.JSONDecodeError, OSError) as e:
+                print(f"  [{Colors.RED}ERR{Colors.RESET}] {cf.name:<35} {e}")
+                issues += 1
+        avg = total_score / len(config_files) if config_files else 0
+        print(f"\n  Moyenne: {avg:.0f}/100 | Problemes: {issues}/{len(config_files)}\n")
+        return 0 if issues == 0 else 1
+
     if "--migrate" in sys.argv:
         dry_run = "--dry-run" in sys.argv
         title = _msg("atsc_migrate_title", "Migration des site_configs (défauts manquants)")
@@ -1667,7 +3087,7 @@ def main():
             return 1
         defaults = get_default_values(reference_configs)
         print(f"  [--merge-sessions] {len(merge_paths)} fichier(s) -> {len(data.get('events', []))} événements -> site: {site_name}")
-        return _run_generate_flow(data, defaults, site_name, strict, "--report" in sys.argv, force_overwrite=True, preserve_comments="--preserve-comments" in sys.argv)
+        return _run_generate_flow(data, defaults, site_name, strict, "--report" in sys.argv, force_overwrite=True, preserve_comments="--preserve-comments" in sys.argv, base_config_path=base_config_path)
 
     # Mode non interactif : --auto <fichier>
     auto_idx = None
@@ -1698,13 +3118,10 @@ def main():
             domain = urlparse(data.get("start_url", "")).netloc.replace("www.", "").split(":")[0] if data.get("start_url") else site_name
             print(f"  [--auto --minimal] {auto_path.name} -> site: {site_name}")
             return _run_minimal_flow(site_name, domain or site_name, force_overwrite=True)
-        reference_configs = load_reference_configs()
-        if not reference_configs:
-            print(f"  {Colors.RED}[!] Aucune config de référence trouvée.{Colors.RESET}", file=sys.stderr)
-            return 1
+        # Note: reference_configs déjà chargé plus haut, pas besoin de recharger
         defaults = get_default_values(reference_configs)
         print(f"  [--auto] {auto_path.name} -> site: {site_name}")
-        return _run_generate_flow(data, defaults, site_name, strict, "--report" in sys.argv, force_overwrite=True, preserve_comments="--preserve-comments" in sys.argv)
+        return _run_generate_flow(data, defaults, site_name, strict, "--report" in sys.argv, force_overwrite=True, preserve_comments="--preserve-comments" in sys.argv, base_config_path=base_config_path)
 
     print()
     print(f"  {Colors.BOLD}{'='*60}{Colors.RESET}")

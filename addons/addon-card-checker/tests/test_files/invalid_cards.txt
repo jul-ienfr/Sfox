@@ -1,0 +1,27 @@
+# Fichier de test - Cartes invalides pour tester les validations
+
+# Numéro invalide (échoue Luhn)
+4111111111111112|12|25|123|Test Invalid
+
+# Carte expirée
+4111111111111111|12|20|123|Expired Card
+
+# CVV trop court
+4111111111111111|12|25|12|Short CVV
+
+# Numéro trop court
+411111111111|12|25|123|Short Number
+
+# Carte de test connue
+4000000000000000|12|25|123|Test Card
+
+# Mois invalide
+4111111111111111|13|25|123|Invalid Month
+
+# Données manquantes
+|||25|123|Missing Number
+
+4111111111111111|12||123|Missing Year
+
+# Caractères invalides dans le numéro
+abcdabcdabcdabcd|12|25|123|Non Numeric

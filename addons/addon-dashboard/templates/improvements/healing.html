@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Auto Healing - SwiftFox</title>
+    <link rel="stylesheet" href="/static/css/main.css">
+    <link rel="stylesheet" href="/static/css/improvements.css">
+</head>
+<body>
+    <div class="improvements-page">
+        <div class="page-header">
+            <div class="header-left">
+                <a href="/dashboard/improvements" class="back-btn">← Retour</a>
+                <div class="header-title">
+                    <h1>🏥 Auto Healing</h1>
+                    <p>Détection et résolution automatique des problèmes</p>
+                </div>
+            </div>
+            <div class="header-right">
+                <button class="btn btn-secondary" id="refresh-btn">🔄 Actualiser</button>
+                <button class="btn btn-primary" id="manual-heal-btn">🩹 Healing Manuel</button>
+            </div>
+        </div>
+
+        <!-- Stats -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-icon">🔍</div>
+                <div class="stat-content">
+                    <div class="stat-value" id="detections">--</div>
+                    <div class="stat-label">Détections</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">✅</div>
+                <div class="stat-content">
+                    <div class="stat-value" id="resolved">--</div>
+                    <div class="stat-label">Résolus</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">📊</div>
+                <div class="stat-content">
+                    <div class="stat-value" id="success-rate">--</div>
+                    <div class="stat-label">Taux de Succès</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">⏱️</div>
+                <div class="stat-content">
+                    <div class="stat-value" id="avg-time">--</div>
+                    <div class="stat-label">Temps Moyen</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Active Issues -->
+        <div class="content-panel">
+            <div class="panel-header">
+                <h2>Problèmes Actifs</h2>
+            </div>
+            <div class="panel-body">
+                <div id="active-issues">
+                    <!-- Populated via JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Healing Logs -->
+        <div class="content-panel">
+            <div class="panel-header">
+                <h2>Journal d'Auto-Healing</h2>
+            </div>
+            <div class="panel-body">
+                <table class="data-table" id="healing-logs-table">
+                    <thead>
+                        <tr>
+                            <th>Timestamp</th>
+                            <th>Type</th>
+                            <th>Problème</th>
+                            <th>Action</th>
+                            <th>Statut</th>
+                            <th>Durée</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Populated via JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/websocket-client.js"></script>
+    <script src="/static/js/healing.js"></script>
+</body>
+</html>

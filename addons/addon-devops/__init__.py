@@ -13,6 +13,7 @@ Fonctionnalités:
 """
 
 import json
+import logging
 import subprocess
 import shutil
 import os
@@ -20,11 +21,16 @@ from pathlib import Path
 from datetime import datetime
 from typing import Dict, Any, List, Optional
 
-_ADDON_DIR = Path(__file__).resolve().parent
-_BASE_DIR = _ADDON_DIR.parent.parent
-_DATA_DIR = _BASE_DIR / "data"
+# Utilisation des utilitaires communs
+from addons.common import get_addon_paths, load_config, save_config, setup_logger
+
+_paths = get_addon_paths(__file__)
+_ADDON_DIR = _paths["addon_dir"]
+_BASE_DIR = _paths["base_dir"]
+_DATA_DIR = _paths["data_dir"]
 _CONFIG_PATH = _DATA_DIR / "devops_config.json"
 _DOCKERFILE_PATH = _BASE_DIR / "Dockerfile"
+_logger = setup_logger("addon-devops")
 
 # Configuration par défaut
 _config: Dict[str, Any] = {
@@ -47,8 +53,8 @@ def _load_config():
             with open(_CONFIG_PATH, "r", encoding="utf-8") as f:
                 loaded = json.load(f)
                 _config.update(loaded)
-        except Exception:
-            pass
+        except Exception as e:
+            _logger.warning(f"[devops] Erreur chargement config: {e}")
 
 
 def _save_config():
@@ -57,8 +63,8 @@ def _save_config():
         _DATA_DIR.mkdir(parents=True, exist_ok=True)
         with open(_CONFIG_PATH, "w", encoding="utf-8") as f:
             json.dump(_config, f, indent=2, ensure_ascii=False)
-    except Exception:
-        pass
+    except Exception as e:
+        _logger.error(f"[devops] Erreur sauvegarde config: {e}")
 
 
 def _run_command(cmd: List[str], timeout: int = 60) -> Dict[str, Any]:

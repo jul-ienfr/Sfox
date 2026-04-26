@@ -1,0 +1,10 @@
+{
+    "name": "addon-database-orm",
+    "version": "1.0.0",
+    "description": "Generic database backend with SQLAlchemy ORM, connection pooling and async support",
+    "author": "Swiftfox Team",
+    "dependencies": [],
+    "optional_dependencies": [
+        "sqlalchemy>=2.0.0"
+    ]
+}

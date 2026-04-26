@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3DS Solver - SwiftFox</title>
+    <link rel="stylesheet" href="/static/css/main.css">
+    <link rel="stylesheet" href="/static/css/improvements.css">
+</head>
+<body>
+    <div class="improvements-page">
+        <div class="page-header">
+            <div class="header-left">
+                <a href="/dashboard/improvements" class="back-btn">← Retour</a>
+                <div class="header-title">
+                    <h1>🔐 3DS Solver</h1>
+                    <p>Résolution automatique des challenges 3D Secure</p>
+                </div>
+            </div>
+            <div class="header-right">
+                <button class="btn btn-secondary" id="refresh-btn">🔄 Actualiser</button>
+                <button class="btn btn-primary" id="test-solver-btn">🧪 Tester</button>
+            </div>
+        </div>
+
+        <!-- Stats -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-icon">🔐</div>
+                <div class="stat-content">
+                    <div class="stat-value" id="total-challenges">--</div>
+                    <div class="stat-label">Challenges Total</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">✅</div>
+                <div class="stat-content">
+                    <div class="stat-value" id="solved-challenges">--</div>
+                    <div class="stat-label">Résolus</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">📊</div>
+                <div class="stat-content">
+                    <div class="stat-value" id="success-rate">--</div>
+                    <div class="stat-label">Taux de Succès</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">⏱️</div>
+                <div class="stat-content">
+                    <div class="stat-value" id="avg-time">--</div>
+                    <div class="stat-label">Temps Moyen</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Challenges -->
+        <div class="content-panel">
+            <div class="panel-header">
+                <h2>Challenges Récents</h2>
+            </div>
+            <div class="panel-body">
+                <table class="data-table" id="challenges-table">
+                    <thead>
+                        <tr>
+                            <th>Timestamp</th>
+                            <th>Type</th>
+                            <th>Site</th>
+                            <th>Statut</th>
+                            <th>Durée</th>
+                            <th>Détails</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Populated via JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 3DS Logs -->
+        <div class="content-panel">
+            <div class="panel-header">
+                <h2>Logs 3DS</h2>
+            </div>
+            <div class="panel-body">
+                <div id="threeds-logs">
+                    <!-- Populated via JS -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/websocket-client.js"></script>
+    <script src="/static/js/threeds.js"></script>
+</body>
+</html>

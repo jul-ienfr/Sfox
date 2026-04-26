@@ -14,13 +14,120 @@ class LogViewer {
         this.autoRefresh = true;
         this.refreshInterval = null;
         this.refreshRate = 5000; // 5 secondes
+        this._eventSource = null;
+        this._sseActive = false;
+        this._sseRetryCount = 0;
+        this._sseReconnectTimer = null;
     }
 
     async init() {
         this.createViewerUI();
         await this.loadLogs();
         this.setupEventListeners();
-        this.startAutoRefresh();
+        this._initSSE();
+    }
+
+    _initSSE() {
+        if (typeof EventSource === 'undefined') {
+            this.startAutoRefresh();
+            return;
+        }
+        const MAX_RETRIES = 5;
+        if (this._sseRetryCount >= MAX_RETRIES) {
+            console.warn(`SSE: Max retries (${MAX_RETRIES}) reached, using polling`);
+            this._sseRetryCount = 0;
+            this.startAutoRefresh();
+            return;
+        }
+        const levelFilter = this.filters.level || '';
+        const url = levelFilter
+            ? `/api/logs/stream?level=${encodeURIComponent(levelFilter)}`
+            : '/api/logs/stream';
+        try {
+            this._closeSSE();
+            const es = new EventSource(url);
+            es.addEventListener('log', (event) => {
+                let entry;
+                try {
+                    entry = JSON.parse(event.data);
+                } catch (parseErr) {
+                    console.warn('SSE: Failed to parse event data');
+                    return;
+                }
+                if (entry.error) {
+                    console.error('SSE server error:', entry.error);
+                    return;
+                }
+                if (!entry.level || !entry.message) return;
+                if (this._matchesLocalFilters(entry)) {
+                    this.logs.unshift(entry);
+                    if (this.logs.length > 500) this.logs.length = 500;
+                    this.renderLogs();
+                    this.renderStats();
+                }
+            });
+            es.onmessage = (event) => {
+                let entry;
+                try {
+                    entry = JSON.parse(event.data);
+                } catch (_) { return; }
+                if (!entry || entry.error || !entry.level || !entry.message) return;
+                if (this._matchesLocalFilters(entry)) {
+                    this.logs.unshift(entry);
+                    if (this.logs.length > 500) this.logs.length = 500;
+                    this.renderLogs();
+                    this.renderStats();
+                }
+            };
+            es.addEventListener('error', (event) => {
+                if (event.data) {
+                    try {
+                        const err = JSON.parse(event.data);
+                        console.error('SSE stream error:', err.error || err);
+                    } catch (_) {}
+                }
+            });
+            es.onopen = () => {
+                this._sseActive = true;
+                this._sseRetryCount = 0;
+                this.stopAutoRefresh();
+            };
+            es.onerror = () => {
+                this._sseActive = false;
+                es.close();
+                this._eventSource = null;
+                this._sseRetryCount++;
+                const delay = Math.min(1000 * Math.pow(2, this._sseRetryCount), 30000);
+                console.warn(`SSE connection failed (attempt ${this._sseRetryCount}/5), retrying in ${delay}ms`);
+                this.startAutoRefresh();
+                this._sseReconnectTimer = setTimeout(() => this._initSSE(), delay);
+            };
+            this._eventSource = es;
+        } catch (_) {
+            this.startAutoRefresh();
+        }
+    }
+
+    _closeSSE() {
+        if (this._sseReconnectTimer) {
+            clearTimeout(this._sseReconnectTimer);
+            this._sseReconnectTimer = null;
+        }
+        if (this._eventSource) {
+            this._eventSource.onmessage = null;
+            this._eventSource.onerror = null;
+            this._eventSource.onopen = null;
+            this._eventSource.close();
+            this._eventSource = null;
+            this._sseActive = false;
+        }
+    }
+
+    _matchesLocalFilters(entry) {
+        const { source, search } = this.filters;
+        if (source && (entry.source || '').toLowerCase() !== source.toLowerCase()) return false;
+        if (search && !(entry.message || '').toLowerCase().includes(search.toLowerCase())) return false;
+        return true;
     }
 
     createViewerUI() {
@@ -53,7 +160,7 @@ class LogViewer {
                                 <option value="checkout">Checkout</option>
                                 <option value="system">System</option>
                             </select>
-                            <input type="text" id="filter-search" class="form-input" 
+                            <input type="text" id="filter-search" class="form-input"
                                    placeholder="Rechercher..." />
                             <button id="btn-apply-filter" class="btn btn-secondary">
                                 🔍 Filtrer
@@ -131,7 +238,7 @@ class LogViewer {
         try {
             const response = await fetch('/api/logs/list?limit=100');
             const data = await response.json();
-            
+
             this.logs = data.logs || [];
             this.renderLogs();
             this.renderStats();
@@ -166,6 +273,9 @@ class LogViewer {
         } catch (error) {
             console.error('Error filtering logs:', error);
         }
+        // Reconnect SSE with updated level filter
+        this._sseRetryCount = 0;
+        this._initSSE();
     }
 
     clearFilters() {
@@ -174,6 +284,8 @@ class LogViewer {
         document.getElementById('filter-search').value = '';
         this.filters = { level: '', source: '', search: '' };
         this.loadLogs();
+        this._sseRetryCount = 0;
+        this._initSSE();
     }
 
     renderLogs() {
@@ -193,20 +305,21 @@ class LogViewer {
     }
 
     renderLogEntry(log) {
-        const levelClass = `log-level-${log.level.toLowerCase()}`;
+        const safeLevel = this.escapeHtml(log.level || 'unknown');
+        const levelClass = `log-level-${safeLevel.toLowerCase().replace(/[^a-z]/g, '')}`;
         const timestamp = new Date(log.timestamp).toLocaleTimeString('fr-FR');
-        
+
         return `
             <div class="log-entry ${levelClass}">
                 <div class="log-header">
-                    <span class="log-timestamp">${timestamp}</span>
-                    <span class="log-level">${log.level.toUpperCase()}</span>
-                    <span class="log-source">${log.source}</span>
+                    <span class="log-timestamp">${this.escapeHtml(timestamp)}</span>
+                    <span class="log-level">${safeLevel.toUpperCase()}</span>
+                    <span class="log-source">${this.escapeHtml(log.source || '')}</span>
                 </div>
-                <div class="log-message">${this.escapeHtml(log.message)}</div>
+                <div class="log-message">${this.escapeHtml(log.message || '')}</div>
                 ${log.metadata && Object.keys(log.metadata).length > 0 ? `
                     <div class="log-metadata">
-                        <pre>${JSON.stringify(log.metadata, null, 2)}</pre>
+                        <pre>${this.escapeHtml(JSON.stringify(log.metadata, null, 2))}</pre>
                     </div>
                 ` : ''}
             </div>
@@ -233,8 +346,8 @@ class LogViewer {
                 </div>
                 ${Object.entries(byLevel).map(([level, count]) => `
                     <div class="stat-item">
-                        <span class="stat-label">${level.toUpperCase()}:</span>
-                        <span class="stat-value log-level-${level}">${count}</span>
+                        <span class="stat-label">${this.escapeHtml(level.toUpperCase())}:</span>
+                        <span class="stat-value log-level-${this.escapeHtml(level)}">${count}</span>
                     </div>
                 `).join('')}
             </div>
@@ -249,7 +362,7 @@ class LogViewer {
         try {
             const response = await fetch('/api/logs/clear', { method: 'POST' });
             const result = await response.json();
-            
+
             if (result.success) {
                 this.logs = [];
                 this.renderLogs();
@@ -269,7 +382,7 @@ class LogViewer {
                 const blob = new Blob([format === 'json' ? JSON.stringify(data.data, null, 2) : data.data], {
                     type: format === 'json' ? 'application/json' : 'text/csv'
                 });
-                
+
                 const url = URL.createObjectURL(blob);
                 const a = document.createElement('a');
                 a.href = url;
@@ -283,12 +396,13 @@ class LogViewer {
     }
 
     startAutoRefresh() {
+        if (this._sseActive) return; // SSE active — no polling needed
         if (this.refreshInterval) {
             clearInterval(this.refreshInterval);
         }
 
         this.refreshInterval = setInterval(() => {
-            if (this.autoRefresh) {
+            if (this.autoRefresh && !this._sseActive) {
                 this.loadLogs();
             }
         }, this.refreshRate);

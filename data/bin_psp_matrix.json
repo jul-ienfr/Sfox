@@ -1,0 +1,231 @@
+{
+  "bin_entries": [
+    {
+      "bin": "411111",
+      "brand": "Visa",
+      "type": "credit",
+      "level": "classic",
+      "issuer": "Test Bank",
+      "country": "US",
+      "psp_performance": {
+        "stripe": {"success_rate": 96.5, "avg_time_ms": 1650, "test_count": 125, "last_test": "2026-02-06T08:00:00Z"},
+        "adyen": {"success_rate": 97.2, "avg_time_ms": 1480, "test_count": 98, "last_test": "2026-02-06T07:30:00Z"},
+        "checkout_com": {"success_rate": 94.8, "avg_time_ms": 1720, "test_count": 67, "last_test": "2026-02-06T06:00:00Z"},
+        "braintree": {"success_rate": 93.5, "avg_time_ms": 1890, "test_count": 54, "last_test": "2026-02-05T22:00:00Z"}
+      },
+      "recommended_psp": "adyen",
+      "3ds_behavior": "usually_frictionless",
+      "created_at": "2026-01-01T10:00:00Z",
+      "updated_at": "2026-02-06T08:00:00Z"
+    },
+    {
+      "bin": "424242",
+      "brand": "Visa",
+      "type": "credit",
+      "level": "classic",
+      "issuer": "Stripe Test",
+      "country": "US",
+      "psp_performance": {
+        "stripe": {"success_rate": 99.1, "avg_time_ms": 1200, "test_count": 342, "last_test": "2026-02-06T09:00:00Z"},
+        "adyen": {"success_rate": 98.5, "avg_time_ms": 1350, "test_count": 156, "last_test": "2026-02-06T08:45:00Z"},
+        "mollie": {"success_rate": 97.2, "avg_time_ms": 1580, "test_count": 78, "last_test": "2026-02-06T07:00:00Z"}
+      },
+      "recommended_psp": "stripe",
+      "3ds_behavior": "never",
+      "created_at": "2026-01-01T10:00:00Z",
+      "updated_at": "2026-02-06T09:00:00Z"
+    },
+    {
+      "bin": "555555",
+      "brand": "Mastercard",
+      "type": "credit",
+      "level": "standard",
+      "issuer": "Test Issuer",
+      "country": "US",
+      "psp_performance": {
+        "stripe": {"success_rate": 94.2, "avg_time_ms": 1780, "test_count": 89, "last_test": "2026-02-06T07:15:00Z"},
+        "adyen": {"success_rate": 95.8, "avg_time_ms": 1620, "test_count": 112, "last_test": "2026-02-06T08:30:00Z"},
+        "worldpay": {"success_rate": 93.1, "avg_time_ms": 1950, "test_count": 45, "last_test": "2026-02-05T23:00:00Z"},
+        "braintree": {"success_rate": 92.4, "avg_time_ms": 2100, "test_count": 38, "last_test": "2026-02-05T21:00:00Z"}
+      },
+      "recommended_psp": "adyen",
+      "3ds_behavior": "sometimes_challenge",
+      "created_at": "2026-01-05T10:00:00Z",
+      "updated_at": "2026-02-06T08:30:00Z"
+    },
+    {
+      "bin": "453275",
+      "brand": "Visa",
+      "type": "debit",
+      "level": "classic",
+      "issuer": "Chase Bank",
+      "country": "US",
+      "psp_performance": {
+        "stripe": {"success_rate": 91.5, "avg_time_ms": 1920, "test_count": 67, "last_test": "2026-02-06T05:30:00Z"},
+        "adyen": {"success_rate": 92.8, "avg_time_ms": 1750, "test_count": 85, "last_test": "2026-02-06T06:45:00Z"},
+        "authorize_net": {"success_rate": 90.2, "avg_time_ms": 2150, "test_count": 41, "last_test": "2026-02-05T20:00:00Z"}
+      },
+      "recommended_psp": "adyen",
+      "3ds_behavior": "sometimes_challenge",
+      "created_at": "2026-01-08T10:00:00Z",
+      "updated_at": "2026-02-06T06:45:00Z"
+    },
+    {
+      "bin": "476173",
+      "brand": "Visa",
+      "type": "credit",
+      "level": "signature",
+      "issuer": "Bank of America",
+      "country": "US",
+      "psp_performance": {
+        "stripe": {"success_rate": 95.8, "avg_time_ms": 1680, "test_count": 156, "last_test": "2026-02-06T08:15:00Z"},
+        "adyen": {"success_rate": 96.5, "avg_time_ms": 1520, "test_count": 178, "last_test": "2026-02-06T09:00:00Z"},
+        "checkout_com": {"success_rate": 94.2, "avg_time_ms": 1780, "test_count": 92, "last_test": "2026-02-06T07:00:00Z"},
+        "braintree": {"success_rate": 93.8, "avg_time_ms": 1890, "test_count": 67, "last_test": "2026-02-06T04:30:00Z"}
+      },
+      "recommended_psp": "adyen",
+      "3ds_behavior": "usually_frictionless",
+      "created_at": "2026-01-10T10:00:00Z",
+      "updated_at": "2026-02-06T09:00:00Z"
+    },
+    {
+      "bin": "491653",
+      "brand": "Visa",
+      "type": "credit",
+      "level": "infinite",
+      "issuer": "Barclays UK",
+      "country": "UK",
+      "psp_performance": {
+        "stripe": {"success_rate": 92.1, "avg_time_ms": 2100, "test_count": 45, "last_test": "2026-02-06T04:00:00Z"},
+        "adyen": {"success_rate": 93.8, "avg_time_ms": 1850, "test_count": 67, "last_test": "2026-02-06T05:30:00Z"},
+        "worldpay": {"success_rate": 95.2, "avg_time_ms": 1680, "test_count": 89, "last_test": "2026-02-06T06:00:00Z"},
+        "checkout_com": {"success_rate": 94.5, "avg_time_ms": 1720, "test_count": 56, "last_test": "2026-02-06T03:00:00Z"}
+      },
+      "recommended_psp": "worldpay",
+      "3ds_behavior": "always_challenge",
+      "created_at": "2026-01-12T10:00:00Z",
+      "updated_at": "2026-02-06T06:00:00Z"
+    },
+    {
+      "bin": "520000",
+      "brand": "Mastercard",
+      "type": "credit",
+      "level": "standard",
+      "issuer": "HSBC UK",
+      "country": "UK",
+      "psp_performance": {
+        "stripe": {"success_rate": 91.5, "avg_time_ms": 2050, "test_count": 38, "last_test": "2026-02-06T03:15:00Z"},
+        "adyen": {"success_rate": 93.2, "avg_time_ms": 1780, "test_count": 52, "last_test": "2026-02-06T04:45:00Z"},
+        "worldpay": {"success_rate": 94.8, "avg_time_ms": 1650, "test_count": 78, "last_test": "2026-02-06T05:00:00Z"},
+        "mollie": {"success_rate": 90.5, "avg_time_ms": 2200, "test_count": 28, "last_test": "2026-02-05T22:00:00Z"}
+      },
+      "recommended_psp": "worldpay",
+      "3ds_behavior": "always_challenge",
+      "created_at": "2026-01-14T10:00:00Z",
+      "updated_at": "2026-02-06T05:00:00Z"
+    },
+    {
+      "bin": "370000",
+      "brand": "American Express",
+      "type": "credit",
+      "level": "gold",
+      "issuer": "American Express",
+      "country": "US",
+      "psp_performance": {
+        "stripe": {"success_rate": 89.5, "avg_time_ms": 2350, "test_count": 34, "last_test": "2026-02-06T02:00:00Z"},
+        "adyen": {"success_rate": 91.2, "avg_time_ms": 2100, "test_count": 45, "last_test": "2026-02-06T03:30:00Z"},
+        "braintree": {"success_rate": 92.5, "avg_time_ms": 1980, "test_count": 56, "last_test": "2026-02-06T04:00:00Z"}
+      },
+      "recommended_psp": "braintree",
+      "3ds_behavior": "sometimes_challenge",
+      "created_at": "2026-01-16T10:00:00Z",
+      "updated_at": "2026-02-06T04:00:00Z"
+    },
+    {
+      "bin": "465942",
+      "brand": "Visa",
+      "type": "credit",
+      "level": "platinum",
+      "issuer": "BNP Paribas",
+      "country": "FR",
+      "psp_performance": {
+        "stripe": {"success_rate": 93.8, "avg_time_ms": 1850, "test_count": 56, "last_test": "2026-02-06T06:30:00Z"},
+        "adyen": {"success_rate": 95.5, "avg_time_ms": 1620, "test_count": 78, "last_test": "2026-02-06T07:00:00Z"},
+        "mollie": {"success_rate": 94.2, "avg_time_ms": 1780, "test_count": 45, "last_test": "2026-02-06T05:00:00Z"},
+        "checkout_com": {"success_rate": 92.8, "avg_time_ms": 1920, "test_count": 38, "last_test": "2026-02-06T04:30:00Z"}
+      },
+      "recommended_psp": "adyen",
+      "3ds_behavior": "always_challenge",
+      "created_at": "2026-01-18T10:00:00Z",
+      "updated_at": "2026-02-06T07:00:00Z"
+    },
+    {
+      "bin": "428838",
+      "brand": "Visa",
+      "type": "debit",
+      "level": "classic",
+      "issuer": "ING Bank",
+      "country": "NL",
+      "psp_performance": {
+        "stripe": {"success_rate": 92.5, "avg_time_ms": 1920, "test_count": 34, "last_test": "2026-02-06T05:00:00Z"},
+        "adyen": {"success_rate": 94.8, "avg_time_ms": 1650, "test_count": 56, "last_test": "2026-02-06T06:30:00Z"},
+        "mollie": {"success_rate": 96.2, "avg_time_ms": 1480, "test_count": 89, "last_test": "2026-02-06T07:15:00Z"}
+      },
+      "recommended_psp": "mollie",
+      "3ds_behavior": "usually_frictionless",
+      "created_at": "2026-01-20T10:00:00Z",
+      "updated_at": "2026-02-06T07:15:00Z"
+    },
+    {
+      "bin": "400115",
+      "brand": "Visa",
+      "type": "credit",
+      "level": "classic",
+      "issuer": "TD Bank",
+      "country": "CA",
+      "psp_performance": {
+        "stripe": {"success_rate": 94.2, "avg_time_ms": 1780, "test_count": 67, "last_test": "2026-02-06T01:00:00Z"},
+        "adyen": {"success_rate": 95.1, "avg_time_ms": 1620, "test_count": 78, "last_test": "2026-02-06T02:30:00Z"},
+        "braintree": {"success_rate": 93.5, "avg_time_ms": 1890, "test_count": 45, "last_test": "2026-02-05T23:00:00Z"},
+        "square": {"success_rate": 91.8, "avg_time_ms": 2050, "test_count": 34, "last_test": "2026-02-05T21:00:00Z"}
+      },
+      "recommended_psp": "adyen",
+      "3ds_behavior": "sometimes_challenge",
+      "created_at": "2026-01-22T10:00:00Z",
+      "updated_at": "2026-02-06T02:30:00Z"
+    },
+    {
+      "bin": "476531",
+      "brand": "Visa",
+      "type": "credit",
+      "level": "signature",
+      "issuer": "Commonwealth Bank",
+      "country": "AU",
+      "psp_performance": {
+        "stripe": {"success_rate": 93.5, "avg_time_ms": 2150, "test_count": 28, "last_test": "2026-02-05T18:00:00Z"},
+        "adyen": {"success_rate": 94.8, "avg_time_ms": 1920, "test_count": 38, "last_test": "2026-02-05T19:30:00Z"},
+        "square": {"success_rate": 92.1, "avg_time_ms": 2280, "test_count": 23, "last_test": "2026-02-05T17:00:00Z"},
+        "braintree": {"success_rate": 91.5, "avg_time_ms": 2350, "test_count": 18, "last_test": "2026-02-05T16:00:00Z"}
+      },
+      "recommended_psp": "adyen",
+      "3ds_behavior": "usually_frictionless",
+      "created_at": "2026-01-24T10:00:00Z",
+      "updated_at": "2026-02-05T19:30:00Z"
+    }
+  ],
+  "statistics": {
+    "total_bins": 12,
+    "total_tests": 2847,
+    "avg_success_rate": 93.8,
+    "best_performing_psp": "adyen",
+    "last_updated": "2026-02-06T10:00:00Z"
+  },
+  "psp_rankings": [
+    {"psp_id": "adyen", "avg_success_rate": 95.2, "total_tests": 987, "rank": 1},
+    {"psp_id": "stripe", "avg_success_rate": 93.8, "total_tests": 1156, "rank": 2},
+    {"psp_id": "worldpay", "avg_success_rate": 93.5, "total_tests": 212, "rank": 3},
+    {"psp_id": "mollie", "avg_success_rate": 92.8, "total_tests": 240, "rank": 4},
+    {"psp_id": "checkout_com", "avg_success_rate": 92.1, "total_tests": 253, "rank": 5},
+    {"psp_id": "braintree", "avg_success_rate": 91.5, "total_tests": 233, "rank": 6}
+  ]
+}

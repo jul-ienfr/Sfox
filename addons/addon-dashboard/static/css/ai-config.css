@@ -1,0 +1,196 @@
+/* ================================================
+   AI CONFIG STYLES - Sites & Config AI Generation
+   ================================================ */
+
+/* Form divider ("ou") */
+.form-divider {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin: 1.25rem 0;
+    color: var(--text-tertiary);
+    font-size: 0.85rem;
+}
+.form-divider::before,
+.form-divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border-color);
+}
+
+/* AI generate group */
+.ai-generate-group {
+    background: var(--bg-tertiary);
+    border-radius: var(--radius);
+    padding: 1rem;
+    border: 1px dashed var(--border-color);
+}
+.ai-generate-group label {
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+}
+.ai-generate-group .input-group {
+    display: flex;
+    gap: 0.5rem;
+    align-items: stretch;
+}
+.ai-generate-group .input-group .form-input {
+    flex: 1;
+}
+
+/* Accent button (AI) */
+.btn-accent {
+    background: linear-gradient(135deg, #8b5cf6, #6366f1);
+    color: #fff;
+    border: none;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: opacity var(--transition-fast), transform var(--transition-fast);
+}
+.btn-accent:hover {
+    opacity: 0.9;
+    transform: translateY(-1px);
+}
+.btn-accent:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+}
+
+/* AI status / progress */
+.ai-status {
+    padding: 1rem;
+    border-radius: var(--radius);
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    margin: 1rem 0;
+}
+.ai-progress {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+.ai-progress .loading {
+    width: 20px;
+    height: 20px;
+    border: 2px solid var(--border-color);
+    border-top-color: var(--primary);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+}
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+/* AI preview */
+.ai-preview {
+    margin: 1rem 0;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    overflow: hidden;
+}
+.ai-preview-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.75rem 1rem;
+    background: var(--bg-tertiary);
+    border-bottom: 1px solid var(--border-color);
+}
+.ai-preview-header h4 {
+    margin: 0;
+    font-size: 0.9rem;
+}
+.ai-score {
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+}
+.ai-score strong {
+    color: var(--success);
+    font-size: 1rem;
+}
+.ai-preview-body {
+    max-height: 350px;
+    overflow-y: auto;
+}
+.ai-preview-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    padding: 0.75rem 1rem;
+    background: var(--bg-tertiary);
+    border-top: 1px solid var(--border-color);
+}
+
+/* Code preview block */
+.code-preview {
+    margin: 0;
+    padding: 1rem;
+    font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+    font-size: 0.8rem;
+    line-height: 1.5;
+    background: var(--bg-code);
+    color: #e2e8f0;
+    white-space: pre-wrap;
+    word-break: break-all;
+    overflow-x: auto;
+}
+
+/* Code editor textarea */
+.code-editor {
+    font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+    font-size: 0.8rem;
+    line-height: 1.5;
+    background: var(--bg-code);
+    color: #e2e8f0;
+    border: 1px solid var(--border-color);
+    resize: vertical;
+    tab-size: 2;
+}
+
+/* AI Settings card */
+#ai-settings-card {
+    margin-top: 1rem;
+}
+#ai-settings-card .form-group {
+    margin-bottom: 0.75rem;
+}
+#ai-settings-card .input-group {
+    display: flex;
+    gap: 0.5rem;
+}
+#ai-settings-card .input-group .form-control {
+    flex: 1;
+}
+.checkbox-label {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    cursor: pointer;
+    font-weight: normal;
+}
+.checkbox-label input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--primary);
+}
+
+/* Hidden utility */
+.hidden {
+    display: none !important;
+}
+
+/* Form help text */
+.form-help {
+    display: block;
+    margin-top: 0.25rem;
+    font-size: 0.78rem;
+    color: var(--text-tertiary);
+}
+
+/* Test result */
+#ai-test-result {
+    border: 1px solid var(--border-color);
+    word-break: break-word;
+}

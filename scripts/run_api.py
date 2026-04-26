@@ -9,30 +9,15 @@ import sys
 import importlib.util
 from pathlib import Path
 
+from common import _msg, load_addons_once, ensure_src_in_path
+
 ROOT = Path(__file__).resolve().parent.parent
-SRC = ROOT / "src"
 ADDON_INIT = ROOT / "addons" / "addon-api" / "__init__.py"
 
 
-def _msg(key: str, default: str) -> str:
-    try:
-        if str(SRC) not in sys.path:
-            sys.path.insert(0, str(SRC))
-        from addons_loader import load_addons, get_i18n_message
-        load_addons()
-        return get_i18n_message(key, default) or default
-    except Exception:
-        return default
-
-
 def main():
-    if str(SRC) not in sys.path:
-        sys.path.insert(0, str(SRC))
-    try:
-        from addons_loader import load_addons
-        load_addons()
-    except Exception:
-        pass
+    ensure_src_in_path()
+    load_addons_once()
     spec = importlib.util.spec_from_file_location("addon_api", ADDON_INIT)
     if not spec or not spec.loader:
         print(_msg("api_error_addon", "Erreur: addon-api introuvable."), file=sys.stderr)

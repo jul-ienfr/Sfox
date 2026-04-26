@@ -1,0 +1,411 @@
+{
+  "psp_list": [
+    {
+      "id": "stripe",
+      "name": "Stripe",
+      "display_name": "Stripe, Inc.",
+      "logo_url": "https://stripe.com/img/v3/home/social.png",
+      "website": "https://stripe.com",
+      "supported_regions": ["US", "EU", "UK", "CA", "APAC"],
+      "supported_currencies": ["USD", "EUR", "GBP", "CAD", "AUD", "JPY", "SGD"],
+      "features": {
+        "3ds2_support": true,
+        "recurring_payments": true,
+        "apple_pay": true,
+        "google_pay": true,
+        "klarna_integration": true,
+        "affirm_integration": true,
+        "afterpay_integration": true,
+        "ach_support": true,
+        "sepa_support": true,
+        "ideal_support": true
+      },
+      "detection_patterns": [
+        "stripe.com",
+        "js.stripe.com",
+        "api.stripe.com",
+        "checkout.stripe.com",
+        "pk_live_",
+        "pk_test_",
+        "Stripe.js",
+        "stripe-js"
+      ],
+      "avg_success_rate": 94.2,
+      "avg_processing_time_ms": 1850,
+      "fraud_detection_level": "high",
+      "chargeback_rate": 0.4,
+      "fees": {
+        "percentage": 2.9,
+        "fixed_cents": 30,
+        "international_extra": 1.5
+      },
+      "created_at": "2026-02-06T10:00:00Z",
+      "updated_at": "2026-02-06T10:00:00Z",
+      "active": true,
+      "tier": "premium"
+    },
+    {
+      "id": "adyen",
+      "name": "Adyen",
+      "display_name": "Adyen N.V.",
+      "logo_url": "https://www.adyen.com/dam/jcr:logo.svg",
+      "website": "https://www.adyen.com",
+      "supported_regions": ["US", "EU", "UK", "APAC", "CA"],
+      "supported_currencies": ["USD", "EUR", "GBP", "JPY", "AUD", "CAD", "CHF", "SEK", "NOK", "DKK"],
+      "features": {
+        "3ds2_support": true,
+        "recurring_payments": true,
+        "apple_pay": true,
+        "google_pay": true,
+        "risk_management": true,
+        "multi_currency": true,
+        "local_payment_methods": true,
+        "pos_integration": true
+      },
+      "detection_patterns": [
+        "adyen.com",
+        "checkoutshopper-live.adyen.com",
+        "checkoutshopper-test.adyen.com",
+        "pal-live.adyen.com",
+        "adyen-checkout",
+        "AdyenCheckout",
+        "adyenjs"
+      ],
+      "avg_success_rate": 95.8,
+      "avg_processing_time_ms": 1650,
+      "fraud_detection_level": "very_high",
+      "chargeback_rate": 0.3,
+      "fees": {
+        "percentage": 2.5,
+        "fixed_cents": 12,
+        "international_extra": 0.0
+      },
+      "created_at": "2026-02-06T10:00:00Z",
+      "updated_at": "2026-02-06T10:00:00Z",
+      "active": true,
+      "tier": "enterprise"
+    },
+    {
+      "id": "checkout_com",
+      "name": "Checkout.com",
+      "display_name": "Checkout.com",
+      "logo_url": "https://www.checkout.com/static/logo.svg",
+      "website": "https://www.checkout.com",
+      "supported_regions": ["US", "EU", "UK", "APAC"],
+      "supported_currencies": ["USD", "EUR", "GBP", "AED", "SAR", "EGP", "AUD", "SGD"],
+      "features": {
+        "3ds2_support": true,
+        "recurring_payments": true,
+        "apple_pay": true,
+        "google_pay": true,
+        "fraud_detection": true,
+        "unified_payments": true,
+        "network_tokens": true
+      },
+      "detection_patterns": [
+        "checkout.com",
+        "api.checkout.com",
+        "cdn.checkout.com",
+        "frames.checkout.com",
+        "CheckoutWebComponents",
+        "cko-"
+      ],
+      "avg_success_rate": 93.5,
+      "avg_processing_time_ms": 1920,
+      "fraud_detection_level": "high",
+      "chargeback_rate": 0.45,
+      "fees": {
+        "percentage": 2.75,
+        "fixed_cents": 20,
+        "international_extra": 1.0
+      },
+      "created_at": "2026-02-06T10:00:00Z",
+      "updated_at": "2026-02-06T10:00:00Z",
+      "active": true,
+      "tier": "premium"
+    },
+    {
+      "id": "mollie",
+      "name": "Mollie",
+      "display_name": "Mollie B.V.",
+      "logo_url": "https://www.mollie.com/assets/images/logo.svg",
+      "website": "https://www.mollie.com",
+      "supported_regions": ["EU", "UK"],
+      "supported_currencies": ["EUR", "GBP", "CHF", "SEK", "NOK", "DKK", "PLN", "CZK"],
+      "features": {
+        "3ds2_support": true,
+        "recurring_payments": true,
+        "ideal_support": true,
+        "bancontact_support": true,
+        "sofort_support": true,
+        "giropay_support": true,
+        "klarna_integration": true,
+        "multichannel": true
+      },
+      "detection_patterns": [
+        "mollie.com",
+        "api.mollie.com",
+        "js.mollie.com",
+        "mollie-",
+        "MollieCheckout"
+      ],
+      "avg_success_rate": 92.1,
+      "avg_processing_time_ms": 2100,
+      "fraud_detection_level": "medium",
+      "chargeback_rate": 0.5,
+      "fees": {
+        "percentage": 1.8,
+        "fixed_cents": 25,
+        "international_extra": 0.5
+      },
+      "created_at": "2026-02-06T10:00:00Z",
+      "updated_at": "2026-02-06T10:00:00Z",
+      "active": true,
+      "tier": "standard"
+    },
+    {
+      "id": "braintree",
+      "name": "Braintree",
+      "display_name": "Braintree (PayPal)",
+      "logo_url": "https://www.braintreepayments.com/images/braintree-logo.png",
+      "website": "https://www.braintreepayments.com",
+      "supported_regions": ["US", "EU", "UK", "CA", "APAC"],
+      "supported_currencies": ["USD", "EUR", "GBP", "CAD", "AUD", "NZD", "SGD", "HKD"],
+      "features": {
+        "3ds2_support": true,
+        "recurring_payments": true,
+        "apple_pay": true,
+        "google_pay": true,
+        "paypal_integration": true,
+        "venmo_integration": true,
+        "drop_in_ui": true,
+        "vault": true
+      },
+      "detection_patterns": [
+        "braintreegateway.com",
+        "braintree-api.com",
+        "assets.braintreegateway.com",
+        "api.braintreegateway.com",
+        "braintree.setup",
+        "BraintreeClient"
+      ],
+      "avg_success_rate": 91.8,
+      "avg_processing_time_ms": 2250,
+      "fraud_detection_level": "high",
+      "chargeback_rate": 0.55,
+      "fees": {
+        "percentage": 2.59,
+        "fixed_cents": 49,
+        "international_extra": 1.0
+      },
+      "created_at": "2026-02-06T10:00:00Z",
+      "updated_at": "2026-02-06T10:00:00Z",
+      "active": true,
+      "tier": "premium"
+    },
+    {
+      "id": "square",
+      "name": "Square",
+      "display_name": "Square, Inc.",
+      "logo_url": "https://squareup.com/favicon.ico",
+      "website": "https://squareup.com",
+      "supported_regions": ["US", "CA", "UK", "APAC"],
+      "supported_currencies": ["USD", "CAD", "GBP", "AUD", "JPY"],
+      "features": {
+        "3ds2_support": true,
+        "recurring_payments": true,
+        "apple_pay": true,
+        "google_pay": true,
+        "pos_integration": true,
+        "invoicing": true,
+        "afterpay_integration": true,
+        "gift_cards": true
+      },
+      "detection_patterns": [
+        "squareup.com",
+        "squareupsandbox.com",
+        "connect.squareup.com",
+        "js.squareup.com",
+        "js.squareupsandbox.com",
+        "Square.payments"
+      ],
+      "avg_success_rate": 90.5,
+      "avg_processing_time_ms": 2350,
+      "fraud_detection_level": "medium",
+      "chargeback_rate": 0.6,
+      "fees": {
+        "percentage": 2.6,
+        "fixed_cents": 10,
+        "international_extra": 1.5
+      },
+      "created_at": "2026-02-06T10:00:00Z",
+      "updated_at": "2026-02-06T10:00:00Z",
+      "active": true,
+      "tier": "standard"
+    },
+    {
+      "id": "worldpay",
+      "name": "Worldpay",
+      "display_name": "Worldpay (FIS)",
+      "logo_url": "https://www.fisglobal.com/worldpay/logo.png",
+      "website": "https://www.fisglobal.com/worldpay",
+      "supported_regions": ["US", "EU", "UK", "APAC", "CA"],
+      "supported_currencies": ["USD", "EUR", "GBP", "CAD", "AUD", "JPY", "CNY", "INR"],
+      "features": {
+        "3ds2_support": true,
+        "recurring_payments": true,
+        "apple_pay": true,
+        "google_pay": true,
+        "fraud_management": true,
+        "global_acquiring": true,
+        "dynamic_currency": true,
+        "level_23_data": true
+      },
+      "detection_patterns": [
+        "worldpay.com",
+        "access.worldpay.com",
+        "secure.worldpay.com",
+        "hpp.worldpay.com",
+        "worldpay-",
+        "WorldpayCheckout"
+      ],
+      "avg_success_rate": 93.2,
+      "avg_processing_time_ms": 2050,
+      "fraud_detection_level": "high",
+      "chargeback_rate": 0.42,
+      "fees": {
+        "percentage": 2.75,
+        "fixed_cents": 20,
+        "international_extra": 1.25
+      },
+      "created_at": "2026-02-06T10:00:00Z",
+      "updated_at": "2026-02-06T10:00:00Z",
+      "active": true,
+      "tier": "enterprise"
+    },
+    {
+      "id": "paypal",
+      "name": "PayPal",
+      "display_name": "PayPal Holdings, Inc.",
+      "logo_url": "https://www.paypalobjects.com/logo.png",
+      "website": "https://www.paypal.com",
+      "supported_regions": ["US", "EU", "UK", "CA", "APAC"],
+      "supported_currencies": ["USD", "EUR", "GBP", "CAD", "AUD", "JPY", "CHF", "MXN", "BRL"],
+      "features": {
+        "3ds2_support": true,
+        "recurring_payments": true,
+        "buyer_protection": true,
+        "one_touch": true,
+        "credit_integration": true,
+        "venmo_integration": true,
+        "bnpl": true,
+        "express_checkout": true
+      },
+      "detection_patterns": [
+        "paypal.com",
+        "paypalobjects.com",
+        "api.paypal.com",
+        "api-m.paypal.com",
+        "www.paypal.com/sdk",
+        "paypal.Buttons",
+        "paypal-checkout"
+      ],
+      "avg_success_rate": 89.5,
+      "avg_processing_time_ms": 2800,
+      "fraud_detection_level": "high",
+      "chargeback_rate": 0.65,
+      "fees": {
+        "percentage": 3.49,
+        "fixed_cents": 49,
+        "international_extra": 1.5
+      },
+      "created_at": "2026-02-06T10:00:00Z",
+      "updated_at": "2026-02-06T10:00:00Z",
+      "active": true,
+      "tier": "standard"
+    },
+    {
+      "id": "authorize_net",
+      "name": "Authorize.net",
+      "display_name": "Authorize.Net (Visa)",
+      "logo_url": "https://www.authorize.net/logo.png",
+      "website": "https://www.authorize.net",
+      "supported_regions": ["US", "CA", "UK"],
+      "supported_currencies": ["USD", "CAD", "GBP"],
+      "features": {
+        "3ds2_support": true,
+        "recurring_payments": true,
+        "apple_pay": true,
+        "google_pay": true,
+        "advanced_fraud_suite": true,
+        "customer_information_manager": true,
+        "simple_checkout": true,
+        "invoicing": true
+      },
+      "detection_patterns": [
+        "authorize.net",
+        "api.authorize.net",
+        "js.authorize.net",
+        "accept.authorize.net",
+        "Accept.js",
+        "authorizenet"
+      ],
+      "avg_success_rate": 91.2,
+      "avg_processing_time_ms": 2450,
+      "fraud_detection_level": "medium",
+      "chargeback_rate": 0.58,
+      "fees": {
+        "percentage": 2.9,
+        "fixed_cents": 30,
+        "international_extra": 1.5
+      },
+      "created_at": "2026-02-06T10:00:00Z",
+      "updated_at": "2026-02-06T10:00:00Z",
+      "active": true,
+      "tier": "standard"
+    },
+    {
+      "id": "klarna",
+      "name": "Klarna",
+      "display_name": "Klarna Bank AB",
+      "logo_url": "https://www.klarna.com/logo.svg",
+      "website": "https://www.klarna.com",
+      "supported_regions": ["US", "EU", "UK", "CA", "APAC"],
+      "supported_currencies": ["USD", "EUR", "GBP", "SEK", "NOK", "DKK", "CHF", "AUD", "NZD", "CAD"],
+      "features": {
+        "pay_later": true,
+        "pay_in_4": true,
+        "financing": true,
+        "direct_payments": true,
+        "recurring_payments": true,
+        "buyer_protection": true,
+        "express_checkout": true,
+        "on_site_messaging": true
+      },
+      "detection_patterns": [
+        "klarna.com",
+        "api.klarna.com",
+        "x.klarnacdn.net",
+        "js.klarna.com",
+        "klarna-payments",
+        "KlarnaCheckout",
+        "klarna-widget"
+      ],
+      "avg_success_rate": 88.5,
+      "avg_processing_time_ms": 2650,
+      "fraud_detection_level": "medium",
+      "chargeback_rate": 0.72,
+      "fees": {
+        "percentage": 3.29,
+        "fixed_cents": 30,
+        "international_extra": 0.0
+      },
+      "created_at": "2026-02-06T10:00:00Z",
+      "updated_at": "2026-02-06T10:00:00Z",
+      "active": true,
+      "tier": "standard"
+    }
+  ],
+  "last_updated": "2026-02-06T10:00:00Z",
+  "version": "1.0.0"
+}

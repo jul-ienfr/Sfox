@@ -1,0 +1,111 @@
+{
+  "name": "Production",
+  "description": "Configuration production avec sécurité et performance maximales",
+  "parallel_enabled": true,
+  "max_workers": 5,
+  "auto_generate_profiles": true,
+  "profile_strategy": "realistic",
+  "screenshot_on_error": true,
+  "screenshot_on_success": false,
+  "screenshot_dir": "screenshots/card_checker",
+  "log_level": "INFO",
+  "cooldown_between_tests_ms": 2000,
+  "timeout_per_test_ms": 60000,
+  "retry_on_error": true,
+  "max_retries": 3,
+  "save_results_realtime": true,
+
+  "modules": {
+    "integrations": true,
+    "security": true,
+    "bin_checker": true,
+    "threeds_handler": true,
+    "smart_tester": true,
+    "categorizer": true,
+    "bulk_operations": true,
+    "advanced_features": true,
+    "extended_features": true,
+    "auth_mode": true,
+    "threeds_advanced": true,
+    "cooldown": true,
+    "balance": true,
+    "data_quality": true,
+    "avs": true,
+    "config_center": true,
+    "analysis_center": true,
+    "corporate": true,
+    "ml": true
+  },
+
+  "cooldown_config": {
+    "default_cooldown_ms": 5000,
+    "cooldown_after_success_ms": 3000,
+    "cooldown_after_fail_ms": 10000,
+    "cooldown_after_block_ms": 60000
+  },
+
+  "balance_config": {
+    "enabled": true,
+    "method": "binary_search",
+    "min_amount": 0.01,
+    "max_amount": 10000.0,
+    "precision": 0.01,
+    "max_attempts": 20
+  },
+
+  "data_quality_config": {
+    "validate_on_import": true,
+    "skip_duplicates": true,
+    "skip_expired": true,
+    "quality_threshold": 80
+  },
+
+  "avs_config": {
+    "enabled": true,
+    "require_full_match": false,
+    "match_bin_country": true,
+    "generate_matching_address": true
+  },
+
+  "config_center_config": {
+    "auto_save": true,
+    "current_preset": "production"
+  },
+
+  "analysis_config": {
+    "cache_ttl_seconds": 300,
+    "trend_days": 30
+  },
+
+  "corporate_config": {
+    "detect_on_import": true,
+    "auto_categorize": true,
+    "store_company_info": true
+  },
+
+  "ml_config": {
+    "auto_train": true,
+    "min_samples_for_training": 100,
+    "anomaly_detection_enabled": true,
+    "auto_tuning_enabled": true
+  },
+
+  "advanced_features_config": {
+    "bin_api_enabled": true,
+    "bin_api_url": "https://lookup.binlist.net/",
+    "bin_api_fallback_url": "https://api.freebinchecker.com/bin/",
+    "bin_api_key": "",
+    "bin_auto_enrich": true,
+    "smart_testing_enabled": true,
+    "min_tests_for_category": 5,
+    "bulk_batch_size": 2000,
+    "txt_separator": "|"
+  },
+
+  "security_config": {
+    "encryption_enabled": true,
+    "mask_card_numbers": true,
+    "audit_log_enabled": true,
+    "rate_limiting_enabled": true
+  }
+}

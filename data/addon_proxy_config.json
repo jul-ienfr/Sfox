@@ -1,0 +1,17 @@
+{
+  "_description": "Configuration des proxies pour Camoufox",
+  "proxies": [],
+  "rotation": {
+    "mode": "round-robin",
+    "rotate_after": 10,
+    "timeout": 10,
+    "max_retries": 3,
+    "auto_remove_dead": true,
+    "enable_sticky_sessions": true
+  },
+  "settings": {
+    "test_on_add": true,
+    "test_interval_minutes": 60,
+    "test_url": "https://httpbin.org/ip"
+  }
+}

@@ -8,12 +8,19 @@ Charge data/addon_captcha_config.json si présent.
 
 import json
 import os
+import logging
 from pathlib import Path
 
-_ADDON_DIR = Path(__file__).resolve().parent
-_BASE_DIR = _ADDON_DIR.parent.parent
-_CONFIG_PATH = _BASE_DIR / "data" / "addon_captcha_config.json"
+# Utilisation des utilitaires communs
+from addons.common import get_addon_paths, load_config, save_config, setup_logger
+
+_paths = get_addon_paths(__file__)
+_ADDON_DIR = _paths["addon_dir"]
+_BASE_DIR = _paths["base_dir"]
+_DATA_DIR = _paths["data_dir"]
+_CONFIG_PATH = _DATA_DIR / "addon_captcha_config.json"
 _config = {}
+_logger = setup_logger("addon-captcha")
 
 
 def _load_file_config():
@@ -24,7 +31,8 @@ def _load_file_config():
         with open(_CONFIG_PATH, "r", encoding="utf-8") as f:
             data = json.load(f)
         return {k: v for k, v in (data or {}).items() if not k.startswith("_")}
-    except Exception:
+    except Exception as e:
+        _logger.warning(f"[captcha] Erreur chargement config: {e}")
         return {}
 
 
@@ -39,11 +47,73 @@ def _on_config_loaded(config=None, **kwargs):
             _config[k] = v
 
 
-def _on_step_failure(profile_name=None, urls=None, step_name=None, phase=None, **kwargs):
-    """Appelé quand une étape échoue ; peut être un CAPTCHA. Délègue au solveur si configuré."""
-    # Pour l'instant on ne reçoit pas page/context depuis le core ; le solveur
-    # sera invoqué par le core quand il détecte un défi (voir get_solver).
-    pass
+def _on_step_failure(profile_name=None, urls=None, step_name=None, phase=None, 
+                     error_message=None, page=None, **kwargs):
+    """Appelé quand une étape échoue ; peut être un CAPTCHA. Log et tente une résolution si configuré."""
+    import logging
+    logger = logging.getLogger("addon-captcha")
+    
+    # Log de l'échec pour analyse
+    logger.info(f"[captcha] Step failure détecté - profile={profile_name}, step={step_name}, "
+                f"phase={phase}, error={error_message}")
+    
+    # Tenter de détecter si c'est un CAPTCHA
+    captcha_indicators = ["captcha", "recaptcha", "hcaptcha", "challenge", "robot", "verify"]
+    is_captcha_related = False
+    
+    if error_message:
+        error_lower = error_message.lower()
+        is_captcha_related = any(ind in error_lower for ind in captcha_indicators)
+    
+    if step_name:
+        step_lower = step_name.lower()
+        is_captcha_related = is_captcha_related or any(ind in step_lower for ind in captcha_indicators)
+    
+    if is_captcha_related:
+        logger.warning(f"[captcha] Échec probablement lié à un CAPTCHA - step={step_name}")
+        
+        # Si on a une page, essayer de détecter le type de CAPTCHA
+        if page:
+            try:
+                sitekey_info = _get_sitekey_and_action(page)
+                if sitekey_info and sitekey_info.get("sitekey"):
+                    logger.info(f"[captcha] CAPTCHA détecté - sitekey={sitekey_info['sitekey'][:10]}...")
+                    # Le solveur sera invoqué par le core si configuré
+            except Exception as e:
+                logger.debug(f"[captcha] Erreur détection sitekey: {e}")
+    
+    # Log métriques pour statistiques
+    _log_failure_metric(profile_name, step_name, is_captcha_related)
+
+
+def _log_failure_metric(profile_name: str, step_name: str, is_captcha: bool) -> None:
+    """Log les métriques d'échec pour statistiques."""
+    try:
+        metrics_path = _BASE_DIR / "data" / "addon_captcha_metrics.json"
+        metrics = {}
+        
+        if metrics_path.exists():
+            with open(metrics_path, "r", encoding="utf-8") as f:
+                metrics = json.load(f)
+        
+        if "failures" not in metrics:
+            metrics["failures"] = []
+        
+        from datetime import datetime
+        metrics["failures"].append({
+            "profile": profile_name,
+            "step": step_name,
+            "is_captcha_related": is_captcha,
+            "timestamp": datetime.now().isoformat()
+        })
+        
+        # Limiter à 500 entrées
+        metrics["failures"] = metrics["failures"][-500:]
+        
+        with open(metrics_path, "w", encoding="utf-8") as f:
+            json.dump(metrics, f, ensure_ascii=False, indent=2)
+    except Exception:
+        pass  # Silently ignore metrics logging failures
 
 
 def _get_sitekey_and_action(page):
@@ -61,7 +131,8 @@ def _get_sitekey_and_action(page):
             }
             return { sitekey: null, action: null };
         }""")
-    except Exception:
+    except Exception as e:
+        _logger.debug(f"[captcha] Erreur détection sitekey: {e}")
         return {"sitekey": None, "action": None}
 
 
@@ -97,9 +168,12 @@ def _2captcha_recaptcha_v2(api_key: str, page) -> str:
             if body_res == "CAPCHA_NOT_READY":
                 continue
             if body_res.startswith("OK|"):
+                _logger.info("[captcha] 2Captcha v2 résolu avec succès")
                 return body_res.split("|", 1)[1].strip()
+            _logger.warning(f"[captcha] 2Captcha v2 échec: {body_res}")
             return ""
-    except Exception:
+    except Exception as e:
+        _logger.error(f"[captcha] Erreur 2Captcha v2: {e}")
         return ""
 
 
@@ -143,9 +217,12 @@ def _2captcha_recaptcha_v3(api_key: str, page, action: str = "verify") -> str:
             if body_res == "CAPCHA_NOT_READY":
                 continue
             if body_res.startswith("OK|"):
+                _logger.info("[captcha] 2Captcha v3 résolu avec succès")
                 return body_res.split("|", 1)[1].strip()
+            _logger.warning(f"[captcha] 2Captcha v3 échec: {body_res}")
             return ""
-    except Exception:
+    except Exception as e:
+        _logger.error(f"[captcha] Erreur 2Captcha v3: {e}")
         return ""
 
 
@@ -196,9 +273,12 @@ def _anticaptcha_recaptcha_v2(api_key: str, page) -> str:
                 return ""
             if res_data.get("status") == "ready":
                 sol = res_data.get("solution") or {}
+                _logger.info("[captcha] Anti-Captcha v2 résolu avec succès")
                 return (sol.get("gRecaptchaResponse") or "").strip()
+        _logger.warning("[captcha] Anti-Captcha v2 timeout")
         return ""
-    except Exception:
+    except Exception as e:
+        _logger.error(f"[captcha] Erreur Anti-Captcha v2: {e}")
         return ""
 
 
@@ -252,9 +332,12 @@ def _anticaptcha_recaptcha_v3(api_key: str, page, action: str = "verify", min_sc
                 return ""
             if res_data.get("status") == "ready":
                 sol = res_data.get("solution") or {}
+                _logger.info("[captcha] Anti-Captcha v3 résolu avec succès")
                 return (sol.get("gRecaptchaResponse") or "").strip()
+        _logger.warning("[captcha] Anti-Captcha v3 timeout")
         return ""
-    except Exception:
+    except Exception as e:
+        _logger.error(f"[captcha] Erreur Anti-Captcha v3: {e}")
         return ""
 
 
@@ -308,9 +391,12 @@ def _capmonster_recaptcha_v2(api_key: str, page) -> str:
                 return ""
             if res_data.get("status") == "ready":
                 sol = res_data.get("solution") or {}
+                _logger.info("[captcha] CapMonster v2 résolu avec succès")
                 return (sol.get("gRecaptchaResponse") or "").strip()
+        _logger.warning("[captcha] CapMonster v2 timeout")
         return ""
-    except Exception:
+    except Exception as e:
+        _logger.error(f"[captcha] Erreur CapMonster v2: {e}")
         return ""
 
 
@@ -364,9 +450,12 @@ def _capmonster_recaptcha_v3(api_key: str, page, action: str = "verify", min_sco
                 return ""
             if res_data.get("status") == "ready":
                 sol = res_data.get("solution") or {}
+                _logger.info("[captcha] CapMonster v3 résolu avec succès")
                 return (sol.get("gRecaptchaResponse") or "").strip()
+        _logger.warning("[captcha] CapMonster v3 timeout")
         return ""
-    except Exception:
+    except Exception as e:
+        _logger.error(f"[captcha] Erreur CapMonster v3: {e}")
         return ""
 
 

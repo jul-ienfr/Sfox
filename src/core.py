@@ -11,6 +11,20 @@ import sys
 from pathlib import Path
 from typing import List, Any, Dict, Optional
 
+# E7: Install log masking early to protect PII/card data in all log output
+try:
+    from log_masking import install_log_masking
+    install_log_masking()
+except ImportError:
+    pass
+
+# Import exceptions personnalisées
+try:
+    from core.exceptions import ConfigurationError
+except ImportError:
+    class ConfigurationError(Exception):
+        pass
+
 # OPTIMISATION: Regex pré-compilée pour enlever les codes ANSI
 _ANSI_ESCAPE_PATTERN = re.compile(r"\033\[[0-9;]*m")
 
@@ -91,6 +105,8 @@ def _i18n(key: str, default: str) -> str:
     try:
         from addons_loader import get_i18n_message
         return get_i18n_message(key, default) or default
+    except (ImportError, ConfigurationError):
+        return default
     except Exception:
         return default
 
@@ -125,6 +141,38 @@ def get_country_map_raw() -> Dict[str, Any]:
     else:
         _country_map_raw_cache = {}
     return _country_map_raw_cache
+
+
+def load_country_codes() -> Dict[str, str]:
+    """Charge les codes pays depuis countries.json. Retourne dict code -> nom pays."""
+    raw = get_country_map_raw()
+    return {code: info.get("name", code) if isinstance(info, dict) else str(info) for code, info in raw.items()}
+
+
+# Cache pour les timezones par pays
+_COUNTRY_TIMEZONES: Dict[str, str] = {
+    "FR": "Europe/Paris",
+    "BE": "Europe/Brussels",
+    "CH": "Europe/Zurich",
+    "DE": "Europe/Berlin",
+    "ES": "Europe/Madrid",
+    "IT": "Europe/Rome",
+    "NL": "Europe/Amsterdam",
+    "GB": "Europe/London",
+    "US": "America/New_York",
+    "CA": "America/Toronto",
+    "TR": "Europe/Istanbul",
+    "JP": "Asia/Tokyo",
+    "CN": "Asia/Shanghai",
+    "AU": "Australia/Sydney",
+    "BR": "America/Sao_Paulo",
+}
+
+
+def get_timezone_for_profile(ident: Dict[str, Any]) -> str:
+    """Retourne le fuseau horaire pour un profil basé sur son pays."""
+    country = ident.get("country", "FR").upper()
+    return _COUNTRY_TIMEZONES.get(country, "Europe/Paris")
 
 
 class Colors:
@@ -249,7 +297,7 @@ def list_profiles_for_display() -> List[Dict[str, Any]]:
                         w, h = map(int, screen_str.split("x"))
                         if w <= 500 and h <= 1000:
                             device_type = "mobile"
-                    except ValueError:
+                    except (ValueError, TypeError, AttributeError):
                         pass
                 
                 # Infos supplémentaires pour profils Real_

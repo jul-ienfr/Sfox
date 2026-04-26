@@ -1,0 +1,74 @@
+{
+  "name": "Development",
+  "description": "Configuration optimisée pour le développement et les tests",
+  "parallel_enabled": false,
+  "max_workers": 1,
+  "auto_generate_profiles": true,
+  "profile_strategy": "realistic",
+  "screenshot_on_error": true,
+  "screenshot_on_success": true,
+  "screenshot_dir": "screenshots/card_checker",
+  "log_level": "DEBUG",
+  "cooldown_between_tests_ms": 500,
+  "timeout_per_test_ms": 120000,
+  "retry_on_error": true,
+  "max_retries": 1,
+  "save_results_realtime": true,
+
+  "modules": {
+    "integrations": false,
+    "security": false,
+    "bin_checker": true,
+    "threeds_handler": true,
+    "smart_tester": false,
+    "categorizer": true,
+    "bulk_operations": false,
+    "advanced_features": true,
+    "extended_features": false,
+    "auth_mode": false,
+    "threeds_advanced": false,
+    "cooldown": false,
+    "balance": true,
+    "data_quality": true,
+    "avs": false,
+    "config_center": false,
+    "analysis_center": false,
+    "corporate": false,
+    "ml": false
+  },
+
+  "cooldown_config": {
+    "default_cooldown_ms": 1000,
+    "cooldown_after_success_ms": 500,
+    "cooldown_after_fail_ms": 2000,
+    "cooldown_after_block_ms": 5000
+  },
+
+  "balance_config": {
+    "enabled": true,
+    "method": "binary_search",
+    "min_amount": 0.01,
+    "max_amount": 100.0,
+    "precision": 0.01,
+    "max_attempts": 10
+  },
+
+  "data_quality_config": {
+    "validate_on_import": true,
+    "skip_duplicates": true,
+    "skip_expired": false,
+    "quality_threshold": 50
+  },
+
+  "advanced_features_config": {
+    "bin_api_enabled": true,
+    "bin_api_url": "https://lookup.binlist.net/",
+    "bin_api_fallback_url": "https://api.freebinchecker.com/bin/",
+    "bin_api_key": "",
+    "bin_auto_enrich": true,
+    "smart_testing_enabled": false,
+    "min_tests_for_category": 2,
+    "bulk_batch_size": 500,
+    "txt_separator": "|"
+  }
+}

@@ -7,12 +7,18 @@ Flask est optionnel - fonctionne aussi en standalone.
 
 from datetime import datetime
 import json
+import logging
 from pathlib import Path
 
-_ADDON_DIR = Path(__file__).resolve().parent
-_BASE_DIR = _ADDON_DIR.parent.parent
-_DATA_DIR = _BASE_DIR / "data"
+# Utilisation des utilitaires communs
+from addons.common import get_addon_paths, load_config, save_config, setup_logger
+
+_paths = get_addon_paths(__file__)
+_ADDON_DIR = _paths["addon_dir"]
+_BASE_DIR = _paths["base_dir"]
+_DATA_DIR = _paths["data_dir"]
 _CONFIG_PATH = _DATA_DIR / "addon_sniper_config.json"
+_logger = setup_logger("addon-sniper")
 
 # Configuration par défaut
 _sniper_config = {
@@ -37,8 +43,8 @@ def _load_config():
             with open(_CONFIG_PATH, "r", encoding="utf-8") as f:
                 loaded = json.load(f)
                 _sniper_config.update(loaded)
-        except Exception:
-            pass
+        except Exception as e:
+            _logger.warning(f"[sniper] Erreur chargement config: {e}")
 
 
 def _save_config():
@@ -47,7 +53,8 @@ def _save_config():
         _DATA_DIR.mkdir(parents=True, exist_ok=True)
         with open(_CONFIG_PATH, "w", encoding="utf-8") as f:
             json.dump(_sniper_config, f, indent=2, ensure_ascii=False)
-    except Exception:
+    except Exception as e:
+        _logger.error(f"[sniper] Erreur sauvegarde config: {e}")
         pass
 
 

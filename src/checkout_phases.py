@@ -17,7 +17,11 @@ def get_phases_order(config: Dict[str, Any]) -> List[str]:
 def get_phase_steps(config: Dict[str, Any], phase_name: str) -> List[str]:
     """Retourne la liste des noms d'étapes (selectors) pour une phase donnée."""
     injection_phases = config.get("injection_phases", {})
-    return injection_phases.get(phase_name, [])
+    phase_data = injection_phases.get(phase_name, [])
+    # Support dict format: {"_comment": "...", "steps": [...]}
+    if isinstance(phase_data, dict):
+        return phase_data.get("steps", [])
+    return phase_data
 
 
 def get_cart_phase_info(config: Dict[str, Any]) -> Tuple[Optional[str], Optional[str], Optional[str]]:

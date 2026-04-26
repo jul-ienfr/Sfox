@@ -1,0 +1,13 @@
+# API Framework Addon Requirements
+# Python 3.8+
+
+# Required dependencies
+fastapi>=0.104.0
+pyjwt>=2.8.0
+uvicorn[standard]>=0.24.0
+slowapi>=0.1.9
+
+# Optional dependencies for enhanced features
+python-jose[cryptography]>=3.3.0  # Enhanced JWT features
+passlib[bcrypt]>=1.7.4  # Enhanced password hashing
+python-multipart>=0.0.6  # Form data support

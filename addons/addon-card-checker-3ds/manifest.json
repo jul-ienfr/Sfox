@@ -1,0 +1,22 @@
+{
+    "name": "addon-card-checker-3ds",
+    "version": "1.0.0",
+    "description": "3D Secure handling module for Card Checker",
+    "author": "Camoufox Team",
+    "tier": 1,
+    "dependencies": ["addon-card-checker"],
+    "provides": {
+        "features": [
+            "3ds_detection",
+            "3ds_challenge_handling",
+            "exemption_management"
+        ]
+    },
+    "settings": {
+        "enabled": true,
+        "auto_detect": true,
+        "handle_challenges": true,
+        "otp_timeout_ms": 120000,
+        "exemptions_enabled": true
+    }
+}

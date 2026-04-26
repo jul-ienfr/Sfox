@@ -1,0 +1,1641 @@
+openapi: 3.0.3
+info:
+  title: Camoufox Optimizer - Card Checker API
+  description: |
+    API REST complète pour le Card Checker de Camoufox Optimizer.
+    
+    ## Authentification
+    
+    Utilisez le header `X-API-Key` pour toutes les requêtes:
+    ```
+    X-API-Key: cc_live_xxxxxxxxxxxxxxxxxxxxxx
+    ```
+    
+    ## Rate Limiting
+    
+    - Standard: 60 requêtes/minute
+    - Premium: 300 requêtes/minute
+    
+    ## Modules optionnels
+    
+    Certains endpoints requièrent des modules activés (503 si non chargé):
+    - `security` - Audit, encryption
+    - `bin_checker` - BIN lookup
+    - `threeds_handler` - 3D Secure
+    - `extended_features` - Webhooks, scheduling
+  version: 2.0.0
+  contact:
+    name: API Support
+    email: support@example.com
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+
+servers:
+  - url: http://localhost:5000/api
+    description: Local development server
+  - url: https://api.example.com
+    description: Production server
+
+tags:
+  - name: Cards
+    description: Gestion des cartes
+  - name: Tests
+    description: Sessions et tests
+  - name: Results
+    description: Résultats et statistiques
+  - name: Profiles
+    description: Profils de paiement
+  - name: Sessions
+    description: Gestion des sessions
+  - name: Export
+    description: Export de données
+  - name: BIN
+    description: Lookup et gestion des BINs
+  - name: 3DS
+    description: 3D Secure
+  - name: ML
+    description: Machine Learning
+  - name: Auth Mode
+    description: Mode authentification
+  - name: Webhooks
+    description: Configuration des webhooks
+  - name: Security
+    description: Sécurité et audit
+  - name: Config
+    description: Configuration
+  - name: Health
+    description: Santé du service
+
+security:
+  - ApiKeyAuth: []
+
+paths:
+  # ==================== Cards ====================
+  /card-checker/cards:
+    get:
+      tags: [Cards]
+      summary: Lister les cartes
+      description: Retourne toutes les cartes avec filtres optionnels
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [live, dead, unknown]
+          description: Filtrer par statut
+        - name: type
+          in: query
+          schema:
+            type: string
+            enum: [visa, mastercard, amex, discover]
+          description: Filtrer par type de carte
+        - name: bin
+          in: query
+          schema:
+            type: string
+          description: Filtrer par BIN (6 premiers chiffres)
+      responses:
+        '200':
+          description: Liste des cartes
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CardListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    
+    post:
+      tags: [Cards]
+      summary: Créer une carte
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CardCreate'
+      responses:
+        '201':
+          description: Carte créée
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Card'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+    
+    delete:
+      tags: [Cards]
+      summary: Supprimer toutes les cartes
+      parameters:
+        - name: confirm
+          in: query
+          required: true
+          schema:
+            type: boolean
+          description: Doit être true pour confirmer
+      responses:
+        '200':
+          description: Cartes supprimées
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  deleted_count:
+                    type: integer
+
+  /card-checker/cards/{card_id}:
+    parameters:
+      - name: card_id
+        in: path
+        required: true
+        schema:
+          type: string
+    
+    get:
+      tags: [Cards]
+      summary: Obtenir une carte
+      responses:
+        '200':
+          description: Détails de la carte
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Card'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    
+    put:
+      tags: [Cards]
+      summary: Modifier une carte
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CardUpdate'
+      responses:
+        '200':
+          description: Carte modifiée
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Card'
+    
+    delete:
+      tags: [Cards]
+      summary: Supprimer une carte
+      responses:
+        '200':
+          description: Carte supprimée
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  deleted:
+                    type: string
+
+  /card-checker/cards/{card_id}/detail:
+    get:
+      tags: [Cards]
+      summary: Détails complets d'une carte
+      parameters:
+        - name: card_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Détails complets
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CardDetail'
+
+  /card-checker/cards/import:
+    post:
+      tags: [Cards]
+      summary: Importer des cartes
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: Import réussi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportResult'
+
+  /card-checker/cards/statistics:
+    get:
+      tags: [Cards]
+      summary: Statistiques des cartes
+      responses:
+        '200':
+          description: Statistiques
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CardStatistics'
+
+  # ==================== Tests ====================
+  /card-checker/tests/start:
+    post:
+      tags: [Tests]
+      summary: Démarrer une session de test
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TestSessionCreate'
+      responses:
+        '200':
+          description: Session démarrée
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  session:
+                    $ref: '#/components/schemas/TestSession'
+
+  /card-checker/tests/status:
+    get:
+      tags: [Tests]
+      summary: Statut de la session active
+      responses:
+        '200':
+          description: Statut de la session
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  active:
+                    type: boolean
+                  session:
+                    $ref: '#/components/schemas/TestSession'
+
+  /card-checker/tests/pause:
+    post:
+      tags: [Tests]
+      summary: Mettre en pause la session
+      responses:
+        '200':
+          description: Session en pause
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+
+  /card-checker/tests/resume:
+    post:
+      tags: [Tests]
+      summary: Reprendre la session
+      responses:
+        '200':
+          description: Session reprise
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+
+  /card-checker/tests/cancel:
+    post:
+      tags: [Tests]
+      summary: Annuler la session
+      responses:
+        '200':
+          description: Session annulée
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+
+  /card-checker/tests/quick:
+    post:
+      tags: [Tests]
+      summary: Test rapide unique
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [card_id, site_config]
+              properties:
+                card_id:
+                  type: string
+                site_config:
+                  type: string
+      responses:
+        '200':
+          description: Résultat du test
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TestResult'
+
+  # ==================== Results ====================
+  /card-checker/results:
+    get:
+      tags: [Results]
+      summary: Lister les résultats
+      parameters:
+        - name: card_id
+          in: query
+          schema:
+            type: string
+        - name: site_config
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [success, failed]
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 100
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        '200':
+          description: Liste des résultats
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultListResponse'
+
+    delete:
+      tags: [Results]
+      summary: Supprimer tous les résultats
+      parameters:
+        - name: confirm
+          in: query
+          required: true
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: Résultats supprimés
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  deleted_count:
+                    type: integer
+
+  /card-checker/results/{result_id}:
+    get:
+      tags: [Results]
+      summary: Obtenir un résultat
+      parameters:
+        - name: result_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Détails du résultat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TestResult'
+
+  /card-checker/results/statistics:
+    get:
+      tags: [Results]
+      summary: Statistiques des résultats
+      responses:
+        '200':
+          description: Statistiques
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultStatistics'
+
+  /card-checker/results/matrix:
+    get:
+      tags: [Results]
+      summary: Matrice card×site
+      responses:
+        '200':
+          description: Matrice des résultats
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultMatrix'
+
+  /card-checker/results/timeline:
+    get:
+      tags: [Results]
+      summary: Timeline des résultats
+      parameters:
+        - name: days
+          in: query
+          schema:
+            type: integer
+            default: 7
+      responses:
+        '200':
+          description: Timeline
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  days:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/TimelineDay'
+
+  /card-checker/results/best-cards:
+    get:
+      tags: [Results]
+      summary: Meilleures cartes
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 10
+      responses:
+        '200':
+          description: Meilleures cartes
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  cards:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/CardRanking'
+
+  /card-checker/results/best-sites:
+    get:
+      tags: [Results]
+      summary: Meilleurs sites
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 10
+      responses:
+        '200':
+          description: Meilleurs sites
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sites:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/SiteRanking'
+
+  # ==================== Profiles ====================
+  /card-checker/profiles:
+    get:
+      tags: [Profiles]
+      summary: Lister les profils
+      responses:
+        '200':
+          description: Liste des profils
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  profiles:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Profile'
+                  total:
+                    type: integer
+
+  /card-checker/profiles/{card_id}/generate:
+    post:
+      tags: [Profiles]
+      summary: Générer un profil
+      parameters:
+        - name: card_id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                strategy:
+                  type: string
+                  enum: [realistic, random, minimal]
+                  default: realistic
+      responses:
+        '201':
+          description: Profil généré
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+
+  # ==================== BIN ====================
+  /card-checker/advanced/bin/lookup:
+    post:
+      tags: [BIN]
+      summary: Lookup BIN
+      description: Requiert le module bin_checker
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [card_number]
+              properties:
+                card_number:
+                  type: string
+                use_api:
+                  type: boolean
+                  default: false
+      responses:
+        '200':
+          description: Informations BIN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BINInfo'
+        '503':
+          $ref: '#/components/responses/ModuleNotLoaded'
+
+  /card-checker/advanced/bin/statistics:
+    get:
+      tags: [BIN]
+      summary: Statistiques BIN
+      responses:
+        '200':
+          description: Statistiques
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BINStatistics'
+
+  # ==================== 3DS ====================
+  /card-checker/advanced/3ds/detect:
+    post:
+      tags: [3DS]
+      summary: Détecter 3DS
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [content]
+              properties:
+                content:
+                  type: string
+                site:
+                  type: string
+      responses:
+        '200':
+          description: Résultat de détection
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ThreeDSDetection'
+
+  /card-checker/3ds/predict:
+    post:
+      tags: [3DS]
+      summary: Prédire 3DS
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [card_number]
+              properties:
+                card_number:
+                  type: string
+                site_name:
+                  type: string
+      responses:
+        '200':
+          description: Prédiction
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ThreeDSPrediction'
+
+  /card-checker/advanced/3ds/statistics:
+    get:
+      tags: [3DS]
+      summary: Statistiques 3DS
+      responses:
+        '200':
+          description: Statistiques
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ThreeDSStatistics'
+
+  # ==================== ML ====================
+  /card-checker/ml/predict:
+    post:
+      tags: [ML]
+      summary: Prédire le succès
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [card, site_name]
+              properties:
+                card:
+                  type: object
+                site_name:
+                  type: string
+      responses:
+        '200':
+          description: Prédiction
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MLPrediction'
+
+  /card-checker/ml/best-site:
+    post:
+      tags: [ML]
+      summary: Meilleur site pour une carte
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [card, sites]
+              properties:
+                card:
+                  type: object
+                sites:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        '200':
+          description: Meilleur site
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  best_site:
+                    type: string
+                  probability:
+                    type: number
+                  rankings:
+                    type: array
+                    items:
+                      type: object
+
+  # ==================== Webhooks ====================
+  /card-checker/extended/webhooks:
+    get:
+      tags: [Webhooks]
+      summary: Lister les webhooks
+      responses:
+        '200':
+          description: Liste des webhooks
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  webhooks:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Webhook'
+                  count:
+                    type: integer
+
+    post:
+      tags: [Webhooks]
+      summary: Créer un webhook
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WebhookCreate'
+      responses:
+        '201':
+          description: Webhook créé
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Webhook'
+
+  /card-checker/extended/webhooks/{webhook_id}:
+    delete:
+      tags: [Webhooks]
+      summary: Supprimer un webhook
+      parameters:
+        - name: webhook_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Webhook supprimé
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  deleted:
+                    type: string
+
+  /card-checker/extended/webhooks/events:
+    get:
+      tags: [Webhooks]
+      summary: Événements disponibles
+      responses:
+        '200':
+          description: Liste des événements
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  events:
+                    type: array
+                    items:
+                      type: string
+
+  # ==================== Export ====================
+  /card-checker/export/csv:
+    get:
+      tags: [Export]
+      summary: Export CSV
+      parameters:
+        - name: include_cards
+          in: query
+          schema:
+            type: boolean
+            default: false
+      responses:
+        '200':
+          description: Fichier CSV
+          content:
+            text/csv:
+              schema:
+                type: string
+
+  /card-checker/export/json:
+    get:
+      tags: [Export]
+      summary: Export JSON
+      parameters:
+        - name: include_cards
+          in: query
+          schema:
+            type: boolean
+            default: false
+      responses:
+        '200':
+          description: Export JSON
+          content:
+            application/json:
+              schema:
+                type: object
+
+  /card-checker/export/report:
+    get:
+      tags: [Export]
+      summary: Export rapport complet
+      responses:
+        '200':
+          description: Rapport
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FullReport'
+
+  # ==================== Security ====================
+  /card-checker/security/status:
+    get:
+      tags: [Security]
+      summary: Statut sécurité
+      responses:
+        '200':
+          description: Statut
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SecurityStatus'
+        '503':
+          $ref: '#/components/responses/ModuleNotLoaded'
+
+  /card-checker/security/audit:
+    get:
+      tags: [Security]
+      summary: Log d'audit
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 100
+        - name: action
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Entrées d'audit
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  entries:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AuditEntry'
+                  total:
+                    type: integer
+
+  # ==================== Config ====================
+  /card-checker/config:
+    get:
+      tags: [Config]
+      summary: Obtenir la configuration
+      responses:
+        '200':
+          description: Configuration
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Config'
+
+    put:
+      tags: [Config]
+      summary: Modifier la configuration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Config'
+      responses:
+        '200':
+          description: Configuration mise à jour
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Config'
+
+  # ==================== Dashboard ====================
+  /card-checker/dashboard:
+    get:
+      tags: [Cards, Results]
+      summary: Données du dashboard
+      responses:
+        '200':
+          description: Données dashboard
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardData'
+
+  # ==================== Health ====================
+  /card-checker/health:
+    get:
+      tags: [Health]
+      summary: Health check
+      security: []
+      responses:
+        '200':
+          description: Service healthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthStatus'
+
+  /card-checker/modules:
+    get:
+      tags: [Health]
+      summary: Statut des modules
+      responses:
+        '200':
+          description: Modules chargés
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  loaded_modules:
+                    type: array
+                    items:
+                      type: string
+                  config:
+                    type: object
+
+  # ==================== Error Codes ====================
+  /card-checker/error-codes:
+    get:
+      tags: [Results]
+      summary: Liste des codes d'erreur
+      parameters:
+        - name: category
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Codes d'erreur
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  codes:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ErrorCode'
+                  total:
+                    type: integer
+
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
+    BearerAuth:
+      type: http
+      scheme: bearer
+
+  schemas:
+    # ==================== Card Schemas ====================
+    Card:
+      type: object
+      properties:
+        id:
+          type: string
+        number:
+          type: string
+        exp_month:
+          type: string
+        exp_year:
+          type: string
+        cvv:
+          type: string
+        holder_name:
+          type: string
+        type:
+          type: string
+          enum: [visa, mastercard, amex, discover]
+        status:
+          type: string
+          enum: [live, dead, unknown]
+        bin_info:
+          $ref: '#/components/schemas/BINInfo'
+        test_count:
+          type: integer
+        success_count:
+          type: integer
+        last_tested:
+          type: string
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    CardCreate:
+      type: object
+      required: [number, exp_month, exp_year, cvv]
+      properties:
+        number:
+          type: string
+        exp_month:
+          type: string
+        exp_year:
+          type: string
+        cvv:
+          type: string
+        holder_name:
+          type: string
+
+    CardUpdate:
+      type: object
+      properties:
+        holder_name:
+          type: string
+        status:
+          type: string
+          enum: [live, dead, unknown]
+        notes:
+          type: string
+
+    CardListResponse:
+      type: object
+      properties:
+        cards:
+          type: array
+          items:
+            $ref: '#/components/schemas/Card'
+        total:
+          type: integer
+        filters:
+          type: object
+
+    CardDetail:
+      type: object
+      properties:
+        card:
+          $ref: '#/components/schemas/Card'
+        profile:
+          $ref: '#/components/schemas/Profile'
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/TestResult'
+        results_by_site:
+          type: object
+        total_tests:
+          type: integer
+        success_count:
+          type: integer
+        fail_count:
+          type: integer
+
+    CardStatistics:
+      type: object
+      properties:
+        total:
+          type: integer
+        by_status:
+          type: object
+        by_type:
+          type: object
+        by_country:
+          type: object
+        expired:
+          type: integer
+        expiring_soon:
+          type: integer
+
+    CardRanking:
+      type: object
+      properties:
+        card_id:
+          type: string
+        success_rate:
+          type: number
+        tests:
+          type: integer
+
+    # ==================== Profile Schemas ====================
+    Profile:
+      type: object
+      properties:
+        id:
+          type: string
+        card_id:
+          type: string
+        first_name:
+          type: string
+        last_name:
+          type: string
+        email:
+          type: string
+        address:
+          type: string
+        city:
+          type: string
+        state:
+          type: string
+        zip:
+          type: string
+        country:
+          type: string
+        phone:
+          type: string
+
+    # ==================== Test/Session Schemas ====================
+    TestSessionCreate:
+      type: object
+      required: [card_ids, site_configs]
+      properties:
+        card_ids:
+          type: array
+          items:
+            type: string
+        site_configs:
+          type: array
+          items:
+            type: string
+        mode:
+          type: string
+          enum: [sequential, parallel]
+          default: sequential
+        parallel_workers:
+          type: integer
+          default: 3
+
+    TestSession:
+      type: object
+      properties:
+        id:
+          type: string
+        status:
+          type: string
+          enum: [pending, running, paused, completed, cancelled, error]
+        total_tests:
+          type: integer
+        completed:
+          type: integer
+        success:
+          type: integer
+        failed:
+          type: integer
+        current_card:
+          type: string
+        current_site:
+          type: string
+        progress_percent:
+          type: number
+        started_at:
+          type: string
+          format: date-time
+        completed_at:
+          type: string
+          format: date-time
+
+    TestResult:
+      type: object
+      properties:
+        id:
+          type: string
+        card_id:
+          type: string
+        site:
+          type: string
+        success:
+          type: boolean
+        status:
+          type: string
+        error_code:
+          type: string
+        message:
+          type: string
+        duration_ms:
+          type: integer
+        screenshot:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+
+    # ==================== Result Schemas ====================
+    ResultListResponse:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/TestResult'
+        count:
+          type: integer
+        limit:
+          type: integer
+        offset:
+          type: integer
+
+    ResultStatistics:
+      type: object
+      properties:
+        total:
+          type: integer
+        success:
+          type: integer
+        failed:
+          type: integer
+        success_rate:
+          type: number
+        avg_duration_ms:
+          type: number
+        by_site:
+          type: object
+        by_error:
+          type: object
+
+    ResultMatrix:
+      type: object
+      properties:
+        cards:
+          type: array
+          items:
+            type: string
+        sites:
+          type: array
+          items:
+            type: string
+        matrix:
+          type: object
+
+    TimelineDay:
+      type: object
+      properties:
+        date:
+          type: string
+        success:
+          type: integer
+        failed:
+          type: integer
+        rate:
+          type: number
+
+    SiteRanking:
+      type: object
+      properties:
+        site:
+          type: string
+        success_rate:
+          type: number
+        tests:
+          type: integer
+
+    # ==================== BIN Schemas ====================
+    BINInfo:
+      type: object
+      properties:
+        bin:
+          type: string
+        bank_name:
+          type: string
+        country:
+          type: string
+        country_code:
+          type: string
+        card_brand:
+          type: string
+        card_type:
+          type: string
+        card_level:
+          type: string
+        is_prepaid:
+          type: boolean
+        is_virtual:
+          type: boolean
+        three_ds_likely:
+          type: boolean
+
+    BINStatistics:
+      type: object
+      properties:
+        total_bins:
+          type: integer
+        by_country:
+          type: object
+        by_brand:
+          type: object
+        by_type:
+          type: object
+
+    # ==================== 3DS Schemas ====================
+    ThreeDSDetection:
+      type: object
+      properties:
+        detected:
+          type: boolean
+        version:
+          type: string
+        flow:
+          type: string
+        provider:
+          type: string
+        otp_type:
+          type: string
+        confidence:
+          type: number
+
+    ThreeDSPrediction:
+      type: object
+      properties:
+        likelihood:
+          type: number
+        reason:
+          type: string
+        recommendation:
+          type: string
+
+    ThreeDSStatistics:
+      type: object
+      properties:
+        total_3ds_events:
+          type: integer
+        by_version:
+          type: object
+        by_flow:
+          type: object
+        success_rate_with_3ds:
+          type: number
+        success_rate_without_3ds:
+          type: number
+
+    # ==================== ML Schemas ====================
+    MLPrediction:
+      type: object
+      properties:
+        success_probability:
+          type: number
+        confidence:
+          type: number
+        factors:
+          type: object
+        recommendation:
+          type: string
+
+    # ==================== Webhook Schemas ====================
+    Webhook:
+      type: object
+      properties:
+        id:
+          type: string
+        url:
+          type: string
+        events:
+          type: array
+          items:
+            type: string
+        active:
+          type: boolean
+        last_triggered:
+          type: string
+          format: date-time
+        success_count:
+          type: integer
+        failure_count:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+
+    WebhookCreate:
+      type: object
+      required: [url]
+      properties:
+        url:
+          type: string
+        events:
+          type: array
+          items:
+            type: string
+        secret:
+          type: string
+        active:
+          type: boolean
+          default: true
+
+    # ==================== Error Schemas ====================
+    ErrorCode:
+      type: object
+      properties:
+        code:
+          type: string
+        category:
+          type: string
+        description:
+          type: string
+        severity:
+          type: string
+          enum: [low, medium, high, critical]
+        retry_allowed:
+          type: boolean
+
+    # ==================== Other Schemas ====================
+    ImportResult:
+      type: object
+      properties:
+        success:
+          type: boolean
+        imported:
+          type: integer
+        skipped:
+          type: integer
+        errors:
+          type: array
+          items:
+            type: string
+
+    Config:
+      type: object
+      properties:
+        modules:
+          type: object
+        test_settings:
+          type: object
+        integrations:
+          type: object
+
+    DashboardData:
+      type: object
+      properties:
+        cards:
+          type: object
+        results:
+          type: object
+        session:
+          $ref: '#/components/schemas/TestSession'
+        config:
+          $ref: '#/components/schemas/Config'
+
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [healthy, degraded, unhealthy]
+        version:
+          type: string
+        managers:
+          type: object
+
+    SecurityStatus:
+      type: object
+      properties:
+        encryption_enabled:
+          type: boolean
+        audit_enabled:
+          type: boolean
+        consent_given:
+          type: boolean
+        last_purge:
+          type: string
+          format: date-time
+
+    AuditEntry:
+      type: object
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        action:
+          type: string
+        user:
+          type: string
+        resource:
+          type: string
+        details:
+          type: object
+
+    FullReport:
+      type: object
+      properties:
+        generated_at:
+          type: string
+          format: date-time
+        summary:
+          type: object
+        card_statistics:
+          $ref: '#/components/schemas/CardStatistics'
+        result_statistics:
+          $ref: '#/components/schemas/ResultStatistics'
+        error_distribution:
+          type: object
+        timeline_7d:
+          type: array
+          items:
+            $ref: '#/components/schemas/TimelineDay'
+        best_cards:
+          type: array
+          items:
+            $ref: '#/components/schemas/CardRanking'
+        best_sites:
+          type: array
+          items:
+            $ref: '#/components/schemas/SiteRanking'
+
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+        code:
+          type: string
+        details:
+          type: object
+        hint:
+          type: string
+
+  responses:
+    Unauthorized:
+      description: Non authentifié
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: "Unauthorized"
+            code: "AUTH_MISSING"
+            hint: "Add X-API-Key header"
+
+    NotFound:
+      description: Ressource non trouvée
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: "Card not found"
+            code: "NOT_FOUND"
+
+    ValidationError:
+      description: Erreur de validation
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: "Validation failed"
+            code: "VALIDATION_ERROR"
+            details:
+              number: "Invalid card number"
+
+    ModuleNotLoaded:
+      description: Module non chargé
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: "Module 'bin_checker' not loaded"
+            hint: "Enable it in config: modules.bin_checker = true"
+
+    RateLimited:
+      description: Rate limit atteint
+      headers:
+        Retry-After:
+          schema:
+            type: integer
+          description: Secondes avant retry
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: "Too Many Requests"
+            retry_after_seconds: 60

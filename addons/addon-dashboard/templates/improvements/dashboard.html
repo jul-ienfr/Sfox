@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Améliorations - SwiftFox Dashboard</title>
+    <link rel="stylesheet" href="/static/css/main.css">
+    <link rel="stylesheet" href="/static/css/improvements.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+    <div class="improvements-container">
+        <!-- Sidebar Navigation -->
+        <aside class="improvements-sidebar">
+            <div class="sidebar-header">
+                <a href="/dashboard" class="back-link">← Dashboard</a>
+                <h2>🚀 Améliorations</h2>
+                <p class="sidebar-subtitle">15 Modules Avancés</p>
+            </div>
+
+            <nav class="sidebar-nav">
+                <div class="nav-section">
+                    <h3>Infrastructure</h3>
+                    <a href="/dashboard/improvements/proxy" class="nav-item">
+                        <span class="nav-icon">🔌</span>
+                        <span class="nav-label">Proxy Manager</span>
+                        <span class="nav-badge" id="proxy-status">●</span>
+                    </a>
+                    <a href="/dashboard/improvements/sessions" class="nav-item">
+                        <span class="nav-icon">🔗</span>
+                        <span class="nav-label">Session Pool</span>
+                        <span class="nav-badge" id="sessions-status">●</span>
+                    </a>
+                    <a href="/dashboard/improvements/scaling" class="nav-item">
+                        <span class="nav-icon">📈</span>
+                        <span class="nav-label">Auto Scaling</span>
+                        <span class="nav-badge" id="scaling-status">●</span>
+                    </a>
+                </div>
+
+                <div class="nav-section">
+                    <h3>Intelligence</h3>
+                    <a href="/dashboard/improvements/ml-predictor" class="nav-item">
+                        <span class="nav-icon">🤖</span>
+                        <span class="nav-label">ML Predictor</span>
+                        <span class="nav-badge" id="ml-status">●</span>
+                    </a>
+                    <a href="/dashboard/improvements/bin-intelligence" class="nav-item">
+                        <span class="nav-icon">💳</span>
+                        <span class="nav-label">BIN Intelligence</span>
+                        <span class="nav-badge" id="bin-status">●</span>
+                    </a>
+                    <a href="/dashboard/improvements/threat" class="nav-item">
+                        <span class="nav-icon">🛡️</span>
+                        <span class="nav-label">Threat Intel</span>
+                        <span class="nav-badge" id="threat-status">●</span>
+                    </a>
+                </div>
+
+                <div class="nav-section">
+                    <h3>Testing</h3>
+                    <a href="/dashboard/improvements/orchestrator" class="nav-item">
+                        <span class="nav-icon">🎯</span>
+                        <span class="nav-label">Orchestrator</span>
+                        <span class="nav-badge" id="orchestrator-status">●</span>
+                    </a>
+                    <a href="/dashboard/improvements/parallel" class="nav-item">
+                        <span class="nav-icon">⚡</span>
+                        <span class="nav-label">Multi-Site Parallel</span>
+                        <span class="nav-badge" id="parallel-status">●</span>
+                    </a>
+                    <a href="/dashboard/improvements/threeds" class="nav-item">
+                        <span class="nav-icon">🔐</span>
+                        <span class="nav-label">3DS Solver</span>
+                        <span class="nav-badge" id="threeds-status">●</span>
+                    </a>
+                </div>
+
+                <div class="nav-section">
+                    <h3>Analytics & Ops</h3>
+                    <a href="/dashboard/improvements/analytics" class="nav-item">
+                        <span class="nav-icon">📊</span>
+                        <span class="nav-label">Analytics</span>
+                        <span class="nav-badge" id="analytics-status">●</span>
+                    </a>
+                    <a href="/dashboard/improvements/cost" class="nav-item">
+                        <span class="nav-icon">💰</span>
+                        <span class="nav-label">Cost Optimizer</span>
+                        <span class="nav-badge" id="cost-status">●</span>
+                    </a>
+                    <a href="/dashboard/improvements/healing" class="nav-item">
+                        <span class="nav-icon">🏥</span>
+                        <span class="nav-label">Auto Healing</span>
+                        <span class="nav-badge" id="healing-status">●</span>
+                    </a>
+                </div>
+
+                <div class="nav-section">
+                    <h3>Data & Security</h3>
+                    <a href="/dashboard/improvements/database" class="nav-item">
+                        <span class="nav-icon">🗄️</span>
+                        <span class="nav-label">Database</span>
+                        <span class="nav-badge" id="database-status">●</span>
+                    </a>
+                </div>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="system-status">
+                    <div class="status-item">
+                        <span class="status-label">WebSocket</span>
+                        <span class="status-value" id="ws-status">🔴 Déconnecté</span>
+                    </div>
+                    <div class="status-item">
+                        <span class="status-label">Modules</span>
+                        <span class="status-value" id="modules-count">0/15</span>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="improvements-main">
+            <header class="main-header">
+                <div class="header-left">
+                    <h1>Dashboard des Améliorations</h1>
+                    <p class="header-subtitle">Vue d'ensemble des 15 modules avancés</p>
+                </div>
+                <div class="header-right">
+                    <div class="live-indicator">
+                        <span class="live-dot"></span>
+                        <span class="live-text">Temps réel</span>
+                    </div>
+                    <button class="btn btn-secondary" id="refresh-btn">
+                        <span>🔄</span> Actualiser
+                    </button>
+                    <button class="btn btn-primary" id="settings-btn">
+                        <span>⚙️</span> Paramètres
+                    </button>
+                </div>
+            </header>
+
+            <!-- KPI Cards -->
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-icon">🔌</div>
+                    <div class="kpi-content">
+                        <div class="kpi-label">Proxies Actifs</div>
+                        <div class="kpi-value" id="kpi-proxies">--</div>
+                        <div class="kpi-trend" id="kpi-proxies-trend">--</div>
+                    </div>
+                </div>
+
+                <div class="kpi-card">
+                    <div class="kpi-icon">🤖</div>
+                    <div class="kpi-content">
+                        <div class="kpi-label">Précision ML</div>
+                        <div class="kpi-value" id="kpi-ml-accuracy">--</div>
+                        <div class="kpi-trend" id="kpi-ml-trend">--</div>
+                    </div>
+                </div>
+
+                <div class="kpi-card">
+                    <div class="kpi-icon">⚡</div>
+                    <div class="kpi-content">
+                        <div class="kpi-label">Tests Parallèles</div>
+                        <div class="kpi-value" id="kpi-parallel">--</div>
+                        <div class="kpi-trend" id="kpi-parallel-trend">--</div>
+                    </div>
+                </div>
+
+                <div class="kpi-card">
+                    <div class="kpi-icon">💰</div>
+                    <div class="kpi-content">
+                        <div class="kpi-label">Économies</div>
+                        <div class="kpi-value" id="kpi-savings">--</div>
+                        <div class="kpi-trend" id="kpi-savings-trend">--</div>
+                    </div>
+                </div>
+
+                <div class="kpi-card">
+                    <div class="kpi-icon">🛡️</div>
+                    <div class="kpi-content">
+                        <div class="kpi-label">Alertes Sécurité</div>
+                        <div class="kpi-value" id="kpi-threats">--</div>
+                        <div class="kpi-trend" id="kpi-threats-trend">--</div>
+                    </div>
+                </div>
+
+                <div class="kpi-card">
+                    <div class="kpi-icon">🏥</div>
+                    <div class="kpi-content">
+                        <div class="kpi-label">Auto Healings</div>
+                        <div class="kpi-value" id="kpi-healings">--</div>
+                        <div class="kpi-trend" id="kpi-healings-trend">--</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Module Cards Grid -->
+            <div class="modules-grid">
+                <!-- Proxy Manager -->
+                <div class="module-card" data-module="proxy">
+                    <div class="module-header">
+                        <span class="module-icon">🔌</span>
+                        <h3>Proxy Manager</h3>
+                        <span class="module-status active">●</span>
+                    </div>
+                    <div class="module-body">
+                        <p>Gestion intelligente et rotation automatique des proxies</p>
+                        <div class="module-stats">
+                            <div class="stat-item">
+                                <span class="stat-label">Total</span>
+                                <span class="stat-value" id="proxy-total">--</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">Actifs</span>
+                                <span class="stat-value" id="proxy-active">--</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">Santé</span>
+                                <span class="stat-value" id="proxy-health">--</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="module-footer">
+                        <a href="/dashboard/improvements/proxy" class="btn btn-sm btn-primary">Ouvrir →</a>
+                    </div>
+                </div>
+
+                <!-- ML Predictor -->
+                <div class="module-card" data-module="ml">
+                    <div class="module-header">
+                        <span class="module-icon">🤖</span>
+                        <h3>ML Predictor</h3>
+                        <span class="module-status active">●</span>
+                    </div>
+                    <div class="module-body">
+                        <p>Prédictions avec Machine Learning pour optimiser les tests</p>
+                        <div class="module-stats">
+                            <div class="stat-item">
+                                <span class="stat-label">Modèles</span>
+                                <span class="stat-value" id="ml-models">--</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">Précision</span>
+                                <span class="stat-value" id="ml-accuracy">--</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">Prédictions</span>
+                                <span class="stat-value" id="ml-predictions">--</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="module-footer">
+                        <a href="/dashboard/improvements/ml-predictor" class="btn btn-sm btn-primary">Ouvrir →</a>
+                    </div>
+                </div>
+
+                <!-- Database Backend -->
+                <div class="module-card" data-module="database">
+                    <div class="module-header">
+                        <span class="module-icon">🗄️</span>
+                        <h3>Database Backend</h3>
+                        <span class="module-status active">●</span>
+                    </div>
+                    <div class="module-body">
+                        <p>Système de base de données optimisé et sécurisé</p>
+                        <div class="module-stats">
+                            <div class="stat-item">
+                                <span class="stat-label">Tables</span>
+                                <span class="stat-value" id="db-tables">--</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">Taille</span>
+                                <span class="stat-value" id="db-size">--</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">Requêtes</span>
+                                <span class="stat-value" id="db-queries">--</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="module-footer">
+                        <a href="/dashboard/improvements/database" class="btn btn-sm btn-primary">Ouvrir →</a>
+                    </div>
+                </div>
+
+                <!-- Test Orchestrator -->
+                <div class="module-card" data-module="orchestrator">
+                    <div class="module-header">
+                        <span class="module-icon">🎯</span>
+                        <h3>Test Orchestrator</h3>
+                        <span class="module-status active">●</span>
+                    </div>
+                    <div class="module-body">
+                        <p>Orchestration avancée des campagnes de tests</p>
+                        <div class="module-stats">
+                            <div class="stat-item">
+                                <span class="stat-label">Campagnes</span>
+                                <span class="stat-value" id="orch-campaigns">--</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">En cours</span>
+                                <span class="stat-value" id="orch-running">--</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">Taux succès</span>
+                                <span class="stat-value" id="orch-success">--</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="module-footer">
+                        <a href="/dashboard/improvements/orchestrator" class="btn btn-sm btn-primary">Ouvrir →</a>
+                    </div>
+                </div>
+
+                <!-- Multi-Site Parallel -->
+                <div class="module-card" data-module="parallel">
+                    <div class="module-header">
+                        <span class="module-icon">⚡</span>
+                        <h3>Multi-Site Parallel</h3>
+                        <span class="module-status active">●</span>
+                    </div>
+                    <div class="module-body">
+                        <p>Tests parallèles sur plusieurs sites simultanément</p>
+                        <div class="module-stats">
+                            <div class="stat-item">
+                                <span class="stat-label">Sites actifs</span>
+                                <span class="stat-value" id="parallel-sites">--</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">Workers</span>
+                                <span class="stat-value" id="parallel-workers">--</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">Vitesse</span>
+                                <span class="stat-value" id="parallel-speed">--</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="module-footer">
+                        <a href="/dashboard/improvements/parallel" class="btn btn-sm btn-primary">Ouvrir →</a>
+                    </div>
+                </div>
+
+                <!-- Cost Optimizer -->
+                <div class="module-card" data-module="cost">
+                    <div class="module-header">
+                        <span class="module-icon">💰</span>
+                        <h3>Cost Optimizer</h3>
+                        <span class="module-status active">●</span>
+                    </div>
+                    <div class="module-body">
+                        <p>Analyse et optimisation des coûts d'infrastructure</p>
+                        <div class="module-stats">
+                            <div class="stat-item">
+                                <span class="stat-label">Coût/jour</span>
+                                <span class="stat-value" id="cost-daily">--</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">Économies</span>
+                                <span class="stat-value" id="cost-savings">--</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">ROI</span>
+                                <span class="stat-value" id="cost-roi">--</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="module-footer">
+                        <a href="/dashboard/improvements/cost" class="btn btn-sm btn-primary">Ouvrir →</a>
+                    </div>
+                </div>
+
+                <!-- BIN Intelligence -->
+                <div class="module-card" data-module="bin">
+                    <div class="module-header">
+                        <span class="module-icon">💳</span>
+                        <h3>BIN Intelligence</h3>
+                        <span class="module-status active">●</span>
+                    </div>
+                    <div class="module-body">
+                        <p>Intelligence avancée sur les BINs de cartes</p>
+                        <div class="module-stats">
+                            <div class="stat-item">
+                                <span class="stat-label">BINs</span>
+                                <span class="stat-value" id="bin-total">--</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">Analysés</span>
+                                <span class="stat-value" id="bin-analyzed">--</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">Score</span>
+                                <span class="stat-value" id="bin-score">--</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="module-footer">
+                        <a href="/dashboard/improvements/bin-intelligence" class="btn btn-sm btn-primary">Ouvrir →</a>
+                    </div>
+                </div>
+
+                <!-- Auto Healing -->
+                <div class="module-card" data-module="healing">
+                    <div class="module-header">
+                        <span class="module-icon">🏥</span>
+                        <h3>Auto Healing</h3>
+                        <span class="module-status active">●</span>
+                    </div>
+                    <div class="module-body">
+                        <p>Détection et résolution automatique des problèmes</p>
+                        <div class="module-stats">
+                            <div class="stat-item">
+                                <span class="stat-label">Détections</span>
+                                <span class="stat-value" id="heal-detections">--</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">Résolus</span>
+                                <span class="stat-value" id="heal-resolved">--</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">Taux</span>
+                                <span class="stat-value" id="heal-rate">--</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="module-footer">
+                        <a href="/dashboard/improvements/healing" class="btn btn-sm btn-primary">Ouvrir →</a>
+                    </div>
+                </div>
+
+                <!-- Advanced Analytics -->
+                <div class="module-card" data-module="analytics">
+                    <div class="module-header">
+                        <span class="module-icon">📊</span>
+                        <h3>Advanced Analytics</h3>
+                        <span class="module-status active">●</span>
+                    </div>
+                    <div class="module-body">
+                        <p>Analyses avancées et visualisations de données</p>
+                        <div class="module-stats">
+                            <div class="stat-item">
+                                <span class="stat-label">Métriques</span>
+                                <span class="stat-value" id="analytics-metrics">--</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">Rapports</span>
+                                <span class="stat-value" id="analytics-reports">--</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">Insights</span>
+                                <span class="stat-value" id="analytics-insights">--</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="module-footer">
+                        <a href="/dashboard/improvements/analytics" class="btn btn-sm btn-primary">Ouvrir →</a>
+                    </div>
+                </div>
+
+                <!-- Session Pool Manager -->
+                <div class="module-card" data-module="sessions">
+                    <div class="module-header">
+                        <span class="module-icon">🔗</span>
+                        <h3>Session Pool</h3>
+                        <span class="module-status active">●</span>
+                    </div>
+                    <div class="module-body">
+                        <p>Gestion optimisée du pool de sessions navigateur</p>
+                        <div class="module-stats">
+                            <div class="stat-item">
+                                <span class="stat-label">Pool size</span>
+                                <span class="stat-value" id="sessions-pool">--</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">Actives</span>
+                                <span class="stat-value" id="sessions-active">--</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">Disponibles</span>
+                                <span class="stat-value" id="sessions-available">--</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="module-footer">
+                        <a href="/dashboard/improvements/sessions" class="btn btn-sm btn-primary">Ouvrir →</a>
+                    </div>
+                </div>
+
+                <!-- Threat Intelligence -->
+                <div class="module-card" data-module="threat">
+                    <div class="module-header">
+                        <span class="module-icon">🛡️</span>
+                        <h3>Threat Intelligence</h3>
+                        <span class="module-status active">●</span>
+                    </div>
+                    <div class="module-body">
+                        <p>Détection et analyse des menaces de sécurité</p>
+                        <div class="module-stats">
+                            <div class="stat-item">
+                                <span class="stat-label">Alertes</span>
+                                <span class="stat-value" id="threat-alerts">--</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">Critiques</span>
+                                <span class="stat-value" id="threat-critical">--</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">Score</span>
+                                <span class="stat-value" id="threat-score">--</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="module-footer">
+                        <a href="/dashboard/improvements/threat" class="btn btn-sm btn-primary">Ouvrir →</a>
+                    </div>
+                </div>
+
+                <!-- Auto Scaling Pool -->
+                <div class="module-card" data-module="scaling">
+                    <div class="module-header">
+                        <span class="module-icon">📈</span>
+                        <h3>Auto Scaling</h3>
+                        <span class="module-status active">●</span>
+                    </div>
+                    <div class="module-body">
+                        <p>Mise à l'échelle automatique des ressources</p>
+                        <div class="module-stats">
+                            <div class="stat-item">
+                                <span class="stat-label">Instances</span>
+                                <span class="stat-value" id="scaling-instances">--</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">CPU</span>
+                                <span class="stat-value" id="scaling-cpu">--</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">RAM</span>
+                                <span class="stat-value" id="scaling-ram">--</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="module-footer">
+                        <a href="/dashboard/improvements/scaling" class="btn btn-sm btn-primary">Ouvrir →</a>
+                    </div>
+                </div>
+
+                <!-- 3DS Solver -->
+                <div class="module-card" data-module="threeds">
+                    <div class="module-header">
+                        <span class="module-icon">🔐</span>
+                        <h3>3DS Solver</h3>
+                        <span class="module-status active">●</span>
+                    </div>
+                    <div class="module-body">
+                        <p>Résolution automatique des challenges 3D Secure</p>
+                        <div class="module-stats">
+                            <div class="stat-item">
+                                <span class="stat-label">Challenges</span>
+                                <span class="stat-value" id="threeds-challenges">--</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">Résolus</span>
+                                <span class="stat-value" id="threeds-solved">--</span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-label">Taux</span>
+                                <span class="stat-value" id="threeds-rate">--</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="module-footer">
+                        <a href="/dashboard/improvements/threeds" class="btn btn-sm btn-primary">Ouvrir →</a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Activity Timeline -->
+            <div class="activity-section">
+                <h2>Activité Récente</h2>
+                <div class="activity-timeline" id="activity-timeline">
+                    <!-- Dynamically populated -->
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Scripts -->
+    <script src="/static/js/websocket-client.js"></script>
+    <script src="/static/js/improvements-dashboard.js"></script>
+</body>
+</html>

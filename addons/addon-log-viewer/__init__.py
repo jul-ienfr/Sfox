@@ -12,13 +12,20 @@ from typing import Dict, Any, Optional, List
 from datetime import datetime
 import threading
 
+# Utilisation des utilitaires communs
+from addons.common import get_addon_paths, load_config, save_config, setup_logger
+
 # Configuration de l'addon
 ADDON_NAME = "addon-log-viewer"
 ADDON_VERSION = "1.0.0"
 
-# Chemins relatifs depuis la racine du projet
-_ROOT = Path(__file__).parent.parent.parent
-_DATA_DIR = _ROOT / "data"
+# Chemins utilisant les utilitaires communs
+_paths = get_addon_paths(__file__)
+_ADDON_DIR = _paths["addon_dir"]
+_BASE_DIR = _paths["base_dir"]
+_DATA_DIR = _paths["data_dir"]
+_ROOT = _BASE_DIR  # Alias pour compatibilité
+_logger = setup_logger("addon-log-viewer")
 
 # Stockage des logs en mémoire
 _LOG_BUFFER = []
@@ -238,6 +245,106 @@ def on_unload():
     add_log("info", f"[{ADDON_NAME}] Log Viewer unloaded", ADDON_NAME)
 
 
+def read_log_file(file_path: str, tail_lines: int = 100) -> Dict[str, Any]:
+    """
+    Lit un fichier de log depuis le système de fichiers.
+    
+    Args:
+        file_path: Chemin vers le fichier log
+        tail_lines: Nombre de lignes à lire depuis la fin
+    
+    Returns:
+        Dict avec les lignes du fichier
+    """
+    path = Path(file_path)
+    if not path.is_absolute():
+        path = _DATA_DIR / file_path
+    
+    if not path.exists():
+        return {"error": f"File not found: {file_path}"}
+    
+    try:
+        with open(path, "r", encoding="utf-8", errors="replace") as f:
+            lines = f.readlines()
+        
+        # Prendre les N dernières lignes
+        lines = lines[-tail_lines:]
+        
+        # Parser les logs si possible
+        parsed_logs = []
+        for line in lines:
+            line = line.strip()
+            if not line:
+                continue
+            
+            # Essayer de parser comme JSON
+            if line.startswith("{"):
+                try:
+                    parsed_logs.append(json.loads(line))
+                    continue
+                except json.JSONDecodeError:
+                    pass
+            
+            # Format texte standard
+            parsed_logs.append({
+                "raw": line,
+                "timestamp": datetime.now().isoformat()
+            })
+        
+        return {
+            "success": True,
+            "file": str(path),
+            "lines": len(parsed_logs),
+            "logs": parsed_logs
+        }
+    
+    except Exception as e:
+        return {"error": str(e)}
+
+
+def list_log_files() -> Dict[str, Any]:
+    """
+    Liste tous les fichiers log disponibles.
+    
+    Returns:
+        Dict avec la liste des fichiers
+    """
+    log_files = []
+    
+    # Chercher dans data/
+    if _DATA_DIR.exists():
+        for pattern in ["*.log", "*.jsonl", "*_log.json", "*_audit.jsonl"]:
+            for f in _DATA_DIR.glob(pattern):
+                log_files.append({
+                    "name": f.name,
+                    "path": str(f),
+                    "size_bytes": f.stat().st_size,
+                    "modified_at": datetime.fromtimestamp(f.stat().st_mtime).isoformat()
+                })
+    
+    return {
+        "success": True,
+        "files": sorted(log_files, key=lambda x: x["modified_at"], reverse=True)
+    }
+
+
+def register(register_hook):
+    """Enregistrement add-on."""
+    on_load()
+    
+    # Enregistrer les hooks si disponible
+    if callable(register_hook):
+        register_hook("after_run", lambda **kw: add_log(
+            "info", f"Run completed: {kw.get('profile', 'unknown')}", "checkout"
+        ))
+        register_hook("on_checkout_success", lambda **kw: add_log(
+            "success", f"Checkout success: {kw.get('profile', 'unknown')}", "checkout"
+        ))
+        register_hook("on_checkout_failure", lambda **kw: add_log(
+            "error", f"Checkout failed: {kw.get('error', 'unknown')}", "checkout"
+        ))
+
+
 # Export des fonctions publiques
 __all__ = [
     "get_manifest",
@@ -249,6 +356,9 @@ __all__ = [
     "clear_logs",
     "export_logs",
     "get_stats",
+    "read_log_file",
+    "list_log_files",
+    "register",
     "on_load",
     "on_unload"
 ]

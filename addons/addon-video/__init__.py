@@ -10,9 +10,15 @@ import os
 import json
 from pathlib import Path
 
-_ADDON_DIR = Path(__file__).resolve().parent
-_BASE_DIR = _ADDON_DIR.parent.parent
-_CONFIG_PATH = _BASE_DIR / "data" / "addon_video_config.json"
+# Utilisation des utilitaires communs
+from addons.common import get_addon_paths, load_config as load_json_config, save_config, setup_logger
+
+_paths = get_addon_paths(__file__)
+_ADDON_DIR = _paths["addon_dir"]
+_BASE_DIR = _paths["base_dir"]
+_DATA_DIR = _paths["data_dir"]
+_CONFIG_PATH = _DATA_DIR / "addon_video_config.json"
+_logger = setup_logger("addon-video")
 
 
 def _load_config():

@@ -1,0 +1,508 @@
+{
+  "addons": {
+    "addon-ai-assistant": {
+      "name": "addon-ai-assistant",
+      "enabled": true,
+      "path": "addons\\addon-ai-assistant",
+      "description": "Assistant IA multi-provider pour analyse, suggestions et chat",
+      "version": "1.0.0",
+      "author": ""
+    },
+    "addon-ai-ml": {
+      "name": "addon-ai-ml",
+      "enabled": true,
+      "path": "addons\\addon-ai-ml",
+      "description": "Intelligence Artificielle et Machine Learning - Prédictions, recommandations, détection d'anomalies",
+      "version": "1.0.0",
+      "author": "Camoufox Team"
+    },
+    "addon-analytics": {
+      "name": "addon-analytics",
+      "enabled": true,
+      "path": "addons\\addon-analytics",
+      "description": "Analytics avancé : stats, KPIs, graphiques, heatmaps, tendances",
+      "version": "1.0.0",
+      "author": "Camoufox Team"
+    },
+    "addon-api": {
+      "name": "addon-api",
+      "enabled": true,
+      "path": "addons\\addon-api",
+      "description": "API REST, rate limiting, health check",
+      "version": "1.0.0",
+      "author": ""
+    },
+    "addon-api-framework": {
+      "name": "addon-api-framework",
+      "enabled": true,
+      "path": "addons\\addon-api-framework",
+      "description": "Generic API framework with JWT auth, rate limiting, WebSocket and CORS support",
+      "version": "1.0.0",
+      "author": "Swiftfox Team"
+    },
+    "addon-arbitrage": {
+      "name": "addon-arbitrage",
+      "enabled": true,
+      "path": "addons\\addon-arbitrage",
+      "description": "Scanne les catalogues de sites e-commerce, compare les prix entre plateformes, calcule la marge potentielle et déclenche automatiquement l'achat si rentable",
+      "version": "1.0.0",
+      "author": "Camoufox_Optimizer"
+    },
+    "addon-audit": {
+      "name": "addon-audit",
+      "enabled": true,
+      "path": "addons\\addon-audit",
+      "description": "Audit trail (actions, résultats, horodatage)",
+      "version": "1.0.0",
+      "author": ""
+    },
+    "addon-autocomplete": {
+      "name": "addon-autocomplete",
+      "enabled": true,
+      "path": "addons\\addon-autocomplete",
+      "description": "Champs autocomplete (section 38) : attente après fill pour dropdown navigateur (adresse, ville, email, etc.)",
+      "version": "1.0.0",
+      "author": ""
+    },
+    "addon-automation": {
+      "name": "addon-automation",
+      "enabled": true,
+      "path": "addons\\addon-automation",
+      "description": "Workflow automation with triggers, conditions, and actions",
+      "version": "1.0.0",
+      "author": "Camoufox Team"
+    },
+    "addon-browser-stealth": {
+      "name": "addon-browser-stealth",
+      "enabled": true,
+      "path": "addons\\addon-browser-stealth",
+      "description": "Browser fingerprint randomization and session pool management for anti-detection",
+      "version": "1.0.0",
+      "author": "Swiftfox Team"
+    },
+    "addon-browser-use": {
+      "name": "addon-browser-use",
+      "enabled": true,
+      "path": "addons\\addon-browser-use",
+      "description": "Self-healing de sélecteurs et auto-exploration checkout via Browser Use + LLM",
+      "version": "1.0.0",
+      "author": ""
+    },
+    "addon-business-intel": {
+      "name": "addon-business-intel",
+      "enabled": true,
+      "path": "addons\\addon-business-intel",
+      "description": "Analytics business - ROI, KPIs, forecasting, executive dashboards",
+      "version": "1.0.0",
+      "author": "Camoufox Team"
+    },
+    "addon-captcha": {
+      "name": "addon-captcha",
+      "enabled": true,
+      "path": "addons\\addon-captcha",
+      "description": "Solveurs CAPTCHA (2Captcha, Anti-Captcha, reCAPTCHA audio)",
+      "version": "1.0.0",
+      "author": ""
+    },
+    "addon-card-checker": {
+      "name": "addon-card-checker",
+      "enabled": true,
+      "path": "addons\\addon-card-checker",
+      "description": "Core module for payment card testing and validation",
+      "version": "1.0.0",
+      "author": "Camoufox Team"
+    },
+    "addon-card-checker-3ds": {
+      "name": "addon-card-checker-3ds",
+      "enabled": true,
+      "path": "addons\\addon-card-checker-3ds",
+      "description": "3D Secure handling module for Card Checker",
+      "version": "1.0.0",
+      "author": "Camoufox Team"
+    },
+    "addon-card-checker-balance": {
+      "name": "addon-card-checker-balance",
+      "enabled": true,
+      "path": "addons\\addon-card-checker-balance",
+      "description": "Balance discovery module for Card Checker",
+      "version": "1.0.0",
+      "author": "Camoufox Team"
+    },
+    "addon-card-checker-bank": {
+      "name": "addon-card-checker-bank",
+      "enabled": true,
+      "path": "addons\\addon-card-checker-bank",
+      "description": "BIN database, bank patterns, and issuer intelligence for card checking",
+      "version": "1.0.0",
+      "author": "Camoufox Team"
+    },
+    "addon-card-checker-cooldown": {
+      "name": "addon-card-checker-cooldown",
+      "enabled": true,
+      "path": "addons\\addon-card-checker-cooldown",
+      "description": "Rate limiting and anti-velocity module for Card Checker",
+      "version": "1.0.0",
+      "author": "Camoufox Team"
+    },
+    "addon-card-checker-identity": {
+      "name": "addon-card-checker-identity",
+      "enabled": true,
+      "path": "addons\\addon-card-checker-identity",
+      "description": "Identity generation and management for card testing - generates realistic identities (name, address, phone, email) matching card country/locale with pool rotation",
+      "version": "1.0.0",
+      "author": "Camoufox Team"
+    },
+    "addon-card-checker-stealth": {
+      "name": "addon-card-checker-stealth",
+      "enabled": true,
+      "path": "addons\\addon-card-checker-stealth",
+      "description": "Anti-detection and pre-warming module for Card Checker",
+      "version": "1.0.0",
+      "author": "Camoufox Team"
+    },
+    "addon-cookie-consent": {
+      "name": "addon-cookie-consent",
+      "enabled": true,
+      "path": "addons\\addon-cookie-consent",
+      "description": "Bannières cookies / consentement GDPR : détection et step accept_cookies en phase 1 (skip_if_not_found)",
+      "version": "1.0.0",
+      "author": ""
+    },
+    "addon-cost-tracking": {
+      "name": "addon-cost-tracking",
+      "enabled": true,
+      "path": "addons\\addon-cost-tracking",
+      "description": "Track costs for proxies, captcha solving, and calculate ROI",
+      "version": "1.0.0",
+      "author": "Camoufox Team"
+    },
+    "addon-dashboard": {
+      "name": "addon-dashboard",
+      "enabled": true,
+      "path": "addons\\addon-dashboard",
+      "description": "Page web (résumé, graphique 7 j, historique) ; filtres profil/statut/période/URL ; /api/status, /api/export/csv, /api/export/json ; CORS (OPTIONS preflight) ; run_dashboard_server, stop_dashboard_server",
+      "version": "1.0.0",
+      "author": ""
+    },
+    "addon-database": {
+      "name": "addon-database",
+      "enabled": true,
+      "path": "addons\\addon-database",
+      "description": "Gestion avancée des données - SQLite, ETL, Query Builder, Backup/Restore",
+      "version": "1.0.0",
+      "author": "Camoufox Team"
+    },
+    "addon-database-orm": {
+      "name": "addon-database-orm",
+      "enabled": true,
+      "path": "addons\\addon-database-orm",
+      "description": "Generic database backend with SQLAlchemy ORM, connection pooling and async support",
+      "version": "1.0.0",
+      "author": "Swiftfox Team"
+    },
+    "addon-devops": {
+      "name": "addon-devops",
+      "enabled": true,
+      "path": "addons\\addon-devops",
+      "description": "Intégration CI/CD, Docker, déploiement et monitoring système",
+      "version": "1.0.0",
+      "author": "Camoufox Team"
+    },
+    "addon-diff": {
+      "name": "addon-diff",
+      "enabled": true,
+      "path": "addons\\addon-diff",
+      "description": "Diff et merge entre deux site_config (diff_config, merge_config)",
+      "version": "1.0.0",
+      "author": ""
+    },
+    "addon-email": {
+      "name": "addon-email",
+      "enabled": true,
+      "path": "addons\\addon-email",
+      "description": "Generic email management with IMAP, OAuth, and parsing capabilities",
+      "version": "1.0.0",
+      "author": "Camoufox Team"
+    },
+    "addon-errors": {
+      "name": "addon-errors",
+      "enabled": true,
+      "path": "addons\\addon-errors",
+      "description": "Analyse d'erreurs : patterns, suggestions de fix, timeline, grouping",
+      "version": "1.0.0",
+      "author": "Camoufox Team"
+    },
+    "addon-fingerprint": {
+      "name": "addon-fingerprint",
+      "enabled": true,
+      "path": "addons\\addon-fingerprint",
+      "description": "Gestion fingerprints : génération, rotation, tests anti-détection, comparaison",
+      "version": "1.0.0",
+      "author": "Camoufox Team"
+    },
+    "addon-gamification": {
+      "name": "addon-gamification",
+      "enabled": true,
+      "path": "addons\\addon-gamification",
+      "description": "Système de points, badges, leaderboards et récompenses",
+      "version": "1.0.0",
+      "author": "Camoufox Team"
+    },
+    "addon-i18n": {
+      "name": "addon-i18n",
+      "enabled": true,
+      "path": "addons\\addon-i18n",
+      "description": "Internationalisation (messages par locale)",
+      "version": "1.0.0",
+      "author": ""
+    },
+    "addon-json-editor": {
+      "name": "addon-json-editor",
+      "enabled": true,
+      "path": "addons\\addon-json-editor",
+      "description": "Universal JSON editor with Monaco Editor",
+      "version": "1.0.0",
+      "author": "Camoufox Team"
+    },
+    "addon-lint": {
+      "name": "addon-lint",
+      "enabled": true,
+      "path": "addons\\addon-lint",
+      "description": "Lint de config, détection code mort, doublons",
+      "version": "1.0.0",
+      "author": ""
+    },
+    "addon-log-viewer": {
+      "name": "addon-log-viewer",
+      "enabled": true,
+      "path": "addons\\addon-log-viewer",
+      "description": "Visionneuse de logs en temps réel avec filtrage et export",
+      "version": "1.0.0",
+      "author": "Camoufox Team"
+    },
+    "addon-ml-predictor": {
+      "name": "addon-ml-predictor",
+      "enabled": true,
+      "path": "addons\\addon-ml-predictor",
+      "description": "Generic ML prediction framework with multiple model types and auto-training",
+      "version": "1.0.0",
+      "author": "Swiftfox Team"
+    },
+    "addon-mobile": {
+      "name": "addon-mobile",
+      "enabled": true,
+      "path": "addons\\addon-mobile",
+      "description": "Mode mobile (section 39) : sélecteurs alternatifs (selector_mobile, selector_alt_mobile) lorsque le profil est mobile",
+      "version": "1.0.0",
+      "author": ""
+    },
+    "addon-monitoring": {
+      "name": "addon-monitoring",
+      "enabled": true,
+      "path": "addons\\addon-monitoring",
+      "description": "Surveillance dispo produit + métriques/statistiques",
+      "version": "1.0.0",
+      "author": ""
+    },
+    "addon-notifications": {
+      "name": "addon-notifications",
+      "enabled": true,
+      "path": "addons\\addon-notifications",
+      "description": "Notifications (email, Discord, etc.) et webhooks",
+      "version": "1.0.0",
+      "author": ""
+    },
+    "addon-orchestration": {
+      "name": "addon-orchestration",
+      "enabled": true,
+      "path": "addons\\addon-orchestration",
+      "description": "Gestion multi-instances, load balancing, failover automatique et synchronisation d'état",
+      "version": "1.0.0",
+      "author": "Camoufox Team"
+    },
+    "addon-packaging": {
+      "name": "addon-packaging",
+      "enabled": true,
+      "path": "addons\\addon-packaging",
+      "description": "Scripts packaging / déploiement (PyInstaller, Docker)",
+      "version": "1.0.0",
+      "author": ""
+    },
+    "addon-performance-monitor": {
+      "name": "addon-performance-monitor",
+      "enabled": true,
+      "path": "addons\\addon-performance-monitor",
+      "description": "Moniteur de performance système en temps réel avec graphiques",
+      "version": "1.0.0",
+      "author": "Camoufox Team"
+    },
+    "addon-profiles-manager": {
+      "name": "addon-profiles-manager",
+      "enabled": true,
+      "path": "addons\\addon-profiles-manager",
+      "description": "Gestion des profils : CRUD, import/export, tags, favoris, bulk edit",
+      "version": "1.0.0",
+      "author": "Camoufox Team"
+    },
+    "addon-promo-coupon": {
+      "name": "addon-promo-coupon",
+      "enabled": true,
+      "path": "addons\\addon-promo-coupon",
+      "description": "Codes promo / coupon (section 40) : step apply_promo_code, champs promo_code_input / promo_code_apply_button, valeur identity.promo_code",
+      "version": "1.0.0",
+      "author": ""
+    },
+    "addon-proxy": {
+      "name": "addon-proxy",
+      "enabled": true,
+      "path": "addons\\addon-proxy",
+      "description": "Gestion avancée des proxies (rotation, validation)",
+      "version": "1.0.0",
+      "author": ""
+    },
+    "addon-proxy-manager": {
+      "name": "addon-proxy-manager",
+      "enabled": true,
+      "path": "addons\\addon-proxy-manager",
+      "description": "Generic proxy rotation and management with health checking and analytics",
+      "version": "1.0.0",
+      "author": "Swiftfox Team"
+    },
+    "addon-queue": {
+      "name": "addon-queue",
+      "enabled": true,
+      "path": "addons\\addon-queue",
+      "description": "Gestion de file (URLs, ordre, priorité)",
+      "version": "1.0.0",
+      "author": ""
+    },
+    "addon-recorder": {
+      "name": "addon-recorder",
+      "enabled": true,
+      "path": "addons\\addon-recorder",
+      "description": "Site Recorder : enregistrement sessions, conversion en config, galerie",
+      "version": "1.0.0",
+      "author": "Camoufox Team"
+    },
+    "addon-refund": {
+      "name": "addon-refund",
+      "enabled": true,
+      "path": "addons\\addon-refund",
+      "description": "Gestion globale des remboursements pour tous les checkouts",
+      "version": "1.0.0",
+      "author": "Camoufox Team"
+    },
+    "addon-reporting": {
+      "name": "addon-reporting",
+      "enabled": true,
+      "path": "addons\\addon-reporting",
+      "description": "Reports, exports and analytics",
+      "version": "1.0.0",
+      "author": "Camoufox Team"
+    },
+    "addon-sandbox": {
+      "name": "addon-sandbox",
+      "enabled": true,
+      "path": "addons\\addon-sandbox",
+      "description": "Environnement de test isolé pour dry-run, mock API, tests A/B et profiling performance. Permet de tester les configurations sans exécution réelle.",
+      "version": "1.0.0",
+      "author": ""
+    },
+    "addon-scheduler": {
+      "name": "addon-scheduler",
+      "enabled": true,
+      "path": "addons\\addon-scheduler",
+      "description": "Planification et scheduling de checkouts",
+      "version": "1.0.0",
+      "author": "Camoufox Team"
+    },
+    "addon-screenshots": {
+      "name": "addon-screenshots",
+      "enabled": true,
+      "path": "addons\\addon-screenshots",
+      "description": "Gestion screenshots : capture, galerie, extraction, cleanup automatique",
+      "version": "1.0.0",
+      "author": "Camoufox Team"
+    },
+    "addon-security": {
+      "name": "addon-security",
+      "enabled": true,
+      "path": "addons\\addon-security",
+      "description": "Authentication, permissions and audit trail",
+      "version": "1.0.0",
+      "author": "Camoufox Team"
+    },
+    "addon-sms": {
+      "name": "addon-sms",
+      "enabled": true,
+      "path": "addons\\addon-sms",
+      "description": "Generic SMS management with virtual numbers and OTP extraction",
+      "version": "1.0.0",
+      "author": "Camoufox Team"
+    },
+    "addon-sniper": {
+      "name": "addon-sniper",
+      "enabled": true,
+      "path": "addons\\addon-sniper",
+      "description": "Bot sniper pour achats instantanés dès disponibilité produit (drops, restocks). Monitoring + checkout ultra-rapide.",
+      "version": "1.0.0",
+      "author": "Camoufox_Optimizer"
+    },
+    "addon-system-monitor": {
+      "name": "addon-system-monitor",
+      "enabled": true,
+      "path": "addons\\addon-system-monitor",
+      "description": "System monitoring, auto-healing, analytics and cost tracking",
+      "version": "1.0.0",
+      "author": "Swiftfox Team"
+    },
+    "addon-task-orchestrator": {
+      "name": "addon-task-orchestrator",
+      "enabled": true,
+      "path": "addons\\addon-task-orchestrator",
+      "description": "Priority-based task orchestration with parallel execution and auto-scaling worker pools",
+      "version": "1.0.0",
+      "author": "Swiftfox Team"
+    },
+    "addon-telemetry": {
+      "name": "addon-telemetry",
+      "enabled": true,
+      "path": "addons\\addon-telemetry",
+      "description": "Télémétrie optionnelle (anonyme, agrégée)",
+      "version": "1.0.0",
+      "author": ""
+    },
+    "addon-test-selectors": {
+      "name": "addon-test-selectors",
+      "enabled": true,
+      "path": "addons\\addon-test-selectors",
+      "description": "Test des sélecteurs à la demande, validation config vs site en direct",
+      "version": "1.0.0",
+      "author": ""
+    },
+    "addon-testing": {
+      "name": "addon-testing",
+      "enabled": true,
+      "path": "addons\\addon-testing",
+      "description": "Suite de tests et QA - Test runner, coverage, performance testing",
+      "version": "1.0.0",
+      "author": "Camoufox Team"
+    },
+    "addon-themes": {
+      "name": "addon-themes",
+      "enabled": true,
+      "path": "addons\\addon-themes",
+      "description": "Theme customization and accessibility",
+      "version": "1.0.0",
+      "author": "Camoufox Team"
+    },
+    "addon-video": {
+      "name": "addon-video",
+      "enabled": true,
+      "path": "addons\\addon-video",
+      "description": "Enregistrement vidéo de session",
+      "version": "1.0.0",
+      "author": ""
+    }
+  }
+}

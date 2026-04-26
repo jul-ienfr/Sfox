@@ -12,6 +12,7 @@ Fonctionnalités:
 """
 
 import json
+import logging
 import time
 import threading
 import uuid
@@ -20,11 +21,18 @@ from datetime import datetime, timedelta
 from typing import Dict, Any, List, Optional
 from dataclasses import dataclass, field, asdict
 
-_ADDON_DIR = Path(__file__).resolve().parent
-_BASE_DIR = _ADDON_DIR.parent.parent
+# Utilisation des utilitaires communs
+from addons.common import get_addon_paths, load_config, save_config, setup_logger
+
+_paths = get_addon_paths(__file__)
+_ADDON_DIR = _paths["addon_dir"]
+_BASE_DIR = _paths["base_dir"]
+_DATA_DIR = _paths["data_dir"]
+_logger = setup_logger("addon-orchestration")
 _DATA_DIR = _BASE_DIR / "data"
 _INSTANCES_PATH = _DATA_DIR / "orchestration_instances.json"
 _CONFIG_PATH = _DATA_DIR / "orchestration_config.json"
+_logger = logging.getLogger("addon-orchestration")
 
 # État global
 _instances: Dict[str, Dict] = {}
@@ -355,24 +363,100 @@ def auto_failover_check() -> Dict[str, Any]:
 
 def sync_state() -> Dict[str, Any]:
     """
-    Synchronise l'état entre les instances.
+    Synchronise l'état entre les instances via HTTP.
+    Envoie l'état local à toutes les instances distantes et reçoit leur état.
     """
     if not _config.get("sync_enabled", True):
         return {"success": False, "error": "Sync désactivée"}
     
+    local_id = _config.get("instance_id", "local")
     state = {
         "timestamp": datetime.now().isoformat(),
+        "instance_id": local_id,
         "instances": _instances,
-        "config": _config
+        "config": {k: v for k, v in _config.items() if k not in ["sync_secret"]}
     }
     
-    # En production, ceci enverrait l'état aux autres instances
-    # Pour l'instant, on retourne juste l'état local
+    sync_results = {
+        "local_id": local_id,
+        "synced": [],
+        "failed": [],
+        "received_states": []
+    }
+    
+    # Envoyer l'état à chaque instance distante
+    for instance_id, instance in _instances.items():
+        if instance_id == local_id:
+            continue  # Ne pas se syncer avec soi-même
+        
+        endpoint = instance.get("endpoint", "")
+        if not endpoint:
+            continue
+        
+        sync_url = f"{endpoint.rstrip('/')}/api/orchestration/sync"
+        
+        try:
+            import urllib.request
+            import ssl
+            
+            # Préparer la requête
+            data = json.dumps(state).encode("utf-8")
+            req = urllib.request.Request(
+                sync_url,
+                data=data,
+                headers={
+                    "Content-Type": "application/json",
+                    "X-Sync-Secret": _config.get("sync_secret", ""),
+                    "X-Instance-ID": local_id
+                },
+                method="POST"
+            )
+            
+            # Ignorer les erreurs SSL pour les instances locales
+            ctx = ssl.create_default_context()
+            ctx.check_hostname = False
+            ctx.verify_mode = ssl.CERT_NONE
+            
+            with urllib.request.urlopen(req, timeout=5, context=ctx) as resp:
+                response_data = json.loads(resp.read().decode("utf-8"))
+                sync_results["synced"].append(instance_id)
+                
+                # Récupérer l'état distant si disponible
+                if "state" in response_data:
+                    remote_state = response_data["state"]
+                    sync_results["received_states"].append({
+                        "instance_id": instance_id,
+                        "timestamp": remote_state.get("timestamp"),
+                        "instances_count": len(remote_state.get("instances", {}))
+                    })
+                    
+                    # Merger les instances distantes dans notre état
+                    for remote_id, remote_inst in remote_state.get("instances", {}).items():
+                        if remote_id not in _instances:
+                            _instances[remote_id] = remote_inst
+                            _instances[remote_id]["discovered_via"] = instance_id
+                            
+        except urllib.error.URLError as e:
+            sync_results["failed"].append({
+                "instance_id": instance_id,
+                "error": f"Network error: {str(e)}"
+            })
+        except Exception as e:
+            sync_results["failed"].append({
+                "instance_id": instance_id,
+                "error": str(e)
+            })
+    
+    # Sauvegarder les instances mises à jour
+    _save_instances()
     
     return {
-        "success": True,
+        "success": len(sync_results["failed"]) == 0 or len(sync_results["synced"]) > 0,
         "state_size": len(json.dumps(state)),
-        "instances_count": len(_instances)
+        "instances_count": len(_instances),
+        "synced_count": len(sync_results["synced"]),
+        "failed_count": len(sync_results["failed"]),
+        "details": sync_results
     }
 
 

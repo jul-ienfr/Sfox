@@ -21,11 +21,46 @@ from datetime import datetime
 from typing import Dict, Any, List, Optional
 from dataclasses import dataclass, field, asdict
 
-_ADDON_DIR = Path(__file__).resolve().parent
-_BASE_DIR = _ADDON_DIR.parent.parent
+# Utilisation des utilitaires communs
+from addons.common import get_addon_paths, load_config, save_config, setup_logger
+
+_paths = get_addon_paths(__file__)
+_ADDON_DIR = _paths["addon_dir"]
+_BASE_DIR = _paths["base_dir"]
+_DATA_DIR = _paths["data_dir"]
+_CONFIG_PATH = _DATA_DIR / "addon_testing_config.json"
 _TESTS_DIR = _BASE_DIR / "tests"
-_REPORTS_DIR = _BASE_DIR / "data" / "test_reports"
+_REPORTS_DIR = _DATA_DIR / "test_reports"
 _COVERAGE_FILE = _BASE_DIR / ".coverage"
+_logger = setup_logger("addon-testing")
+
+# Configuration par défaut
+_config: Dict[str, Any] = {
+    "test_timeout_seconds": 300,
+    "benchmark_iterations": 10,
+    "performance_test_iterations": 10,
+    "output_truncation_chars": 5000,
+    "coverage_enabled": True,
+    "parallel_tests": False,
+    "max_parallel_workers": 4
+}
+
+
+def _load_testing_config():
+    """Charge la configuration depuis le fichier JSON."""
+    global _config
+    if _CONFIG_PATH.exists():
+        try:
+            with open(_CONFIG_PATH, "r", encoding="utf-8") as f:
+                loaded = json.load(f)
+                _config.update(loaded)
+        except Exception as e:
+            import logging
+            logging.getLogger("addon-testing").warning(f"Erreur chargement config: {e}")
+
+
+# Charger la config au démarrage
+_load_testing_config()
 
 # État des tests
 _test_state: Dict[str, Any] = {
@@ -391,9 +426,112 @@ def run_performance_test(
 def benchmark(func_name: str, args: List = None, kwargs: Dict = None, iterations: int = 100) -> Dict[str, Any]:
     """
     Benchmark une fonction spécifique.
+    
+    func_name peut être:
+    - Un nom simple (cherche dans les modules du projet)
+    - Un chemin complet (ex: "src.injection_engine.fill_field")
+    - Un module:fonction (ex: "json:dumps")
     """
-    # Note: En production, ceci importerait et exécuterait la vraie fonction
-    return run_performance_test(iterations=iterations)
+    import importlib
+    import sys
+    
+    args = args or []
+    kwargs = kwargs or {}
+    
+    # Essayer de résoudre la fonction
+    func = None
+    module_name = None
+    function_name = func_name
+    
+    # Format module:fonction
+    if ":" in func_name:
+        module_name, function_name = func_name.rsplit(":", 1)
+    # Format module.fonction
+    elif "." in func_name:
+        parts = func_name.rsplit(".", 1)
+        module_name, function_name = parts[0], parts[1]
+    
+    try:
+        if module_name:
+            # Ajouter src au path si nécessaire
+            src_path = str(Path(__file__).parent.parent.parent / "src")
+            if src_path not in sys.path:
+                sys.path.insert(0, src_path)
+            
+            # Importer le module
+            module = importlib.import_module(module_name)
+            func = getattr(module, function_name)
+        else:
+            # Chercher dans les builtins ou modules communs
+            import builtins
+            if hasattr(builtins, function_name):
+                func = getattr(builtins, function_name)
+            else:
+                return {
+                    "success": False,
+                    "error": f"Fonction non trouvée: {func_name}",
+                    "hint": "Utilisez le format 'module:fonction' ou 'module.fonction'"
+                }
+    except ImportError as e:
+        return {
+            "success": False,
+            "error": f"Module non trouvé: {module_name}",
+            "details": str(e)
+        }
+    except AttributeError as e:
+        return {
+            "success": False,
+            "error": f"Fonction '{function_name}' non trouvée dans '{module_name}'",
+            "details": str(e)
+        }
+    
+    # Exécuter le benchmark
+    results = []
+    errors = []
+    
+    for i in range(iterations):
+        start = time.time()
+        try:
+            func(*args, **kwargs)
+            duration_ms = (time.time() - start) * 1000
+            results.append(duration_ms)
+        except Exception as e:
+            errors.append({"iteration": i, "error": str(e)})
+            if len(errors) >= 10:  # Arrêter après 10 erreurs
+                break
+    
+    if not results:
+        return {
+            "success": False,
+            "function": func_name,
+            "error": "Aucune exécution réussie",
+            "errors": errors
+        }
+    
+    # Statistiques
+    avg = sum(results) / len(results)
+    min_val = min(results)
+    max_val = max(results)
+    variance = sum((x - avg) ** 2 for x in results) / len(results)
+    std_dev = variance ** 0.5
+    
+    return {
+        "success": True,
+        "function": func_name,
+        "iterations": len(results),
+        "failed_iterations": len(errors),
+        "results_ms": results[:20] if len(results) > 20 else results,  # Limiter pour le JSON
+        "statistics": {
+            "average_ms": round(avg, 4),
+            "min_ms": round(min_val, 4),
+            "max_ms": round(max_val, 4),
+            "std_dev_ms": round(std_dev, 4),
+            "median_ms": round(sorted(results)[len(results) // 2], 4),
+            "p95_ms": round(sorted(results)[int(len(results) * 0.95)], 4) if len(results) >= 20 else None,
+            "p99_ms": round(sorted(results)[int(len(results) * 0.99)], 4) if len(results) >= 100 else None
+        },
+        "errors": errors[:5] if errors else []  # Limiter les erreurs affichées
+    }
 
 
 # ============================================================================

@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ML Predictor - SwiftFox</title>
+    <link rel="stylesheet" href="/static/css/main.css">
+    <link rel="stylesheet" href="/static/css/improvements.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+    <div class="improvements-page">
+        <div class="page-header">
+            <div class="header-left">
+                <a href="/dashboard/improvements" class="back-btn">← Retour</a>
+                <div class="header-title">
+                    <h1>🤖 ML Predictor</h1>
+                    <p>Prédictions intelligentes avec Machine Learning</p>
+                </div>
+            </div>
+            <div class="header-right">
+                <button class="btn btn-secondary" id="refresh-btn">🔄 Actualiser</button>
+                <button class="btn btn-primary" id="train-model-btn">🎓 Entraîner Modèle</button>
+            </div>
+        </div>
+
+        <!-- Stats Overview -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-icon">🎯</div>
+                <div class="stat-content">
+                    <div class="stat-value" id="ml-accuracy">--</div>
+                    <div class="stat-label">Précision</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">📊</div>
+                <div class="stat-content">
+                    <div class="stat-value" id="total-predictions">--</div>
+                    <div class="stat-label">Prédictions</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">📚</div>
+                <div class="stat-content">
+                    <div class="stat-value" id="training-samples">--</div>
+                    <div class="stat-label">Échantillons</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">⚡</div>
+                <div class="stat-content">
+                    <div class="stat-value" id="model-version">--</div>
+                    <div class="stat-label">Version Modèle</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="content-grid">
+            <!-- Prediction Panel -->
+            <div class="content-panel">
+                <div class="panel-header">
+                    <h2>Faire une Prédiction</h2>
+                </div>
+                <div class="panel-body">
+                    <form id="prediction-form">
+                        <div class="form-group">
+                            <label>BIN</label>
+                            <input type="text" id="pred-bin" class="form-control" placeholder="424242">
+                        </div>
+                        <div class="form-group">
+                            <label>Pays</label>
+                            <input type="text" id="pred-country" class="form-control" placeholder="US">
+                        </div>
+                        <div class="form-group">
+                            <label>Type de carte</label>
+                            <select id="pred-card-type" class="form-control">
+                                <option value="credit">Crédit</option>
+                                <option value="debit">Débit</option>
+                                <option value="prepaid">Prépayée</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Site cible</label>
+                            <input type="text" id="pred-site" class="form-control" placeholder="example.com">
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-block">🔮 Prédire le Succès</button>
+                    </form>
+
+                    <div id="prediction-result" class="prediction-result" style="display:none;">
+                        <h3>Résultat de Prédiction</h3>
+                        <div class="result-score">
+                            <div class="score-gauge">
+                                <canvas id="prediction-gauge"></canvas>
+                            </div>
+                            <div class="score-details">
+                                <div class="detail-item">
+                                    <span class="detail-label">Probabilité de succès</span>
+                                    <span class="detail-value" id="pred-probability">--</span>
+                                </div>
+                                <div class="detail-item">
+                                    <span class="detail-label">Confiance</span>
+                                    <span class="detail-value" id="pred-confidence">--</span>
+                                </div>
+                                <div class="detail-item">
+                                    <span class="detail-label">Recommandation</span>
+                                    <span class="detail-value" id="pred-recommendation">--</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Model Performance -->
+            <div class="content-panel">
+                <div class="panel-header">
+                    <h2>Performance du Modèle</h2>
+                </div>
+                <div class="panel-body">
+                    <canvas id="model-performance-chart"></canvas>
+                </div>
+            </div>
+
+            <!-- Feature Importance -->
+            <div class="content-panel">
+                <div class="panel-header">
+                    <h2>Importance des Caractéristiques</h2>
+                </div>
+                <div class="panel-body">
+                    <canvas id="feature-importance-chart"></canvas>
+                </div>
+            </div>
+
+            <!-- Insights -->
+            <div class="content-panel">
+                <div class="panel-header">
+                    <h2>Insights ML</h2>
+                </div>
+                <div class="panel-body">
+                    <div id="ml-insights">
+                        <!-- Populated via JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Training History -->
+            <div class="content-panel full-width">
+                <div class="panel-header">
+                    <h2>Historique d'Entraînement</h2>
+                </div>
+                <div class="panel-body">
+                    <table class="data-table" id="training-history-table">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Version</th>
+                                <th>Échantillons</th>
+                                <th>Précision</th>
+                                <th>F1-Score</th>
+                                <th>Durée</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Populated via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/websocket-client.js"></script>
+    <script src="/static/js/ml-predictor.js"></script>
+</body>
+</html>

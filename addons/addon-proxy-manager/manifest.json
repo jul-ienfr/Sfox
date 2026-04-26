@@ -1,0 +1,8 @@
+{
+    "name": "addon-proxy-manager",
+    "version": "1.0.0",
+    "description": "Generic proxy rotation and management with health checking and analytics",
+    "author": "Swiftfox Team",
+    "dependencies": [],
+    "optional_dependencies": []
+}

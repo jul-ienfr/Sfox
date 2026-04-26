@@ -1,0 +1,7 @@
+# Optional: Choose one browser automation library
+
+# Recommended (best stealth features)
+camoufox>=0.2.0
+
+# Alternative (standard browser automation)
+# playwright>=1.40.0

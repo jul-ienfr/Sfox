@@ -1,0 +1,111 @@
+{
+  "xp_per_success": 100,
+  "xp_per_failure": 10,
+  "xp_per_level": 1000,
+  "speed_bonus_threshold_seconds": 60,
+  "speed_bonus_multiplier": 1.5,
+  "badges": {
+    "first_success": {
+      "id": "first_success",
+      "name": "Premier Succès",
+      "description": "Compléter votre premier checkout avec succès",
+      "icon": "🎯",
+      "xp": 100,
+      "rarity": "common"
+    },
+    "streak_3": {
+      "id": "streak_3",
+      "name": "En Feu",
+      "description": "3 succès consécutifs",
+      "icon": "🔥",
+      "xp": 150,
+      "rarity": "common"
+    },
+    "streak_10": {
+      "id": "streak_10",
+      "name": "Inarrêtable",
+      "description": "10 succès consécutifs",
+      "icon": "⚡",
+      "xp": 500,
+      "rarity": "rare"
+    },
+    "century": {
+      "id": "century",
+      "name": "Centurion",
+      "description": "100 checkouts complétés",
+      "icon": "💯",
+      "xp": 1000,
+      "rarity": "rare"
+    },
+    "perfectionist": {
+      "id": "perfectionist",
+      "name": "Perfectionniste",
+      "description": "Taux de succès > 90% (min 50 runs)",
+      "icon": "🏆",
+      "xp": 2000,
+      "rarity": "epic"
+    },
+    "speed_demon": {
+      "id": "speed_demon",
+      "name": "Speed Demon",
+      "description": "Checkout en moins de 30 secondes",
+      "icon": "🚀",
+      "xp": 300,
+      "rarity": "uncommon"
+    },
+    "night_owl": {
+      "id": "night_owl",
+      "name": "Noctambule",
+      "description": "Succès entre minuit et 5h",
+      "icon": "🦉",
+      "xp": 200,
+      "rarity": "uncommon"
+    },
+    "early_bird": {
+      "id": "early_bird",
+      "name": "Lève-tôt",
+      "description": "Succès entre 5h et 7h",
+      "icon": "🐦",
+      "xp": 200,
+      "rarity": "uncommon"
+    },
+    "multi_profile": {
+      "id": "multi_profile",
+      "name": "Maître des Profils",
+      "description": "Utiliser 5 profils différents",
+      "icon": "👥",
+      "xp": 400,
+      "rarity": "uncommon"
+    },
+    "legendary": {
+      "id": "legendary",
+      "name": "Légendaire",
+      "description": "1000 succès au total",
+      "icon": "👑",
+      "xp": 10000,
+      "rarity": "legendary"
+    }
+  },
+  "levels": [
+    {"level": 1, "name": "Débutant", "xp_required": 0},
+    {"level": 2, "name": "Apprenti", "xp_required": 100},
+    {"level": 3, "name": "Initié", "xp_required": 300},
+    {"level": 4, "name": "Confirmé", "xp_required": 600},
+    {"level": 5, "name": "Expert", "xp_required": 1000},
+    {"level": 6, "name": "Maître", "xp_required": 2000},
+    {"level": 7, "name": "Grand Maître", "xp_required": 4000},
+    {"level": 8, "name": "Champion", "xp_required": 7000},
+    {"level": 9, "name": "Légende", "xp_required": 10000},
+    {"level": 10, "name": "Mythique", "xp_required": 15000}
+  ],
+  "badge_thresholds": {
+    "streak_3": 3,
+    "streak_10": 10,
+    "century": 100,
+    "legendary": 1000,
+    "perfectionist_min_runs": 50,
+    "perfectionist_rate": 0.9,
+    "multi_profile_count": 5,
+    "speed_demon_seconds": 30
+  }
+}

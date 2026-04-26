@@ -1,0 +1,72 @@
+{
+  "name": "aggressive_prewarm",
+  "version": "1.0.0",
+  "description": "Plan de prewarm agressif - plus d'interactions pour sites avec forte détection",
+  "prewarm_steps": [
+    {
+      "action": "visit",
+      "url": "{{homepage_url}}",
+      "wait_min_ms": 3000,
+      "wait_max_ms": 6000,
+      "description": "Visite prolongée de la homepage"
+    },
+    {
+      "action": "mouse_random",
+      "count": 8,
+      "description": "Nombreux mouvements souris"
+    },
+    {
+      "action": "scroll",
+      "count": 5,
+      "description": "Scroll approfondi"
+    },
+    {
+      "action": "wait",
+      "min_ms": 2000,
+      "max_ms": 4000,
+      "description": "Pause lecture longue"
+    },
+    {
+      "action": "click",
+      "selector": "{{category_link}}",
+      "description": "Navigation vers catégorie"
+    },
+    {
+      "action": "wait",
+      "min_ms": 1500,
+      "max_ms": 3000,
+      "description": "Attente chargement"
+    },
+    {
+      "action": "scroll",
+      "count": 4,
+      "description": "Exploration de la catégorie"
+    },
+    {
+      "action": "browse",
+      "description": "Navigation naturelle supplémentaire"
+    },
+    {
+      "action": "mouse_random",
+      "count": 5,
+      "description": "Mouvements finaux"
+    },
+    {
+      "action": "wait",
+      "min_ms": 1000,
+      "max_ms": 2000,
+      "description": "Pause avant checkout"
+    }
+  ],
+  "variables": {
+    "homepage_url": {
+      "description": "URL de la page d'accueil",
+      "required": true
+    },
+    "category_link": {
+      "description": "Sélecteur CSS d'un lien de catégorie",
+      "required": false,
+      "default": "nav a[href*='category'], .menu a:first-child"
+    }
+  }
+}

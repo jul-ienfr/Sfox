@@ -1,0 +1,11 @@
+# Fichier de test - Format Pipe séparé
+# Format: number|month|year|cvv|holder
+
+4111111111111111|12|25|123|Jean Dupont
+5500000000000004|06|24|987|Marie Martin
+378282246310005|09|26|1234|Pierre Bernard
+6011111111111117|03|25|789|Sophie Petit
+3530111333300000|11|24|4567|Lucas Dubois
+4242424242424242|01|26|111|Claire Roux
+5555555555554444|08|25|222|Marc Lefevre
+371449635398431|12|27|3333|Isabelle Morel

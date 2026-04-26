@@ -14,6 +14,7 @@ Refactoring v2 (Sprint 0) :
 """
 
 import json
+import re
 import sys
 import time
 import uuid
@@ -34,11 +35,33 @@ from core.exceptions import (
 
 from recording_engine import EventCapture, KeyboardListener, PageHealthCheck, DialogHandler, FrameInjector
 
+# ========== BROWSER USE (graceful degradation) ==========
+def _try_browser_use(func_name: str, *args, **kwargs):
+    """Try Browser Use, return None if unavailable. Never blocks checkout."""
+    try:
+        from addons_loader import addons_loader
+        bu = addons_loader.get_addon("browser-use")
+        if not bu or not bu.get("module"):
+            return None
+        module = bu["module"]
+        if hasattr(module, "_is_available") and not module._is_available():
+            return None
+        func = getattr(module, func_name, None)
+        if not func:
+            return None
+        return func(*args, **kwargs)
+    except Exception:
+        return None
+
 # Repertoire des sessions hybrides
 HYBRID_SESSIONS_DIR = DATA_DIR / "hybrid_sessions"
 
 # Timeout par defaut pour l'attente d'action utilisateur (secondes)
 DEFAULT_HYBRID_TIMEOUT_SEC = 120
+
+# Repertoires pour snapshots DOM et rapports (#31)
+HYBRID_DOM_DIR = DATA_DIR / "hybrid_dom"
+HYBRID_REPORTS_DIR = DATA_DIR / "hybrid_reports"
 
 # Champs sensibles : capturer le type mais PAS la valeur
 SENSITIVE_FIELD_TYPES = {"card_number", "cvv", "password", "cc-number", "cc-csc"}
@@ -96,7 +119,8 @@ def _load_hybrid_keybindings() -> dict:
         if settings_path.exists():
             with open(settings_path, "r", encoding="utf-8") as f:
                 settings = json.load(f)
-            custom = settings.get("hybrid_keybindings", {})
+            hybrid = settings.get("hybrid", {})
+            custom = hybrid.get("hybrid_keybindings", {})
             if custom and isinstance(custom, dict):
                 for action in DEFAULT_KEYBINDINGS:
                     if action in custom and isinstance(custom[action], str):
@@ -267,6 +291,14 @@ def _build_learned_item(event: dict, step_name: str, phase: str) -> dict:
         "event": event,
         "timestamp": int(time.time() * 1000),
     }
+    # Checkbox: capturer l'etat coche (#18)
+    if interaction_type == "checkbox":
+        item["checked_state"] = event.get("checked", event.get("element_checked", True))
+        item["verification_method"] = "attribute" if event.get("element_type", "").lower() in ("checkbox", "radio") else "visual"
+    # Dropdown: capturer texte et index de l'option (#19)
+    if interaction_type == "dropdown":
+        item["selected_text"] = event.get("selectedText") or event.get("element_text", "")
+        item["selected_index"] = event.get("selectedIndex", -1)
     return item
 
 
@@ -887,6 +919,497 @@ def _step_by_step_pause(page, step_name: str, phase: str, action_result: str,
     return choice
 
 
+# ========== P2 - INTELLIGENCE ==========
+
+# Mapping CheckoutState → nom de phase config (#23)
+_STATE_TO_PHASE = {
+    "cart": "phase_1",
+    "shipping_info": "phase_2",
+    "shipping_method": "phase_3",
+    "billing_info": "phase_4",
+    "payment": "phase_5",
+    "review": "phase_review",
+    "confirm": "phase_confirm",
+    "success": "phase_success",
+}
+
+
+def _detect_current_phase(page, logger) -> Optional[str]:
+    """Detecte la phase courante via CheckoutStateMachine (#23).
+
+    Retourne le nom de phase config (phase_1, phase_2, etc.) ou None.
+    """
+    try:
+        from checkout.advanced import CheckoutStateMachine
+    except ImportError:
+        return None
+
+    try:
+        sm = CheckoutStateMachine()
+        state = sm.detect_current_state(page)
+        state_name = state.value if state else None
+        phase = _STATE_TO_PHASE.get(state_name)
+
+        if phase:
+            logger.write("PHASE", f"Phase detectee: {state_name} → {phase}", "CYAN")
+        return phase
+    except Exception:
+        return None
+
+
+def _ab_test_selectors(page, config: dict, domain: str, logger) -> dict:
+    """Teste les selecteurs primaires vs appris (#25).
+
+    Compare les selecteurs du config avec ceux appris en cross-session.
+    Retourne {step: "primary"|"learned"|"both_ok"|"both_fail"}.
+    """
+    history = _load_learning_history(domain)
+    selectors_data = history.get("selectors", {})
+    results = {}
+
+    config_selectors = config.get("selectors", {})
+
+    for step, entry in selectors_data.items():
+        last_sel = entry.get("last_selector", "")
+        if not last_sel or step not in config_selectors:
+            continue
+
+        primary_sel = config_selectors[step].get("selector", "")
+        if not primary_sel or primary_sel == last_sel:
+            continue
+
+        # Test primary
+        primary_ok = False
+        learned_ok = False
+        try:
+            el = page.query_selector(primary_sel)
+            if el and el.is_visible():
+                primary_ok = True
+        except Exception:
+            pass
+
+        try:
+            el = page.query_selector(last_sel)
+            if el and el.is_visible():
+                learned_ok = True
+        except Exception:
+            pass
+
+        if primary_ok and learned_ok:
+            results[step] = "both_ok"
+        elif primary_ok:
+            results[step] = "primary"
+            logger.write("A/B", f"{step}: selecteur original restaure", "GREEN")
+        elif learned_ok:
+            results[step] = "learned"
+            logger.write("A/B", f"{step}: selecteur appris seul fonctionne → promotion", "YELLOW")
+        else:
+            results[step] = "both_fail"
+
+    # Sauvegarder les resultats dans l'historique
+    for step, result in results.items():
+        entry = selectors_data.setdefault(step, {
+            "success_count": 0, "fail_count": 0, "learned_count": 0,
+            "last_selector": "", "last_confidence": 0,
+        })
+        if result == "primary":
+            entry["success_count"] = entry.get("success_count", 0) + 1
+        elif result == "learned":
+            entry["learned_success"] = entry.get("learned_success", 0) + 1
+
+    if results:
+        _save_learning_history(domain, history)
+
+    return results
+
+
+def _track_timing_recommendations(session: "HybridSession", logger):
+    """Analyse les timings de la session et genere des recommandations (#26)."""
+    if not session.learned_items:
+        return
+
+    timings = []
+    for item in session.learned_items:
+        reaction_time = item.get("reaction_time_sec")
+        if reaction_time is not None:
+            timings.append(reaction_time)
+
+    if not timings:
+        return
+
+    avg = sum(timings) / len(timings)
+    logger.write("TIMING", f"Temps moyen de reaction: {avg:.1f}s ({len(timings)} actions)", "CYAN")
+
+    # Actions lentes : suggerer wait_before
+    slow_items = [item for item in session.learned_items
+                  if (item.get("reaction_time_sec") or 0) > 3]
+    if slow_items:
+        logger.write("TIMING", f"{len(slow_items)} action(s) > 3s - suggerer wait_before", "YELLOW")
+        for item in slow_items[:5]:
+            step = item.get("step_name", "?")
+            rt = item.get("reaction_time_sec", 0)
+            logger.write("TIMING", f"  → {step}: {rt:.1f}s", "YELLOW")
+
+    # Actions avec delai post-action : suggerer wait_after
+    post_delays = [item for item in session.learned_items
+                   if (item.get("post_action_delay_sec") or 0) > 2]
+    if post_delays:
+        logger.write("TIMING", f"{len(post_delays)} action(s) avec delai > 2s - suggerer wait_after", "YELLOW")
+
+    if avg > 30:
+        logger.write("TIMING", "Temps moyen > 30s - envisager le mode observation", "YELLOW")
+    elif avg < 3 and len(timings) >= 3:
+        logger.write("TIMING", "Temps moyen < 3s - la config semble suffisante (hybride peu utile)", "GREEN")
+
+
+def _detect_patterns(session: "HybridSession", logger) -> list:
+    """Detecte les enchainements recurrents dans les actions apprises (#27).
+
+    Groupe les actions consecutives par phase pour identifier des sequences.
+    """
+    items = session.learned_items
+    if len(items) < 2:
+        return []
+
+    # Grouper les actions par phase
+    selector_chains = []
+    current_chain = [items[0].get("selector", "")]
+    current_phase = items[0].get("phase", "")
+
+    for item in items[1:]:
+        if item.get("phase") == current_phase:
+            current_chain.append(item.get("selector", ""))
+        else:
+            if len(current_chain) >= 2:
+                selector_chains.append({
+                    "phase": current_phase,
+                    "selectors": current_chain,
+                    "count": len(current_chain),
+                    "steps": [it.get("step_name", "") for it in items
+                              if it.get("phase") == current_phase],
+                })
+            current_chain = [item.get("selector", "")]
+            current_phase = item.get("phase", "")
+
+    if len(current_chain) >= 2:
+        selector_chains.append({
+            "phase": current_phase,
+            "selectors": current_chain,
+            "count": len(current_chain),
+        })
+
+    if selector_chains:
+        logger.write("PATTERN", f"{len(selector_chains)} enchainement(s) detecte(s)", "CYAN")
+        for chain in selector_chains:
+            phase = chain["phase"]
+            count = chain["count"]
+            logger.write("PATTERN",
+                         f"  Phase '{phase}': {count} actions consecutives", "CYAN")
+
+    return selector_chains
+
+
+def _detect_navigation_after_action(page, pre_url: str, logger) -> dict:
+    """Detecte la navigation apres une action utilisateur (#28).
+
+    Surveille page.url pendant 3s apres un clic capture.
+    Retourne {navigated, spa, new_url, wait_after_navigation}.
+    """
+    result = {"navigated": False, "spa": False, "new_url": "",
+              "wait_after_navigation": False}
+
+    # Surveiller l'URL pendant 3s
+    deadline = time.time() + 3.0
+    while time.time() < deadline:
+        try:
+            current_url = page.url
+            if current_url != pre_url:
+                result["navigated"] = True
+                result["new_url"] = current_url
+                result["wait_after_navigation"] = True
+                logger.write("NAV", f"Navigation detectee: {current_url[:60]}", "CYAN")
+                return result
+        except Exception:
+            break
+        try:
+            page.wait_for_timeout(300)
+        except Exception:
+            time.sleep(0.3)
+
+    # Pas de navigation URL - verifier si SPA (DOM change)
+    try:
+        dom_changed = page.evaluate("""() => {
+            const main = document.querySelector('main, [role="main"], #content, .content, #main');
+            if (main && !main.querySelector('form')) return true;
+            return false;
+        }""")
+        if dom_changed:
+            result["spa"] = True
+            logger.write("NAV", "SPA: changement DOM detecte sans navigation", "CYAN")
+    except Exception:
+        pass
+
+    return result
+
+
+def _auto_name_step(event: dict) -> str:
+    """Genere automatiquement un nom de step depuis les attributs de l'element (#29).
+
+    Ordre de priorite :
+    1. _infer_field_type (autocomplete + regex patterns)
+    2. element name/id nettoye
+    3. tag + text fallback
+    """
+    # 1. Inference par field_patterns
+    inferred = _infer_field_type(event)
+    if inferred:
+        return inferred
+
+    # 2. Nom depuis attributs HTML
+    name = event.get("element_name") or event.get("name", "")
+    el_id = event.get("element_id") or event.get("id", "")
+    autocomplete = event.get("autocomplete") or event.get("element_autocomplete", "")
+
+    for attr in [name, el_id, autocomplete]:
+        if attr and len(attr) >= 2:
+            clean = re.sub(r'[^a-zA-Z0-9_]', '_', attr)
+            clean = re.sub(r'_+', '_', clean).strip('_').lower()
+            if clean and len(clean) >= 2 and not re.match(r'^\d+$', clean):
+                return clean[:40]
+
+    # 3. Fallback: tag + text
+    tag = (event.get("element_tag") or "").lower()
+    text = (event.get("element_text") or "")[:30].strip()
+
+    if text:
+        safe = re.sub(r'[^a-z0-9_]', '_', text.lower())
+        safe = re.sub(r'_+', '_', safe).strip('_')[:20]
+        if safe:
+            prefix = "btn" if tag in ("button", "a", "input") else "field"
+            return f"{prefix}_{safe}"
+
+    if tag:
+        return f"{tag}_action"
+
+    return "etape_ajout"
+
+
+def _suggest_missing_phases(session: "HybridSession", config: dict, logger):
+    """Analyse les echecs et suggere des phases manquantes (#30).
+
+    - Alerte si >50% des steps d'une phase echouent (phase obsolete)
+    - Propose de creer de nouvelles phases pour les steps orphelins
+    """
+    injection_phases = config.get("injection_phases", {})
+
+    # 1. Compter echecs par phase
+    phase_failures = {}
+    phase_totals = {}
+
+    for diag in session.diagnostics:
+        phase = diag.get("phase", "")
+        if not phase:
+            continue
+        phase_totals[phase] = phase_totals.get(phase, 0) + 1
+        if not diag.get("auto_resolved"):
+            phase_failures[phase] = phase_failures.get(phase, 0) + 1
+
+    # Alerter si >50% des steps d'une phase echouent
+    for phase, failures in phase_failures.items():
+        total = phase_totals.get(phase, 1)
+        rate = failures / total
+        if rate > 0.5 and total >= 2:
+            logger.write("PHASE", f"Phase '{phase}': {failures}/{total} echecs "
+                         f"({rate:.0%}) - semble obsolete", "YELLOW")
+
+    # 2. Steps appris hors phase existante
+    existing_steps = set()
+    for phase_steps in injection_phases.values():
+        if isinstance(phase_steps, list):
+            existing_steps.update(phase_steps)
+
+    orphan_items = [item for item in session.learned_items
+                    if item.get("step_name") and item["step_name"] not in existing_steps]
+
+    if orphan_items:
+        phase_groups = {}
+        for item in orphan_items:
+            phase = item.get("phase", "new_phase")
+            phase_groups.setdefault(phase, []).append(item["step_name"])
+
+        for phase, steps in phase_groups.items():
+            if phase not in injection_phases:
+                logger.write("PHASE", f"Nouvelle phase suggeree '{phase}': "
+                             f"{', '.join(steps[:5])}", "CYAN")
+
+    # 3. Utiliser detect_phases pour deviner les noms de phase
+    try:
+        from auto_to_site_config import detect_phases
+        # On ne peut appeler detect_phases qu'avec des donnees de session
+        # Ici on log juste la suggestion
+        if orphan_items:
+            logger.write("PHASE", "Utilisez --observe pour construire un site_config "
+                         "avec les phases detectees automatiquement", "CYAN")
+    except ImportError:
+        pass
+
+
+def _snapshot_dom(page, domain: str, step_name: str, logger) -> Optional[str]:
+    """Capture un snapshot DOM partiel pour debug (#31).
+
+    Limite a 500KB, rotation 10 derniers par domaine.
+    Retourne le chemin du fichier ou None.
+    """
+    HYBRID_DOM_DIR.mkdir(parents=True, exist_ok=True)
+
+    try:
+        content = page.content()
+        if len(content) > 500_000:
+            content = content[:500_000] + "\n<!-- TRONQUE A 500KB -->"
+
+        safe_step = re.sub(r'[^a-zA-Z0-9_]', '_', step_name)[:40]
+        ts = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+        filename = f"{domain}_{safe_step}_{ts}.html"
+        path = HYBRID_DOM_DIR / filename
+        path.write_text(content, encoding="utf-8")
+
+        # Rotation: garder les 10 derniers par domaine
+        existing = sorted(HYBRID_DOM_DIR.glob(f"{domain}_*.html"),
+                          key=lambda p: p.stat().st_mtime)
+        while len(existing) > 10:
+            oldest = existing.pop(0)
+            try:
+                oldest.unlink()
+            except OSError:
+                pass
+
+        return str(path)
+    except Exception as e:
+        logger.write("DOM", f"Snapshot DOM echoue: {e}", "YELLOW")
+        return None
+
+
+def _export_session_report(session: "HybridSession", domain: str, config: dict, logger):
+    """Exporte un rapport JSON + resume texte de la session (#31).
+
+    Rapport JSON dans data/hybrid_reports/{domain}_{date}.json.
+    Resume texte dans la console.
+    Accessible depuis le dashboard via /api/recorder/hybrid/reports.
+    """
+    HYBRID_REPORTS_DIR.mkdir(parents=True, exist_ok=True)
+
+    ts = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+
+    # Stats
+    ok_count = sum(1 for d in session.diagnostics if d.get("auto_resolved"))
+    fail_count = len(session.diagnostics) - ok_count
+
+    report = {
+        "session_id": session.session_id,
+        "domain": domain,
+        "url": session.start_url,
+        "profile": session.profile_name,
+        "status": session.status,
+        "started_at": session.started_at,
+        "ended_at": datetime.datetime.now().isoformat(),
+        "stats": {
+            "learned_items": len(session.learned_items),
+            "steps_removed": len(session.steps_to_remove),
+            "diagnostics_total": len(session.diagnostics),
+            "auto_resolved": ok_count,
+            "failures": fail_count,
+            "healing_entries": len(session.healing_log),
+        },
+        "learned_items": session.learned_items,
+        "steps_to_remove": session.steps_to_remove,
+        "diagnostics": session.diagnostics,
+        "healing_log": session.healing_log,
+    }
+
+    # JSON
+    json_path = HYBRID_REPORTS_DIR / f"{domain}_{ts}.json"
+    try:
+        with open(json_path, "w", encoding="utf-8") as f:
+            json.dump(report, f, indent=2, ensure_ascii=False)
+        logger.write("REPORT", f"Rapport sauvegarde: {json_path.name}", "CYAN")
+    except OSError as e:
+        logger.write("WARN", f"Erreur sauvegarde rapport: {e}", "YELLOW")
+
+    # Resume texte en console
+    _print_section("RAPPORT DE SESSION", "CYAN")
+    print(f"    Session  : {session.session_id}")
+    print(f"    Domaine  : {domain}")
+    print(f"    URL      : {session.start_url[:60]}")
+    print(f"    Profil   : {session.profile_name}")
+    print(f"    Status   : {session.status}")
+    print(f"    Appris   : {len(session.learned_items)} element(s)")
+    print(f"    Supprimes: {len(session.steps_to_remove)} etape(s)")
+    print(f"    Diag     : {len(session.diagnostics)} ({ok_count} auto-resolus)")
+    print(f"    Healing  : {len(session.healing_log)} selecteur(s)")
+    print(f"    Rapport  : {json_path.name}")
+
+
+def _pre_scan_selectors(page, config: dict, logger) -> dict:
+    """Pre-scan des selecteurs avant execution (#32).
+
+    Scanne TOUS les selecteurs du config et retourne un bilan.
+    Retourne {total, found, missing, rate, recommendation}.
+    """
+    # Appeler la validation existante si disponible
+    try:
+        from checkout.validation import pre_checkout_validation
+        pre_checkout_validation(page, config, logger)
+    except ImportError:
+        pass
+
+    # Scan detaille de TOUS les selecteurs
+    selectors = config.get("selectors", {})
+    total = 0
+    found = 0
+    missing = []
+
+    for field_name, s_data in selectors.items():
+        sel = s_data.get("selector", "")
+        if not sel:
+            continue
+        total += 1
+        try:
+            el = page.query_selector(sel)
+            if el:
+                found += 1
+            else:
+                missing.append(field_name)
+        except Exception:
+            missing.append(field_name)
+
+    rate = found / max(total, 1)
+
+    recommendation = ""
+    if rate == 0 and total > 0:
+        recommendation = "zero_match"
+        logger.write("SCAN", f"0/{total} selecteurs trouves - config probablement obsolete", "RED")
+        logger.write("SCAN", "Suggestion: enregistrer depuis zero (site_recorder.py)", "RED")
+    elif rate < 0.3:
+        recommendation = "step_by_step"
+        logger.write("SCAN", f"{found}/{total} selecteurs trouves ({rate:.0%}) - "
+                     "mode step-by-step recommande", "YELLOW")
+    elif rate < 0.7:
+        recommendation = "caution"
+        logger.write("SCAN", f"{found}/{total} selecteurs trouves ({rate:.0%})", "YELLOW")
+    else:
+        logger.write("SCAN", f"{found}/{total} selecteurs trouves ({rate:.0%})", "GREEN")
+
+    if missing and len(missing) <= 10:
+        logger.write("SCAN", f"Selecteurs manquants: {', '.join(missing)}", "YELLOW")
+    elif missing:
+        logger.write("SCAN", f"{len(missing)} selecteurs manquants", "YELLOW")
+
+    return {
+        "total": total, "found": found, "missing": missing,
+        "rate": rate, "recommendation": recommendation,
+    }
+
+
 # ========== CONFIGURATION ==========
 def load_urls_from_file() -> List[str]:
     """Charge les URLs depuis data/urls.txt."""
@@ -898,6 +1421,9 @@ def load_urls_from_file() -> List[str]:
 
 
 # ========== HYBRID SESSION ==========
+_SESSION_ID_RE = re.compile(r'^[a-f0-9\-]{1,36}$')
+
+
 class HybridSession:
     """Session d'apprentissage hybride serialisable.
 
@@ -921,6 +1447,12 @@ class HybridSession:
         self.healing_log: Dict = {}
         self.diagnostics: List[Dict] = []
 
+        # Checkpoint de phase (persisté) — pour resume apres crash
+        self.current_phase: str = ""
+        self.current_step_index: int = 0
+        self.current_url: str = ""
+        self.completed_phases: List[str] = []
+
         # Etat interne (non persiste)
         self.user_choice: str = ""
         self.add_mode: bool = False
@@ -943,19 +1475,29 @@ class HybridSession:
             "steps_to_remove": self.steps_to_remove,
             "healing_log": self.healing_log,
             "diagnostics": self.diagnostics,
+            "current_phase": self.current_phase,
+            "current_step_index": self.current_step_index,
+            "current_url": self.current_url,
+            "completed_phases": self.completed_phases,
         }
 
     def save(self):
-        """Sauvegarde incrementale de la session sur disque."""
+        """Sauvegarde incrementale de la session sur disque (atomique)."""
+        if not _SESSION_ID_RE.match(self.session_id):
+            return
         HYBRID_SESSIONS_DIR.mkdir(parents=True, exist_ok=True)
         self.last_update = datetime.datetime.now().isoformat()
         path = HYBRID_SESSIONS_DIR / f"{self.session_id}.json"
-        with open(path, "w", encoding="utf-8") as f:
+        tmp = path.with_suffix(".tmp")
+        with open(tmp, "w", encoding="utf-8") as f:
             json.dump(self.to_dict(), f, indent=2, ensure_ascii=False)
+        tmp.replace(path)
 
     @classmethod
     def load(cls, session_id: str) -> Optional["HybridSession"]:
         """Charge une session depuis le disque."""
+        if not _SESSION_ID_RE.match(session_id):
+            return None
         path = HYBRID_SESSIONS_DIR / f"{session_id}.json"
         if not path.exists():
             return None
@@ -975,6 +1517,11 @@ class HybridSession:
             session.steps_to_remove = data.get("steps_to_remove", [])
             session.healing_log = data.get("healing_log", {})
             session.diagnostics = data.get("diagnostics", [])
+            # Checkpoint de phase (resume apres crash)
+            session.current_phase = data.get("current_phase", "")
+            session.current_step_index = data.get("current_step_index", 0)
+            session.current_url = data.get("current_url", "")
+            session.completed_phases = list(dict.fromkeys(data.get("completed_phases", [])))
             return session
         except (json.JSONDecodeError, OSError, KeyError, TypeError):
             return None
@@ -1019,6 +1566,25 @@ class HybridSession:
         self.add_mode = False
         self.undo_requested = False
 
+    def checkpoint_phase(self, phase: str, step_index: int = 0, url: str = ""):
+        """Sauvegarde le checkpoint de phase courant pour resume apres crash."""
+        self.current_phase = phase
+        self.current_step_index = step_index
+        self.current_url = url
+        self.save()
+
+    def complete_phase(self, phase: str):
+        """Marque une phase comme terminee et sauvegarde."""
+        if phase and phase not in self.completed_phases:
+            self.completed_phases.append(phase)
+        self.current_phase = ""
+        self.current_step_index = 0
+        self.save()
+
+    def should_skip_phase(self, phase: str) -> bool:
+        """Retourne True si cette phase a deja ete completee (resume mode)."""
+        return phase in self.completed_phases
+
 
 # ========== LEARN MODE CALLBACK ==========
 def _make_keyboard_callback(session: HybridSession):
@@ -1050,6 +1616,10 @@ def _make_keyboard_callback(session: HybridSession):
     }, on_key
 
 
+# ========== SESSION GLOBALE ==========
+_active_session: Optional[HybridSession] = None
+
+
 def learn_mode_callback(page, step_name: str, phase: str, s_data: dict,
                          config: dict, merged_config: dict, logger,
                          _session: Optional[HybridSession] = None) -> str:
@@ -1077,6 +1647,12 @@ def learn_mode_callback(page, step_name: str, phase: str, s_data: dict,
         return "skip"
 
     session.reset_choice()
+    _callback_start_time = time.time()  # P2 timing (#26)
+    _pre_url = None
+    try:
+        _pre_url = page.url
+    except Exception:
+        pass
 
     try:
         from recorder_script import CLICK_LISTENER_INIT_SCRIPT
@@ -1105,6 +1681,7 @@ def learn_mode_callback(page, step_name: str, phase: str, s_data: dict,
             pass
 
     # Mapping commandes JS → actions (#36 configurable keybindings)
+    keybindings = _load_hybrid_keybindings()
     _HYBRID_CMD_MAP = {}
     for _action, _key in keybindings.items():
         _HYBRID_CMD_MAP[_key] = _action
@@ -1203,20 +1780,54 @@ def learn_mode_callback(page, step_name: str, phase: str, s_data: dict,
         if screenshot_mgr:
             screenshot_path = screenshot_mgr.on_error(page, phase, step_name, logger)
 
+        # === P2: Detection phase courante (#23) ===
+        detected_phase = _detect_current_phase(page, logger)
+        if detected_phase and detected_phase != phase:
+            logger.write("PHASE", f"Phase courante detectee: {detected_phase} (attendue: {phase})", "CYAN")
+            try:
+                safe_dp = detected_phase.replace("'", "")
+                page.evaluate(f"() => {{ if (window._hybridShowStatus) window._hybridShowStatus('Phase detectee: {safe_dp}', 'info'); }}")
+            except Exception:
+                pass
+        # Stocker la phase detectee dans le diagnostic
+        if detected_phase:
+            session.diagnostics[-1]["detected_phase"] = detected_phase
+
+        # === P2: Snapshot DOM pour debug (#31) ===
+        dom_path = _snapshot_dom(page, session.domain or "unknown", step_name, logger)
+
+        # === P2: Pre-scan + A/B test (premiere invocation seulement, #32 + #25) ===
+        if not getattr(session, '_p2_prescan_done', False):
+            session._p2_prescan_done = True
+            scan_result = _pre_scan_selectors(page, config, logger)
+            if scan_result.get("recommendation") == "step_by_step" and not getattr(session, '_step_by_step', False):
+                logger.write("SCAN", "Recommandation: activer --step-by-step", "YELLOW")
+            elif scan_result.get("recommendation") == "zero_match":
+                logger.write("SCAN", "Recommandation: enregistrer depuis zero (--observe)", "RED")
+            # A/B test selectors (#25)
+            ab_results = _ab_test_selectors(page, config, session.domain or "unknown", logger)
+            if ab_results:
+                session._ab_results = ab_results
+
         # === PHASE 2 : Suggestions intelligentes (#5) ===
         candidates = _suggest_candidates(page, step_name, phase, logger)
 
-        # Charger les raccourcis configurables (#36)
-        keybindings = _load_hybrid_keybindings()
+        # Afficher les raccourcis (#36 — keybindings charges plus haut)
         keys_display = (f"{keybindings['retry']}:Reprendre  {keybindings['pass']}:Passer  "
                         f"{keybindings['stop']}:Stop  {keybindings['drop']}:Supprimer  "
                         f"{keybindings['add_mode']}:Ajouter  {keybindings['undo']}:Annuler")
 
         logger.write("APPRENTISSAGE", "=" * 50, "MAGENTA")
         if step_name.startswith("verification_failed:"):
-            elems = step_name.replace("verification_failed:", "").replace(",", ", ")
-            logger.write("APPRENTISSAGE", f"VERIFICATION ECHOUEE - Corrigez manuellement : {elems}", "YELLOW")
+            # Verification granulaire (#21) : traiter chaque champ individuellement
+            failed_fields = [f.strip() for f in step_name.replace("verification_failed:", "").split(",") if f.strip()]
+            logger.write("APPRENTISSAGE", f"VERIFICATION ECHOUEE - {len(failed_fields)} champ(s) : {', '.join(failed_fields)}", "YELLOW")
             logger.write("APPRENTISSAGE", "(cochez les cases, remplissez les champs, etc.)", "YELLOW")
+            # Suggestions par champ (#21)
+            for field in failed_fields:
+                field_candidates = _suggest_candidates(page, field, phase, logger)
+                if field_candidates:
+                    logger.write("SUGGEST", f"  → {field} : {len(field_candidates)} candidat(s)", "CYAN")
         else:
             logger.write("APPRENTISSAGE", f"ACTION ATTENDUE : {step_name}", "MAGENTA")
             logger.write("APPRENTISSAGE", "Cliquez sur l'element cible (bouton, lien, champ...)", "YELLOW")
@@ -1290,7 +1901,7 @@ def learn_mode_callback(page, step_name: str, phase: str, s_data: dict,
         deadline = time.time() + timeout_sec
         last_countdown = -1  # pour afficher le countdown periodiquement
 
-        # Heartbeat pour detecter crash navigateur
+        # Heartbeat + crash event pour detecter crash navigateur
         health = PageHealthCheck()
         page_dead = threading.Event()
 
@@ -1299,6 +1910,11 @@ def learn_mode_callback(page, step_name: str, phase: str, s_data: dict,
             session.user_choice = "stop"
 
         health.start_heartbeat(page, interval_ms=5000, on_dead_cb=_on_page_dead)
+        # Crash natif navigateur (Playwright crash event) — réponse immédiate vs heartbeat 5s
+        try:
+            page.on("crash", _on_page_dead)
+        except Exception:
+            pass
 
         def _handle_undo():
             """Traitement commun pour undo (Win32 + non-Win32)."""
@@ -1340,13 +1956,24 @@ def learn_mode_callback(page, step_name: str, phase: str, s_data: dict,
                         if countdown_10 != last_countdown and remaining <= 30:
                             logger.write("TIMER", f"{int(remaining)}s restantes", "YELLOW")
                             last_countdown = countdown_10
+                            # Beep sonore (#16)
+                            try:
+                                import winsound
+                                winsound.Beep(800, 200)
+                            except (ImportError, RuntimeError):
+                                pass
+                            # Overlay countdown rouge (#16)
+                            try:
+                                page.evaluate(f"() => {{ if (window._hybridShowStatus) window._hybridShowStatus('{int(remaining)}s restantes...', 'error'); }}")
+                            except Exception:
+                                pass
                         # Reset timer quand un event est capture
                         with captured_lock:
                             if captured_events:
                                 deadline = time.time() + timeout_sec
                         try:
                             page.wait_for_timeout(100)
-                        except (RuntimeError, TimeoutError):
+                        except Exception:
                             time.sleep(0.1)
                 finally:
                     listener.stop()
@@ -1367,6 +1994,37 @@ def learn_mode_callback(page, step_name: str, phase: str, s_data: dict,
                     break
         finally:
             health.stop_heartbeat()
+
+        # === P2: Timing + Navigation (#26, #28) ===
+        _reaction_time = round(time.time() - _callback_start_time, 1) if _callback_start_time else None
+        _nav_result = None
+        if captured_events and _pre_url:
+            try:
+                current_url = page.url
+                if current_url != _pre_url:
+                    _nav_result = {"navigated": True, "new_url": current_url}
+                    logger.write("NAV", f"Navigation detectee apres action: {current_url[:60]}", "CYAN")
+                    # Reinjecter le recorder apres navigation (#28)
+                    try:
+                        page.evaluate(CLICK_LISTENER_INIT_SCRIPT)
+                        supervised_js = _load_supervised_script()
+                        if supervised_js:
+                            page.evaluate(supervised_js)
+                    except Exception:
+                        pass
+            except Exception:
+                pass
+
+        def _enrich_item(item):
+            """Enrichit un item appris avec les donnees P2 (timing, navigation, DOM)."""
+            if _reaction_time is not None:
+                item["reaction_time_sec"] = _reaction_time
+            if _nav_result:
+                item["wait_after_navigation"] = True
+            if dom_path:
+                item["dom_snapshot_path"] = dom_path
+            if detected_phase:
+                item["detected_phase"] = detected_phase
 
         if session.user_choice == "stop":
             return "stop"
@@ -1389,9 +2047,8 @@ def learn_mode_callback(page, step_name: str, phase: str, s_data: dict,
         if session.user_choice == "add":
             if captured_events:
                 ev = _pick_best_event(captured_events)
-                # Suggerer un nom via inference
-                inferred = _infer_field_type(ev)
-                suggestion = inferred or "etape_ajout"
+                # Nommage auto via field_patterns (#29)
+                suggestion = _auto_name_step(ev)
                 try:
                     nom = input(f"  Nom de la nouvelle etape [{suggestion}] : ").strip() or suggestion
                 except (EOFError, KeyboardInterrupt):
@@ -1399,6 +2056,7 @@ def learn_mode_callback(page, step_name: str, phase: str, s_data: dict,
                 item = _build_learned_item(ev, nom, phase)
                 if screenshot_path:
                     item["screenshot_path"] = screenshot_path
+                _enrich_item(item)
                 session.add_learned_item(item)
                 _log_learned_item(logger, item)
                 _broadcast_hybrid("action_learned", {
@@ -1417,6 +2075,7 @@ def learn_mode_callback(page, step_name: str, phase: str, s_data: dict,
             item = _build_learned_item(ev, step_name, phase)
             if screenshot_path:
                 item["screenshot_path"] = screenshot_path
+            _enrich_item(item)
             session.add_learned_item(item)
             _log_learned_item(logger, item)
             _broadcast_hybrid("action_learned", {
@@ -1447,10 +2106,6 @@ def learn_mode_callback(page, step_name: str, phase: str, s_data: dict,
             pass
 
     return "skip"
-
-
-# ========== SESSION GLOBALE ==========
-_active_session: Optional[HybridSession] = None
 
 
 def _make_step_success_callback(session: HybridSession):
@@ -1524,6 +2179,63 @@ def remove_steps_from_config(domain: str, steps: List[str]) -> bool:
         return False
 
 
+def _calculate_merge_diff(domain: str, items_to_add: List[Dict], steps_to_remove: List[str] = None) -> dict:
+    """Calcule le diff avant merge (#14).
+    
+    Retourne {added: [(step, selector)], modified: [(step, old_sel, new_sel)], removed: [step]}.
+    """
+    config_path = find_config_path_for_domain(domain)
+    if not config_path or not config_path.exists():
+        return {"added": [], "modified": [], "removed": []}
+    
+    try:
+        with open(config_path, "r", encoding="utf-8") as f:
+            config = json.load(f)
+    except (json.JSONDecodeError, OSError):
+        return {"added": [], "modified": [], "removed": []}
+    
+    selectors = config.get("selectors", {})
+    added = []
+    modified = []
+    removed = list(steps_to_remove or [])
+    
+    for item in items_to_add:
+        step = item.get("step_name", "")
+        sel = item.get("selector", "")
+        if step in selectors:
+            old_sel = selectors[step].get("selector", "")
+            if sel != old_sel:
+                modified.append((step, old_sel[:40], sel[:40]))
+        else:
+            added.append((step, sel[:40]))
+    
+    return {"added": added, "modified": modified, "removed": removed}
+
+
+def _backup_config(domain: str) -> Optional[str]:
+    """Cree un backup du config avant merge (#14). Retourne le chemin du backup."""
+    config_path = find_config_path_for_domain(domain)
+    if not config_path or not config_path.exists():
+        return None
+    import shutil
+    bak_path = config_path.with_suffix(".bak.json")
+    shutil.copy2(str(config_path), str(bak_path))
+    return str(bak_path)
+
+
+def _rollback_config(domain: str) -> bool:
+    """Restaure le backup du config (#14)."""
+    config_path = find_config_path_for_domain(domain)
+    if not config_path:
+        return False
+    bak_path = config_path.with_suffix(".bak.json")
+    if not bak_path.exists():
+        return False
+    import shutil
+    shutil.copy2(str(bak_path), str(config_path))
+    return True
+
+
 def merge_learned_into_config(domain: str, items_to_add: List[Dict]) -> bool:
     """Fusionne les elements acceptes dans site_config.json."""
     config_path = find_config_path_for_domain(domain)
@@ -1532,6 +2244,10 @@ def merge_learned_into_config(domain: str, items_to_add: List[Dict]) -> bool:
     try:
         from auto_to_site_config import generate_selector_config, detect_interaction_type
     except ImportError:
+        import logging
+        logging.getLogger(__name__).error(
+            "Impossible d'importer auto_to_site_config — fusion annulee pour %s", domain
+        )
         return False
 
     with open(config_path, "r", encoding="utf-8") as f:
@@ -1574,12 +2290,102 @@ def merge_learned_into_config(domain: str, items_to_add: List[Dict]) -> bool:
                 if phase not in phases_order:
                     phases_order.append(phase)
 
+    # Checkboxes et dropdowns (#18, #19)
+    checkboxes = config.get("checkboxes", {})
+    for item in items_to_add:
+        interaction = item.get("interaction_type")
+        step_name = item["step_name"]
+        if interaction == "checkbox":
+            selector = item.get("selector", "")
+            if selector:
+                checkboxes[step_name] = {
+                    "selector": selector,
+                    "checked": item.get("checked_state", True),
+                    "verification_method": item.get("verification_method", "attribute"),
+                }
+        elif interaction == "dropdown":
+            # Enrichir le selector config avec les infos dropdown
+            if step_name in selectors:
+                selectors[step_name]["interaction"] = "dropdown"
+                selected_text = item.get("selected_text", "")
+                if selected_text:
+                    selectors[step_name]["dropdown_value"] = selected_text
+    if checkboxes:
+        config["checkboxes"] = checkboxes
+
     config["selectors"] = selectors
     config["injection_phases"] = injection_phases
     config["phases_order"] = phases_order
     with open(config_path, "w", encoding="utf-8") as f:
         json.dump(config, f, indent=2, ensure_ascii=False)
     return True
+
+
+# ========== MODE ASSISTED (#24) ==========
+
+def _make_assisted_callbacks(session: HybridSession, config: dict,
+                              existing_success_cb=None):
+    """Cree un callback step_success pour le mode assisted (#24).
+
+    En mode assisted, le bot remplit les champs et apres chaque action reussie,
+    on verifie si l'utilisateur a corrige quelque chose. Les corrections sont
+    automatiquement ajoutees a la session d'apprentissage.
+    """
+    _supervised = None
+
+    def _on_step_success(page, step_name: str, phase: str, selector: str,
+                          cfg: dict, merged_config: dict, logger) -> str:
+        nonlocal _supervised
+
+        # Chainer avec le callback existant (step-by-step)
+        if existing_success_cb:
+            result = existing_success_cb(page, step_name, phase, selector,
+                                          cfg, merged_config, logger)
+            if result != "continue":
+                return result
+
+        # Initialiser le SupervisedSession si pas encore fait
+        if _supervised is None:
+            try:
+                from supervised_mode import SupervisedSession
+                profile_data = {}  # Le bot a deja rempli les champs
+                _supervised = SupervisedSession(page, cfg, profile_data, logger)
+                _supervised.inject_supervised_script()
+                logger.write("ASSISTED", "Mode assiste actif : corrections humaines auto-detectees", "CYAN")
+            except ImportError:
+                logger.write("WARN", "supervised_mode non disponible pour le mode assisted", "YELLOW")
+                return "continue"
+
+        # Verifier si l'utilisateur a corrige des champs depuis la derniere action
+        try:
+            _supervised.ensure_script_injected()
+            corrections = _supervised.collect_human_corrections()
+            for correction in corrections:
+                action = correction.get("action", "")
+                if action == "correction":
+                    field_name = correction.get("field_name", _auto_name_step(correction))
+                    item = _build_learned_item(correction, field_name, phase)
+                    item["source"] = "assisted_correction"
+                    session.add_learned_item(item)
+                    logger.write("ASSISTED", f"Correction detectee: {field_name}", "MAGENTA")
+                elif action == "new_field":
+                    field_name = _auto_name_step(correction)
+                    item = _build_learned_item(correction, field_name, phase)
+                    item["source"] = "assisted_new_field"
+                    session.add_learned_item(item)
+                    logger.write("ASSISTED", f"Nouveau champ detecte: {field_name}", "MAGENTA")
+                elif correction.get("type") == "human_click":
+                    btn_name = _auto_name_step(correction)
+                    item = _build_learned_item(correction, btn_name, phase)
+                    item["source"] = "assisted_click"
+                    session.add_learned_item(item)
+                    logger.write("ASSISTED", f"Clic humain detecte: {btn_name}", "MAGENTA")
+        except Exception:
+            pass
+
+        return "continue"
+
+    return _on_step_success
 
 
 # ========== MAIN ==========
@@ -1602,10 +2408,12 @@ def main():
 Exemples d'utilisation :
   %(prog)s                           Mode interactif (choix profil + URL)
   %(prog)s --url https://... --profile MonProfil   Lancement direct
+  %(prog)s --urls https://a.com https://b.com      Batch multi-URL
   %(prog)s --step-by-step            Pause apres chaque action reussie
   %(prog)s --silent                  Zero interruption, tous echecs auto-skip
   %(prog)s --observe --url https://... Observation pure (recorder sans injection)
   %(prog)s --replay abc123           Rejoue les actions d'une session
+  %(prog)s --mode assisted           Bot remplit + corrections humaines detectees
         """,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
@@ -1619,13 +2427,26 @@ Exemples d'utilisation :
                         help="Mode observation : lance le recorder sans injection automatique, genere un site_config en fin de session")
     parser.add_argument("--url", type=str, default=None,
                         help="URL directe a charger (ex: https://example.com/checkout)")
+    parser.add_argument("--urls", type=str, nargs="+", default=None,
+                        help="Plusieurs URLs pour batch multi-URL (ex: --urls https://a.com https://b.com)")
     parser.add_argument("--profile", type=str, default=None,
                         help="Nom du profil a utiliser (ex: MonProfil)")
     parser.add_argument("--device-key", type=str, default=None,
                         help="Cle device pour les profils unifies (ex: desktop, mobile)")
     parser.add_argument("--session-id", type=str, default=None,
                         help="ID d'une session existante a reprendre")
+    parser.add_argument("--rollback", type=str, default=None, metavar="DOMAIN",
+                        help="Restaure le backup .bak.json d'un site_config")
+    parser.add_argument("--mode", choices=["hybrid", "assisted"], default="hybrid",
+                        help="Mode: hybrid (defaut) ou assisted (bot auto + corrections humaines detectees)")
+    parser.add_argument("--new-session-id", type=str, default=None,
+                        help="ID de session pre-genere (lance depuis le dashboard)")
+    parser.add_argument("--browser-use", action="store_true", default=False,
+                        help="Active Browser Use (self-healing LLM) pour cette session")
     args, _ = parser.parse_known_args()
+
+    if args.browser_use:
+        _try_browser_use("set_session_enabled", True)
 
     # Nettoyage des sessions anciennes au demarrage (#37)
     try:
@@ -1634,12 +2455,21 @@ Exemples d'utilisation :
         if settings_path.exists():
             with open(settings_path, "r", encoding="utf-8") as f:
                 _settings = json.load(f)
-            retention = _settings.get("hybrid_session_retention_days", retention)
+            _hybrid = _settings.get("hybrid", {})
+            retention = _hybrid.get("hybrid_session_retention_days", retention)
         cleaned = _cleanup_old_sessions(retention_days=retention)
         if cleaned:
             print(f"  {Colors.CYAN}[CLEANUP] {cleaned} session(s) ancienne(s) supprimee(s){Colors.RESET}")
     except Exception:
         pass
+
+    # ========== MODE ROLLBACK (#14) ==========
+    if args.rollback:
+        if _rollback_config(args.rollback):
+            print(f"  {Colors.GREEN}[OK] Config restauree depuis backup pour {args.rollback}{Colors.RESET}")
+        else:
+            print(f"  {Colors.RED}[!] Pas de backup trouve pour {args.rollback}{Colors.RESET}")
+        return 0
 
     # ========== MODE REPLAY (#10) ==========
     if args.replay:
@@ -1666,8 +2496,8 @@ Exemples d'utilisation :
 
         AppConfig.load()
         profile_name = session.profile_name or "default"
-        from core import Logger
-        logger = Logger()
+        from checkout_runner import Logger
+        logger = Logger(profile_name)
 
         # Execute le profile normalement d'abord, puis replay
         print(f"\n  {Colors.CYAN}Demarrage du replay sur {session.start_url}...{Colors.RESET}")
@@ -1739,80 +2569,146 @@ Exemples d'utilisation :
     profiles = sorted(ProfileManager.list_profiles(), key=lambda p: p["name"])
     url_lines = cr_load_urls()
 
-    resize_console(30, 90)
-    mode_label = ("Step-by-Step" if args.step_by_step
-                  else "Silencieux" if args.silent
-                  else "Achat + Apprentissage")
-    print_header(f"Checkout Hybride - {mode_label}")
-    print()
-    print(f"  {Colors.CYAN}En cas de blocage : vous cliquez, le script apprend.{Colors.RESET}")
-    print(f"  {Colors.CYAN}En fin de session : revue des elements a ajouter au site_config.{Colors.RESET}")
-    if args.step_by_step:
-        print(f"  {Colors.YELLOW}Mode pas-a-pas : pause apres chaque action.{Colors.RESET}")
-    if args.silent:
-        print(f"  {Colors.YELLOW}Mode silencieux : echecs auto-skip, rapport en fin de session.{Colors.RESET}")
-    print_separator()
-    display_profiles(profiles)
-    print()
-    print(f"  {Colors.GREEN}[A]{Colors.RESET} Tous   {Colors.GREEN}[P]{Colors.RESET} Plusieurs   {Colors.GREEN}[L]{Colors.RESET} Relancer dernier   {Colors.RED}[0]{Colors.RESET} Quitter")
-    print_separator()
-
-    choice = input(f"\n{Colors.CYAN}  Choix profil : {Colors.RESET}").strip()
-    if choice == "0":
-        return 0
-
     selected_profiles = []
     urls = []
 
-    if args.url:
-        urls = [args.url]
-    if args.profile:
+    # Fast-path non-interactif (lance depuis le dashboard)
+    _from_dashboard = bool(args.new_session_id)
+    if args.profile and (args.url or args.urls):
         selected_profiles = [{"name": args.profile, "device_key": args.device_key}]
+        urls = list(args.urls) if args.urls else [args.url]
+        mode_label = ("Step-by-Step" if args.step_by_step
+                      else "Silencieux" if args.silent
+                      else "Assiste" if args.mode == "assisted"
+                      else "Achat + Apprentissage")
+        # Positionner la console en haut à gauche (comme site_recorder)
+        resize_console(30, 90)
+        _console_right_edge = 0
+        if sys.platform == "win32":
+            try:
+                import ctypes
+                from ctypes import wintypes
+                hwnd = ctypes.windll.kernel32.GetConsoleWindow()
+                if hwnd:
+                    ctypes.windll.user32.SetWindowPos(hwnd, None, 0, 0, 0, 0, 0x0001 | 0x0004)
+                    rect = wintypes.RECT()
+                    ctypes.windll.user32.GetWindowRect(hwnd, ctypes.byref(rect))
+                    _console_right_edge = rect.right
+            except Exception:
+                pass
+        # Indiquer au checkout_runner où positionner le navigateur
+        import checkout_runner as _cr
+        _cr._CONSOLE_RIGHT_EDGE = _console_right_edge
 
-    if not selected_profiles:
-        if choice.upper() == "L":
-            last = load_last_run()
-            if not last:
-                print(f"{Colors.RED}[!] Aucun dernier lancement.{Colors.RESET}")
-                return 1
-            saved_profiles, saved_urls, _ = last
-            selected_profiles = saved_profiles if isinstance(saved_profiles[0], dict) else [{"name": p, "device_key": None} for p in saved_profiles]
-            urls = saved_urls
-        elif choice.upper() == "A":
-            selected_profiles = [{"name": p["name"], "device_key": p.get("device_key")} for p in profiles]
-        elif "," in choice:
-            indices = [int(i.strip()) for i in choice.split(",") if i.strip()]
-            selected_profiles = [{"name": profiles[i-1]["name"], "device_key": profiles[i-1].get("device_key")} for i in indices if 1 <= i <= len(profiles)]
-        else:
-            idx = int(choice)
-            p = profiles[idx - 1]
-            selected_profiles = [{"name": p["name"], "device_key": p.get("device_key")}]
-
-    if not selected_profiles:
-        print(f"{Colors.RED}[!] Choix invalide.{Colors.RESET}")
+        print_header(f"Checkout Hybride - {mode_label}")
+        print(f"  {Colors.CYAN}Profil : {args.profile}{Colors.RESET}")
+        print(f"  {Colors.CYAN}URL    : {urls[0][:70]}{Colors.RESET}")
+        print_separator()
+    elif _from_dashboard and not args.profile:
+        # Lancé depuis le dashboard sans profil : erreur au lieu du mode interactif
+        print(f"{Colors.RED}[!] Profil requis pour le Checkout Assisté.{Colors.RESET}")
+        print(f"{Colors.RED}    Sélectionnez un profil dans le dashboard avant de lancer.{Colors.RESET}")
+        input("  Appuyez sur Entrée pour fermer...")
         return 1
+    else:
+        # Mode interactif standard
+        resize_console(30, 90)
+        # Positionner la console en haut à gauche
+        _console_right_edge = 0
+        if sys.platform == "win32":
+            try:
+                import ctypes
+                from ctypes import wintypes
+                hwnd = ctypes.windll.kernel32.GetConsoleWindow()
+                if hwnd:
+                    ctypes.windll.user32.SetWindowPos(hwnd, None, 0, 0, 0, 0, 0x0001 | 0x0004)
+                    rect = wintypes.RECT()
+                    ctypes.windll.user32.GetWindowRect(hwnd, ctypes.byref(rect))
+                    _console_right_edge = rect.right
+            except Exception:
+                pass
+        import checkout_runner as _cr
+        _cr._CONSOLE_RIGHT_EDGE = _console_right_edge
 
-    if not urls:
-        if not url_lines:
-            print(f"{Colors.RED}[!] urls.txt vide.{Colors.RESET}")
+        mode_label = ("Step-by-Step" if args.step_by_step
+                      else "Silencieux" if args.silent
+                      else "Assiste" if args.mode == "assisted"
+                      else "Achat + Apprentissage")
+        print_header(f"Checkout Hybride - {mode_label}")
+        print()
+        print(f"  {Colors.CYAN}En cas de blocage : vous cliquez, le script apprend.{Colors.RESET}")
+        print(f"  {Colors.CYAN}En fin de session : revue des elements a ajouter au site_config.{Colors.RESET}")
+        if args.step_by_step:
+            print(f"  {Colors.YELLOW}Mode pas-a-pas : pause apres chaque action.{Colors.RESET}")
+        if args.silent:
+            print(f"  {Colors.YELLOW}Mode silencieux : echecs auto-skip, rapport en fin de session.{Colors.RESET}")
+        print_separator()
+        display_profiles(profiles)
+        print()
+        print(f"  {Colors.GREEN}[A]{Colors.RESET} Tous   {Colors.GREEN}[P]{Colors.RESET} Plusieurs   {Colors.GREEN}[L]{Colors.RESET} Relancer dernier   {Colors.RED}[0]{Colors.RESET} Quitter")
+        print_separator()
+
+        choice = input(f"\n{Colors.CYAN}  Choix profil : {Colors.RESET}").strip()
+        if choice == "0":
+            return 0
+
+        if args.urls:
+            urls = list(args.urls)
+        elif args.url:
+            urls = [args.url]
+        if args.profile:
+            selected_profiles = [{"name": args.profile, "device_key": args.device_key}]
+
+        if not selected_profiles:
+            if choice.upper() == "L":
+                last = load_last_run()
+                if not last:
+                    print(f"{Colors.RED}[!] Aucun dernier lancement.{Colors.RESET}")
+                    return 1
+                saved_profiles, saved_urls, _ = last
+                selected_profiles = saved_profiles if isinstance(saved_profiles[0], dict) else [{"name": p, "device_key": None} for p in saved_profiles]
+                urls = saved_urls
+            elif choice.upper() == "A":
+                selected_profiles = [{"name": p["name"], "device_key": p.get("device_key")} for p in profiles]
+            elif "," in choice:
+                indices = [int(i.strip()) for i in choice.split(",") if i.strip()]
+                selected_profiles = [{"name": profiles[i-1]["name"], "device_key": profiles[i-1].get("device_key")} for i in indices if 1 <= i <= len(profiles)]
+            else:
+                idx = int(choice)
+                p = profiles[idx - 1]
+                selected_profiles = [{"name": p["name"], "device_key": p.get("device_key")}]
+
+        if not selected_profiles:
+            print(f"{Colors.RED}[!] Choix invalide.{Colors.RESET}")
             return 1
-        for i, line in enumerate(url_lines, 1):
-            disp = line[:70] + "..." if len(line) > 70 else line
-            print(f"  [{i}] {disp}")
-        idx_str = input(f"{Colors.CYAN}  Numero commande (ex: 1 ou 1,2) : {Colors.RESET}").strip()
-        urls = []
-        for part in idx_str.replace(",", " ").split():
-            idx = int(part)
-            if 1 <= idx <= len(url_lines):
-                urls.extend(parse_url_line(url_lines[idx - 1]))
+
+        if not urls:
+            if not url_lines:
+                print(f"{Colors.RED}[!] urls.txt vide.{Colors.RESET}")
+                return 1
+            for i, line in enumerate(url_lines, 1):
+                disp = line[:70] + "..." if len(line) > 70 else line
+                print(f"  [{i}] {disp}")
+            idx_str = input(f"{Colors.CYAN}  Numero commande (ex: 1 ou 1,2) : {Colors.RESET}").strip()
+            urls = []
+            for part in idx_str.replace(",", " ").split():
+                idx = int(part)
+                if 1 <= idx <= len(url_lines):
+                    urls.extend(parse_url_line(url_lines[idx - 1]))
+
+    _from_dashboard = bool(args.new_session_id)
 
     if not urls:
         print(f"{Colors.RED}[!] Aucune URL.{Colors.RESET}")
+        if _from_dashboard:
+            input("  Appuyez sur Entree pour fermer...")
         return 1
 
     config = cr_load_site_config(urls[0])
     if not config:
         print(f"{Colors.RED}[!] Pas de config pour {urls[0]}{Colors.RESET}")
+        if _from_dashboard:
+            input("  Appuyez sur Entree pour fermer...")
         return 1
 
     site_domain = config.get("domains", ["unknown"])[0]
@@ -1820,29 +2716,36 @@ Exemples d'utilisation :
     device_key = selected_profiles[0].get("device_key")
 
     # Chercher une session pendante pour ce domaine
-    pending = None
-    if args.session_id:
-        pending = HybridSession.load(args.session_id)
+    if args.new_session_id:
+        # Lance depuis le dashboard : creer directement avec l'ID fourni
+        _active_session = HybridSession(domain=site_domain, start_url=urls[0], profile_name=profile_name)
+        _active_session.session_id = args.new_session_id
+        _active_session.save()
+        print(f"  {Colors.GREEN}Session {_active_session.session_id} creee.{Colors.RESET}")
     else:
-        pending = HybridSession.find_pending(site_domain)
-
-    if pending:
-        n_items = len(pending.learned_items)
-        n_remove = len(pending.steps_to_remove)
-        print(f"\n  {Colors.YELLOW}Session en cours trouvee (id: {pending.session_id}){Colors.RESET}")
-        print(f"  {Colors.YELLOW}  {n_items} element(s) appris, {n_remove} step(s) a supprimer{Colors.RESET}")
-        rep = input(f"  Reprendre cette session ? [O/n] : ").strip().lower()
-        if rep != "n":
-            _active_session = pending
-            print(f"  {Colors.GREEN}Session {pending.session_id} reprise.{Colors.RESET}")
+        pending = None
+        if args.session_id:
+            pending = HybridSession.load(args.session_id)
         else:
-            pending.status = "abandoned"
-            pending.save()
+            pending = HybridSession.find_pending(site_domain)
+
+        if pending:
+            n_items = len(pending.learned_items)
+            n_remove = len(pending.steps_to_remove)
+            print(f"\n  {Colors.YELLOW}Session en cours trouvee (id: {pending.session_id}){Colors.RESET}")
+            print(f"  {Colors.YELLOW}  {n_items} element(s) appris, {n_remove} step(s) a supprimer{Colors.RESET}")
+            rep = input(f"  Reprendre cette session ? [O/n] : ").strip().lower()
+            if rep != "n":
+                _active_session = pending
+                print(f"  {Colors.GREEN}Session {pending.session_id} reprise.{Colors.RESET}")
+            else:
+                pending.status = "abandoned"
+                pending.save()
+                _active_session = HybridSession(domain=site_domain, start_url=urls[0], profile_name=profile_name)
+                _active_session.save()
+        else:
             _active_session = HybridSession(domain=site_domain, start_url=urls[0], profile_name=profile_name)
             _active_session.save()
-    else:
-        _active_session = HybridSession(domain=site_domain, start_url=urls[0], profile_name=profile_name)
-        _active_session.save()
 
     # Stocker les modes dans la session pour le callback
     _active_session._step_by_step = args.step_by_step
@@ -1858,8 +2761,86 @@ Exemples d'utilisation :
     if args.step_by_step:
         extra_kwargs["on_step_success_callback"] = _make_step_success_callback(_active_session)
 
+    # === P2: Mode Assisted (#24) ===
+    if args.mode == "assisted":
+        extra_kwargs["on_step_success_callback"] = _make_assisted_callbacks(
+            _active_session, config, extra_kwargs.get("on_step_success_callback"))
+
     success = execute_profile(profile_name, urls, device_key,
                              on_step_failed_callback=learn_mode_callback, **extra_kwargs)
+
+    # ========== MULTI-URL (#15) ==========
+    # Proposer de continuer avec d'autres URLs du meme domaine
+    if len(urls) > 1:
+        remaining_urls = urls[1:]
+        should_continue = True
+        if not args.silent and not args.urls:
+            # En mode interactif (pas --urls), demander confirmation
+            print(f"\n  {Colors.CYAN}{'='*60}{Colors.RESET}")
+            print(f"  {Colors.CYAN}   {len(remaining_urls)} URL(s) supplementaire(s) du meme domaine{Colors.RESET}")
+            print(f"  {Colors.CYAN}{'='*60}{Colors.RESET}")
+            for i, u in enumerate(remaining_urls, 1):
+                print(f"    [{i}] {u[:60]}")
+            try:
+                rep = input(f"  Continuer sur ces URLs ? [O/n] : ").strip().lower()
+            except (EOFError, KeyboardInterrupt):
+                rep = "n"
+            should_continue = rep != "n"
+        if should_continue:
+            for url_idx, extra_url in enumerate(remaining_urls, 2):
+                print(f"\n  {Colors.CYAN}URL {url_idx}/{len(urls)} : {extra_url[:60]}{Colors.RESET}")
+                _active_session.start_url = extra_url
+                _active_session.save()
+                # Tester les selectors appris sur URL1 sur cette nouvelle URL (#15)
+                n_learned_before = len(_active_session.learned_items)
+                extra_success = execute_profile(
+                    profile_name, [extra_url], device_key,
+                    on_step_failed_callback=learn_mode_callback, **extra_kwargs)
+                n_learned_after = len(_active_session.learned_items)
+                n_new = n_learned_after - n_learned_before
+                print(f"  {Colors.GREEN if extra_success else Colors.RED}"
+                      f"  URL {url_idx} : {'OK' if extra_success else 'ECHEC'}"
+                      f" (+{n_new} element(s) appris){Colors.RESET}")
+                if not extra_success:
+                    success = False
+
+    # Alias session pour la suite du main (fix: variable utilisee avant assignation)
+    session = _active_session
+
+    # ========== P2 INTELLIGENCE REPORTS (#26, #27, #30) ==========
+    from checkout_runner import Logger as _CoreLogger
+    _p2_logger = _CoreLogger(profile_name)
+
+    if session.learned_items or session.diagnostics:
+        _print_section("ANALYSE INTELLIGENTE (P2)", "CYAN")
+
+        # Timing recommendations (#26)
+        _track_timing_recommendations(session, _p2_logger)
+
+        # Pattern detection (#27)
+        patterns = _detect_patterns(session, _p2_logger)
+
+        # Missing phases suggestion (#30)
+        _suggest_missing_phases(session, config, _p2_logger)
+
+    # ========== RESUME PAR PHASE (#33) ==========
+    if session.diagnostics or session.learned_items:
+        phase_stats = {}  # {phase: {ok, fail, learned}}
+        for diag in session.diagnostics:
+            p = diag.get("phase", "unknown")
+            entry = phase_stats.setdefault(p, {"ok": 0, "fail": 0, "learned": 0})
+            if diag.get("auto_resolved"):
+                entry["ok"] += 1
+            else:
+                entry["fail"] += 1
+        for item in session.learned_items:
+            p = item.get("phase", "unknown")
+            entry = phase_stats.setdefault(p, {"ok": 0, "fail": 0, "learned": 0})
+            entry["learned"] += 1
+        if phase_stats:
+            _print_section("RESUME PAR PHASE", "CYAN")
+            for p, stats in phase_stats.items():
+                _print_phase_summary(p, stats["ok"], stats["fail"], stats["learned"])
 
     # ========== HEALING LOG (#17) ==========
     try:
@@ -1885,7 +2866,6 @@ Exemples d'utilisation :
         pass
 
     # ========== RAPPORT SILENCIEUX (#34) ==========
-    session = _active_session
     if getattr(session, "_silent_mode", False) and session.diagnostics:
         _print_section(f"RAPPORT SILENCIEUX : {len(session.diagnostics)} echec(s)", "YELLOW")
         for i, diag in enumerate(session.diagnostics, 1):
@@ -1898,54 +2878,154 @@ Exemples d'utilisation :
             if detail:
                 print(f"        {Colors.CYAN}{detail}{Colors.RESET}")
 
-    # ========== REVUE ==========
+    # ========== REVUE INTERACTIVE AMELIOREE (#13) ==========
     if session.learned_items:
         _print_section(f"REVUE DES ELEMENTS APPRIS ({len(session.learned_items)})", "MAGENTA")
+        
+        # Option "Tout accepter" (#13)
+        print(f"  {Colors.CYAN}[A] Tout accepter  [I] Item par item  [N] Tout refuser{Colors.RESET}")
+        try:
+            batch_choice = input(f"  Choix : ").strip().upper()
+        except (EOFError, KeyboardInterrupt):
+            batch_choice = "I"
+        
         to_add = []
-        for i, item in enumerate(session.learned_items, 1):
-            step = item["step_name"]
-            sel = (item.get("selector") or "?")[:60]
-            confidence = item.get("confidence_score", 0)
-            field_type = item.get("field_type", "")
-            interaction = item.get("interaction_type", "click")
-            value = item.get("value_entered", "")
-
-            # Score colore
-            if confidence >= 80:
-                sc = f"{Colors.GREEN}[{confidence}%]{Colors.RESET}"
-            elif confidence >= 50:
-                sc = f"{Colors.YELLOW}[{confidence}%]{Colors.RESET}"
+        
+        if batch_choice == "A":
+            to_add = list(session.learned_items)
+            print(f"  {Colors.GREEN}Tous les {len(to_add)} element(s) acceptes.{Colors.RESET}")
+        elif batch_choice != "N":
+            # Grouper par phase (#13)
+            phases_items = {}
+            for item in session.learned_items:
+                p = item.get("phase", "unknown")
+                phases_items.setdefault(p, []).append(item)
+            
+            item_idx = 0
+            for phase_name, phase_items in phases_items.items():
+                print(f"\n  {Colors.CYAN}--- Phase: {phase_name} ({len(phase_items)} element(s)) ---{Colors.RESET}")
+                for item in phase_items:
+                    item_idx += 1
+                    step = item["step_name"]
+                    sel = (item.get("selector") or "?")[:60]
+                    confidence = item.get("confidence_score", 0)
+                    field_type = item.get("field_type", "")
+                    interaction = item.get("interaction_type", "click")
+                    value = item.get("value_entered", "")
+                    
+                    # Score colore
+                    if confidence >= 80:
+                        sc = f"{Colors.GREEN}[{confidence}%]{Colors.RESET}"
+                    elif confidence >= 50:
+                        sc = f"{Colors.YELLOW}[{confidence}%]{Colors.RESET}"
+                    else:
+                        sc = f"{Colors.RED}[{confidence}%]{Colors.RESET}"
+                    
+                    info_parts = [f"inter={interaction}"]
+                    if field_type:
+                        info_parts.append(f"type={field_type}")
+                    if value and not str(value).startswith("["):
+                        info_parts.append(f"val={str(value)[:30]}")
+                    info = " | ".join(info_parts)
+                    
+                    print(f"\n  [{item_idx}/{len(session.learned_items)}] {sc} '{step}' : {sel}")
+                    print(f"      {Colors.CYAN}{info}{Colors.RESET}")
+                    print(f"      {Colors.YELLOW}[O] Accepter  [N] Refuser  [E] Editer  [T] Tester  [V] Voir DOM{Colors.RESET}")
+                    try:
+                        rep = input(f"      Choix [O] : ").strip().upper()
+                    except (EOFError, KeyboardInterrupt):
+                        rep = "O"
+                    
+                    if rep == "E":
+                        # Editer le nom du step ou le selecteur (#13)
+                        try:
+                            new_name = input(f"      Nom [{step}] : ").strip()
+                            if new_name:
+                                item["step_name"] = new_name
+                            new_sel = input(f"      Selecteur [{sel[:40]}] : ").strip()
+                            if new_sel:
+                                item["selector"] = new_sel
+                                item["event"]["selector"] = new_sel
+                        except (EOFError, KeyboardInterrupt):
+                            pass
+                        to_add.append(item)
+                    elif rep == "T":
+                        # Tester le selecteur : afficher details + score (#13)
+                        try:
+                            print(f"      {Colors.CYAN}Selecteur : {item.get('selector', '?')}{Colors.RESET}")
+                            alts = item.get("event", {}).get("selector_alternatives", [])
+                            if alts:
+                                print(f"      {Colors.CYAN}Alternatives : {', '.join(str(a)[:40] for a in alts[:3])}{Colors.RESET}")
+                            score = item.get("confidence_score", 0)
+                            fragile = "OUI" if score < 50 else "non"
+                            print(f"      {Colors.CYAN}Score: {score}% | Fragile: {fragile}{Colors.RESET}")
+                        except Exception:
+                            pass
+                        to_add.append(item)
+                    elif rep == "V":
+                        # Voir le contexte DOM de l'element (#13)
+                        ev = item.get("event", {})
+                        print(f"      {Colors.CYAN}--- Contexte DOM ---{Colors.RESET}")
+                        print(f"      Tag     : {ev.get('element_tag', '?')}")
+                        print(f"      Type    : {ev.get('element_type', '?')}")
+                        print(f"      Name    : {ev.get('element_name', '?')}")
+                        print(f"      ID      : {ev.get('element_id', '?')}")
+                        print(f"      Classes : {ev.get('element_classes', '?')}")
+                        print(f"      Text    : {str(ev.get('element_text', '?'))[:60]}")
+                        print(f"      Auto    : {ev.get('autocomplete', '?')}")
+                        print(f"      URL     : {str(ev.get('page_url', '?'))[:60]}")
+                        sel_alts = ev.get("selector_alternatives", [])
+                        if sel_alts:
+                            print(f"      Alts    : {', '.join(str(a)[:40] for a in sel_alts[:5])}")
+                        print(f"      {Colors.CYAN}--------------------{Colors.RESET}")
+                        try:
+                            rep2 = input(f"      Choix [O] : ").strip().upper()
+                        except (EOFError, KeyboardInterrupt):
+                            rep2 = "O"
+                        if rep2 != "N":
+                            to_add.append(item)
+                    elif rep == "N":
+                        pass  # Refuser
+                    else:
+                        to_add.append(item)
+        
+        if to_add:
+            # Calculer et afficher le diff (#14)
+            diff = _calculate_merge_diff(site_domain, to_add, session.steps_to_remove)
+            if diff["added"] or diff["modified"] or diff["removed"]:
+                _print_section("DIFF AVANT MERGE", "CYAN")
+                for step, sel in diff["added"]:
+                    print(f"    {Colors.GREEN}+ {step} : {sel}{Colors.RESET}")
+                for step, old_s, new_s in diff["modified"]:
+                    print(f"    {Colors.YELLOW}~ {step} : {old_s} → {new_s}{Colors.RESET}")
+                for step in diff["removed"]:
+                    print(f"    {Colors.RED}- {step}{Colors.RESET}")
+            
+            # Backup avant merge (#14)
+            bak = _backup_config(site_domain)
+            if bak:
+                print(f"  {Colors.CYAN}Backup cree : {Path(bak).name}{Colors.RESET}")
+            
+            if merge_learned_into_config(site_domain, to_add):
+                print(f"\n  {Colors.GREEN}[OK] {len(to_add)} element(s) fusionne(s) dans site_config{Colors.RESET}")
+                session.status = "merged"
             else:
-                sc = f"{Colors.RED}[{confidence}%]{Colors.RESET}"
-
-            info_parts = [f"inter={interaction}"]
-            if field_type:
-                info_parts.append(f"type={field_type}")
-            if value and not value.startswith("["):
-                info_parts.append(f"val={value[:30]}")
-            info = " | ".join(info_parts)
-
-            print(f"\n  [{i}/{len(session.learned_items)}] {sc} Etape '{step}' : {sel}")
-            print(f"      {Colors.CYAN}{info}{Colors.RESET}")
-            rep = input(f"      Ajouter au site_config ? [O/n] : ").strip().lower()
-            if rep != "n":
-                to_add.append(item)
-        if to_add and merge_learned_into_config(site_domain, to_add):
-            print(f"\n  {Colors.GREEN}[OK] {len(to_add)} element(s) ajoute(s) au site_config{Colors.RESET}")
-            session.status = "merged"
-        elif to_add:
-            print(f"\n  {Colors.YELLOW}[!] Echec fusion (fichier absent ?){Colors.RESET}")
-
+                print(f"\n  {Colors.YELLOW}[!] Echec fusion (fichier absent ?){Colors.RESET}")
+    
     if session.steps_to_remove:
         _print_section(f"ETAPES MARQUEES POUR SUPPRESSION ({len(session.steps_to_remove)})", "RED")
         for s in session.steps_to_remove:
             print(f"     - {s}")
-        rep = input(f"\n  Supprimer ces etapes du site_config ? [O/n] : ").strip().lower()
-        if rep != "n" and remove_steps_from_config(site_domain, session.steps_to_remove):
-            print(f"  {Colors.GREEN}[OK] Etapes supprimees - elles ne seront plus tentees{Colors.RESET}")
-            session.status = "merged"
-        elif rep != "n":
-            print(f"  {Colors.YELLOW}[!] Echec suppression{Colors.RESET}")
+        rep_input = input(f"\n  Supprimer ces etapes du site_config ? [O/n] : ").strip().lower()
+        if rep_input != "n":
+            bak = _backup_config(site_domain)
+            if bak:
+                print(f"  {Colors.CYAN}Backup cree : {Path(bak).name}{Colors.RESET}")
+            if remove_steps_from_config(site_domain, session.steps_to_remove):
+                print(f"  {Colors.GREEN}[OK] Etapes supprimees - elles ne seront plus tentees{Colors.RESET}")
+                session.status = "merged"
+            else:
+                print(f"  {Colors.YELLOW}[!] Echec suppression{Colors.RESET}")
     elif not session.learned_items:
         print(f"\n  {Colors.CYAN}Aucun element appris cette session.{Colors.RESET}")
 
@@ -1953,6 +3033,10 @@ Exemples d'utilisation :
     if session.status == "in_progress":
         session.status = "merged" if (session.learned_items or session.steps_to_remove) else "abandoned"
     session.save()
+
+    # ========== P2: Export rapport de session (#31) ==========
+    if session.learned_items or session.diagnostics:
+        _export_session_report(session, site_domain, config, _p2_logger)
 
     # ========== CROSS-SESSION LEARNING (#11) ==========
     try:
@@ -1989,4 +3073,14 @@ Exemples d'utilisation :
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    _from_dash = "--new-session-id" in sys.argv
+    try:
+        code = main()
+    except Exception as e:
+        print(f"\n  \033[91m[ERREUR FATALE] {e}\033[0m")
+        import traceback
+        traceback.print_exc()
+        code = 1
+    if _from_dash:
+        input("\n  Appuyez sur Entree pour fermer...")
+    sys.exit(code)

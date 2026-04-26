@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Database Backend - SwiftFox</title>
+    <link rel="stylesheet" href="/static/css/main.css">
+    <link rel="stylesheet" href="/static/css/improvements.css">
+</head>
+<body>
+    <div class="improvements-page">
+        <div class="page-header">
+            <div class="header-left">
+                <a href="/dashboard/improvements" class="back-btn">← Retour</a>
+                <div class="header-title">
+                    <h1>🗄️ Database Backend</h1>
+                    <p>Gestion et monitoring de la base de données</p>
+                </div>
+            </div>
+            <div class="header-right">
+                <button class="btn btn-secondary" id="refresh-btn">🔄 Actualiser</button>
+                <button class="btn btn-primary" id="backup-btn">💾 Backup</button>
+            </div>
+        </div>
+
+        <!-- Stats -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-icon">📊</div>
+                <div class="stat-content">
+                    <div class="stat-value" id="total-tables">--</div>
+                    <div class="stat-label">Tables</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">💾</div>
+                <div class="stat-content">
+                    <div class="stat-value" id="db-size">--</div>
+                    <div class="stat-label">Taille</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">⚡</div>
+                <div class="stat-content">
+                    <div class="stat-value" id="queries-count">--</div>
+                    <div class="stat-label">Requêtes/sec</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">✅</div>
+                <div class="stat-content">
+                    <div class="stat-value" id="db-status">--</div>
+                    <div class="stat-label">Statut</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="content-grid">
+            <!-- Query Editor -->
+            <div class="content-panel full-width">
+                <div class="panel-header">
+                    <h2>Éditeur de Requêtes SQL</h2>
+                </div>
+                <div class="panel-body">
+                    <form id="query-form">
+                        <div class="form-group">
+                            <textarea id="sql-query" class="form-control" rows="8" placeholder="SELECT * FROM ..."></textarea>
+                        </div>
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary">▶️ Exécuter</button>
+                            <button type="button" class="btn btn-secondary" id="clear-query-btn">🗑️ Effacer</button>
+                        </div>
+                    </form>
+
+                    <div id="query-results" class="query-results" style="display:none;">
+                        <!-- Populated via JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tables -->
+            <div class="content-panel">
+                <div class="panel-header">
+                    <h2>Tables</h2>
+                </div>
+                <div class="panel-body">
+                    <div id="tables-list">
+                        <!-- Populated via JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Backups -->
+            <div class="content-panel">
+                <div class="panel-header">
+                    <h2>Sauvegardes</h2>
+                </div>
+                <div class="panel-body">
+                    <div id="backups-list">
+                        <!-- Populated via JS -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/websocket-client.js"></script>
+    <script src="/static/js/database.js"></script>
+</body>
+</html>

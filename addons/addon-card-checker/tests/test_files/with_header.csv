@@ -1,0 +1,6 @@
+# Fichier de test - CSV avec en-tête
+number,expiration_month,expiration_year,cvv,cardholder_name,address,city,postal_code,country,phone,email
+4111111111111111,12,2025,123,Jean Dupont,123 Rue de la Paix,Paris,75001,France,+33123456789,jean.dupont@example.com
+5500000000000004,06,2024,987,Marie Martin,45 Avenue des Champs,Paris,75008,France,+33612345678,marie.martin@example.com
+378282246310005,09,2026,1234,Pierre Bernard,78 Boulevard Haussmann,Paris,75009,France,+33787654321,pierre.bernard@example.com
+6011111111111117,03,2025,789,Sophie Petit,12 Rue du Commerce,Lyon,69002,France,+33412345678,sophie.petit@example.com

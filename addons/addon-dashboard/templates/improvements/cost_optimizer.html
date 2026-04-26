@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cost Optimizer - SwiftFox</title>
+    <link rel="stylesheet" href="/static/css/main.css">
+    <link rel="stylesheet" href="/static/css/improvements.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+    <div class="improvements-page">
+        <div class="page-header">
+            <div class="header-left">
+                <a href="/dashboard/improvements" class="back-btn">← Retour</a>
+                <div class="header-title">
+                    <h1>💰 Cost Optimizer</h1>
+                    <p>Analyse et optimisation des coûts d'infrastructure</p>
+                </div>
+            </div>
+            <div class="header-right">
+                <button class="btn btn-secondary" id="refresh-btn">🔄 Actualiser</button>
+                <button class="btn btn-primary" id="optimize-btn">⚡ Optimiser</button>
+            </div>
+        </div>
+
+        <!-- Cost Overview -->
+        <div class="cost-overview">
+            <div class="cost-card primary">
+                <div class="cost-header">
+                    <span class="cost-icon">💵</span>
+                    <span class="cost-label">Coût Total (30j)</span>
+                </div>
+                <div class="cost-value" id="total-cost">$--</div>
+                <div class="cost-change" id="total-cost-change">--</div>
+            </div>
+            <div class="cost-card">
+                <div class="cost-header">
+                    <span class="cost-icon">📅</span>
+                    <span class="cost-label">Coût Quotidien</span>
+                </div>
+                <div class="cost-value" id="daily-cost">$--</div>
+                <div class="cost-change" id="daily-cost-change">--</div>
+            </div>
+            <div class="cost-card success">
+                <div class="cost-header">
+                    <span class="cost-icon">💰</span>
+                    <span class="cost-label">Économies Potentielles</span>
+                </div>
+                <div class="cost-value" id="potential-savings">$--</div>
+                <div class="cost-percentage" id="savings-percentage">--</div>
+            </div>
+            <div class="cost-card">
+                <div class="cost-header">
+                    <span class="cost-icon">📊</span>
+                    <span class="cost-label">ROI</span>
+                </div>
+                <div class="cost-value" id="roi-value">--</div>
+                <div class="cost-trend" id="roi-trend">--</div>
+            </div>
+        </div>
+
+        <!-- Charts Grid -->
+        <div class="content-grid">
+            <!-- Cost Trends -->
+            <div class="chart-panel">
+                <div class="panel-header">
+                    <h2>Évolution des Coûts</h2>
+                </div>
+                <div class="panel-body">
+                    <canvas id="cost-trends-chart"></canvas>
+                </div>
+            </div>
+
+            <!-- Cost Breakdown -->
+            <div class="chart-panel">
+                <div class="panel-header">
+                    <h2>Répartition des Coûts</h2>
+                </div>
+                <div class="panel-body">
+                    <canvas id="cost-breakdown-chart"></canvas>
+                </div>
+            </div>
+
+            <!-- Optimization Recommendations -->
+            <div class="recommendations-panel full-width">
+                <div class="panel-header">
+                    <h2>🎯 Recommandations d'Optimisation</h2>
+                </div>
+                <div class="panel-body">
+                    <div id="recommendations-list">
+                        <!-- Populated via JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Resource Usage -->
+            <div class="chart-panel">
+                <div class="panel-header">
+                    <h2>Utilisation des Ressources</h2>
+                </div>
+                <div class="panel-body">
+                    <canvas id="resource-usage-chart"></canvas>
+                </div>
+            </div>
+
+            <!-- Cost by Service -->
+            <div class="chart-panel">
+                <div class="panel-header">
+                    <h2>Coût par Service</h2>
+                </div>
+                <div class="panel-body">
+                    <div class="service-costs" id="service-costs-list">
+                        <!-- Populated via JS -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/websocket-client.js"></script>
+    <script src="/static/js/cost-optimizer.js"></script>
+</body>
+</html>

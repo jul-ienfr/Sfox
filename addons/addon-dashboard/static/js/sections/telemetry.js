@@ -1,28 +1,35 @@
 /**
  * Telemetry & Analytics Section - Dashboard Integration
  * Collecte et visualisation des données de télémétrie
+ * 
+ * @extends SectionBase
  */
 
-export class TelemetrySection {
+class TelemetrySection extends SectionBase {
     constructor(container) {
-        this.container = container;
+        super(container, 'telemetry', {
+            autoRefresh: true,
+            refreshInterval: 60000 // Refresh every minute
+        });
+        
         this.config = {};
         this.metrics = {};
         this.events = [];
-        this.refreshInterval = null;
+        this.currentPage = 1;
+        this.totalPages = 1;
     }
 
-    async init() {
-        await this.render();
-        await this.loadConfig();
-        await this.loadMetrics();
-        await this.loadEvents();
-        this.setupEventListeners();
-        this.startAutoRefresh();
+    async loadData() {
+        await Promise.all([
+            this.loadConfig(),
+            this.loadMetrics(),
+            this.loadEvents(),
+            this.loadCustomEvents()
+        ]);
     }
 
-    async render() {
-        this.container.innerHTML = `
+    renderContent() {
+        return `
             <div class="telemetry-section">
                 <div class="section-card">
                     <div class="section-header">
@@ -250,8 +257,7 @@ export class TelemetrySection {
 
     async loadConfig() {
         try {
-            const response = await fetch('/api/telemetry/config');
-            const data = await response.json();
+            const data = await this.apiGet('/api/telemetry/config');
             this.config = data.config || {};
             this.populateForm();
             this.updateTelemetryStatus();
@@ -261,7 +267,9 @@ export class TelemetrySection {
     }
 
     populateForm() {
-        const form = document.getElementById('telemetry-form');
+        const form = this.$('#telemetry-form');
+        if (!form) return;
+        
         Object.keys(this.config).forEach(key => {
             const field = form.elements[key];
             if (field) {
@@ -275,7 +283,7 @@ export class TelemetrySection {
     }
 
     updateTelemetryStatus() {
-        const status = document.getElementById('telemetry-status');
+        const status = this.$('#telemetry-status');
         if (status) {
             status.textContent = this.config.active ? 'Activé' : 'Désactivé';
         }
@@ -283,8 +291,7 @@ export class TelemetrySection {
 
     async loadMetrics() {
         try {
-            const response = await fetch('/api/telemetry/metrics');
-            const data = await response.json();
+            const data = await this.apiGet('/api/telemetry/metrics');
             this.metrics = data;
             this.updateMetricsDisplay();
             this.updateChart();
@@ -296,11 +303,15 @@ export class TelemetrySection {
     }
 
     updateMetricsDisplay() {
-        document.getElementById('total-sessions').textContent = this.metrics.total_sessions || 0;
-        document.getElementById('events-24h').textContent = this.metrics.events_24h || 0;
-        document.getElementById('error-rate').textContent = (this.metrics.error_rate || 0) + '%';
-        document.getElementById('avg-duration').textContent = 
-            this.formatDuration(this.metrics.avg_duration || 0);
+        const totalSessionsEl = this.$('#total-sessions');
+        const events24hEl = this.$('#events-24h');
+        const errorRateEl = this.$('#error-rate');
+        const avgDurationEl = this.$('#avg-duration');
+        
+        if (totalSessionsEl) totalSessionsEl.textContent = this.metrics.total_sessions || 0;
+        if (events24hEl) events24hEl.textContent = this.metrics.events_24h || 0;
+        if (errorRateEl) errorRateEl.textContent = (this.metrics.error_rate || 0) + '%';
+        if (avgDurationEl) avgDurationEl.textContent = this.formatDuration(this.metrics.avg_duration || 0);
     }
 
     formatDuration(seconds) {
@@ -310,11 +321,11 @@ export class TelemetrySection {
     }
 
     updateChart() {
-        const canvas = document.getElementById('activity-chart');
+        const canvas = this.$('#activity-chart');
         const ctx = canvas?.getContext('2d');
         if (!ctx) return;
 
-        const metricType = document.getElementById('chart-metric-type')?.value || 'sessions';
+        const metricType = this.$('#chart-metric-type')?.value || 'sessions';
         const data = this.metrics.daily_stats || [];
 
         ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -359,7 +370,8 @@ export class TelemetrySection {
 
     updateDistribution() {
         const distribution = this.metrics.event_distribution || {};
-        const container = document.getElementById('event-distribution');
+        const container = this.$('#event-distribution');
+        if (!container) return;
 
         if (Object.keys(distribution).length === 0) {
             container.innerHTML = '<div class="empty-state">Aucune donnée</div>';
@@ -381,7 +393,7 @@ export class TelemetrySection {
             return `
                 <div class="distribution-item">
                     <div class="dist-header">
-                        <span class="dist-type" style="color: ${color}">${type}</span>
+                        <span class="dist-type" style="color: ${color}">${this.escapeHtml(type)}</span>
                         <span class="dist-count">${count}</span>
                     </div>
                     <div class="dist-bar-wrapper">
@@ -394,12 +406,13 @@ export class TelemetrySection {
     }
 
     updateDataManagement() {
-        document.getElementById('data-size').textContent = 
-            this.formatBytes(this.metrics.data_size || 0);
-        document.getElementById('total-events').textContent = 
-            this.metrics.total_events || 0;
-        document.getElementById('last-sync').textContent = 
-            this.metrics.last_sync ? new Date(this.metrics.last_sync).toLocaleString('fr-FR') : 'Jamais';
+        const dataSizeEl = this.$('#data-size');
+        const totalEventsEl = this.$('#total-events');
+        const lastSyncEl = this.$('#last-sync');
+        
+        if (dataSizeEl) dataSizeEl.textContent = this.formatBytes(this.metrics.data_size || 0);
+        if (totalEventsEl) totalEventsEl.textContent = this.metrics.total_events || 0;
+        if (lastSyncEl) lastSyncEl.textContent = this.metrics.last_sync ? this.formatDate(this.metrics.last_sync) : 'Jamais';
     }
 
     formatBytes(bytes) {
@@ -412,8 +425,8 @@ export class TelemetrySection {
 
     async loadEvents(page = 1) {
         try {
-            const filter = document.getElementById('event-type-filter')?.value || 'all';
-            const search = document.getElementById('event-search')?.value || '';
+            const filter = this.$('#event-type-filter')?.value || 'all';
+            const search = this.$('#event-search')?.value || '';
             
             const params = new URLSearchParams({
                 page,
@@ -421,8 +434,7 @@ export class TelemetrySection {
                 search
             });
 
-            const response = await fetch(`/api/telemetry/events?${params}`);
-            const data = await response.json();
+            const data = await this.apiGet(`/api/telemetry/events?${params}`);
             this.events = data.events || [];
             this.renderEvents();
             this.updatePagination(data.page || 1, data.total_pages || 1);
@@ -432,7 +444,8 @@ export class TelemetrySection {
     }
 
     renderEvents() {
-        const list = document.getElementById('events-list');
+        const list = this.$('#events-list');
+        if (!list) return;
 
         if (this.events.length === 0) {
             list.innerHTML = '<div class="empty-state">Aucun événement trouvé</div>';
@@ -443,13 +456,13 @@ export class TelemetrySection {
             <div class="event-item ${event.type}">
                 <div class="event-icon">${this.getEventIcon(event.type)}</div>
                 <div class="event-content">
-                    <div class="event-name">${event.name}</div>
+                    <div class="event-name">${this.escapeHtml(event.name)}</div>
                     <div class="event-details">
                         ${event.details ? Object.entries(event.details).slice(0, 3).map(([k, v]) => 
-                            `<span class="detail">${k}: ${v}</span>`
+                            `<span class="detail">${this.escapeHtml(k)}: ${this.escapeHtml(String(v))}</span>`
                         ).join('') : ''}
                     </div>
-                    <div class="event-timestamp">${new Date(event.timestamp).toLocaleString('fr-FR')}</div>
+                    <div class="event-timestamp">${this.formatDate(event.timestamp)}</div>
                 </div>
                 <div class="event-session">Session: ${event.session_id?.slice(0, 8) || 'N/A'}</div>
             </div>
@@ -468,9 +481,13 @@ export class TelemetrySection {
     }
 
     updatePagination(page, totalPages) {
-        document.getElementById('page-info').textContent = `Page ${page} / ${totalPages}`;
-        document.getElementById('events-prev').disabled = page <= 1;
-        document.getElementById('events-next').disabled = page >= totalPages;
+        const pageInfoEl = this.$('#page-info');
+        const prevBtn = this.$('#events-prev');
+        const nextBtn = this.$('#events-next');
+        
+        if (pageInfoEl) pageInfoEl.textContent = `Page ${page} / ${totalPages}`;
+        if (prevBtn) prevBtn.disabled = page <= 1;
+        if (nextBtn) nextBtn.disabled = page >= totalPages;
         
         this.currentPage = page;
         this.totalPages = totalPages;
@@ -478,8 +495,7 @@ export class TelemetrySection {
 
     async loadCustomEvents() {
         try {
-            const response = await fetch('/api/telemetry/custom-events');
-            const data = await response.json();
+            const data = await this.apiGet('/api/telemetry/custom-events');
             this.renderCustomEvents(data.events || []);
         } catch (error) {
             console.error('Erreur chargement événements personnalisés:', error);
@@ -487,7 +503,8 @@ export class TelemetrySection {
     }
 
     renderCustomEvents(events) {
-        const list = document.getElementById('custom-events-list');
+        const list = this.$('#custom-events-list');
+        if (!list) return;
 
         if (events.length === 0) {
             list.innerHTML = '<div class="empty-state">Aucun événement personnalisé défini</div>';
@@ -497,9 +514,9 @@ export class TelemetrySection {
         list.innerHTML = events.map(event => `
             <div class="custom-event-item">
                 <div class="event-info">
-                    <div class="event-name">${event.name}</div>
-                    <div class="event-description">${event.description || ''}</div>
-                    <div class="event-category">${event.category}</div>
+                    <div class="event-name">${this.escapeHtml(event.name)}</div>
+                    <div class="event-description">${this.escapeHtml(event.description || '')}</div>
+                    <div class="event-category">${this.escapeHtml(event.category)}</div>
                 </div>
                 <div class="event-stats">
                     <span class="trigger-count">Déclenchements: ${event.trigger_count || 0}</span>
@@ -515,149 +532,125 @@ export class TelemetrySection {
 
     setupEventListeners() {
         // Toggle telemetry
-        document.getElementById('toggle-telemetry')?.addEventListener('click', () => {
+        this.$('#toggle-telemetry')?.addEventListener('click', () => {
             this.toggleTelemetry();
         });
 
         // Export
-        document.getElementById('export-telemetry')?.addEventListener('click', () => {
+        this.$('#export-telemetry')?.addEventListener('click', () => {
             this.exportData();
         });
 
         // Save config
-        document.getElementById('telemetry-form')?.addEventListener('submit', (e) => {
+        this.$('#telemetry-form')?.addEventListener('submit', (e) => {
             e.preventDefault();
             this.saveConfig();
         });
 
         // Chart metric change
-        document.getElementById('chart-metric-type')?.addEventListener('change', () => {
+        this.$('#chart-metric-type')?.addEventListener('change', () => {
             this.updateChart();
         });
 
         // Events filter
-        document.getElementById('event-type-filter')?.addEventListener('change', () => {
+        this.$('#event-type-filter')?.addEventListener('change', () => {
             this.loadEvents(1);
         });
 
-        // Events search
-        let searchTimeout;
-        document.getElementById('event-search')?.addEventListener('input', (e) => {
-            clearTimeout(searchTimeout);
-            searchTimeout = setTimeout(() => this.loadEvents(1), 300);
-        });
+        // Events search with debounce
+        const debouncedSearch = this.debounce(() => this.loadEvents(1), 300);
+        this.$('#event-search')?.addEventListener('input', debouncedSearch);
 
         // Refresh events
-        document.getElementById('refresh-events')?.addEventListener('click', () => {
+        this.$('#refresh-events')?.addEventListener('click', () => {
             this.loadEvents(this.currentPage || 1);
         });
 
         // Pagination
-        document.getElementById('events-prev')?.addEventListener('click', () => {
+        this.$('#events-prev')?.addEventListener('click', () => {
             if (this.currentPage > 1) this.loadEvents(this.currentPage - 1);
         });
 
-        document.getElementById('events-next')?.addEventListener('click', () => {
+        this.$('#events-next')?.addEventListener('click', () => {
             if (this.currentPage < this.totalPages) this.loadEvents(this.currentPage + 1);
         });
 
         // Custom event modal
-        document.getElementById('add-custom-event')?.addEventListener('click', () => {
+        this.$('#add-custom-event')?.addEventListener('click', () => {
             this.showCustomEventModal();
         });
 
-        document.getElementById('close-event-modal')?.addEventListener('click', () => {
+        this.$('#close-event-modal')?.addEventListener('click', () => {
             this.hideCustomEventModal();
         });
 
-        document.getElementById('cancel-event')?.addEventListener('click', () => {
+        this.$('#cancel-event')?.addEventListener('click', () => {
             this.hideCustomEventModal();
         });
 
-        document.getElementById('custom-event-form')?.addEventListener('submit', (e) => {
+        this.$('#custom-event-form')?.addEventListener('submit', (e) => {
             e.preventDefault();
             this.createCustomEvent();
         });
 
         // Data management
-        document.getElementById('sync-now')?.addEventListener('click', () => {
+        this.$('#sync-now')?.addEventListener('click', () => {
             this.syncNow();
         });
 
-        document.getElementById('clear-old-data')?.addEventListener('click', () => {
+        this.$('#clear-old-data')?.addEventListener('click', () => {
             this.clearOldData();
         });
 
-        document.getElementById('clear-all-data')?.addEventListener('click', () => {
+        this.$('#clear-all-data')?.addEventListener('click', () => {
             this.clearAllData();
         });
 
-        // Custom event delete
-        this.container.addEventListener('click', (e) => {
-            const action = e.target.closest('[data-action="delete-custom"]');
-            if (action) {
-                const eventId = action.dataset.eventId;
-                this.deleteCustomEvent(eventId);
-            }
+        // Custom event delete using delegate
+        this.delegate('click', '[data-action="delete-custom"]', (e, target) => {
+            const eventId = target.dataset.eventId;
+            this.deleteCustomEvent(eventId);
         });
-
-        // Initial load
-        this.loadCustomEvents();
     }
 
     showCustomEventModal() {
-        document.getElementById('custom-event-modal').classList.remove('hidden');
+        this.$('#custom-event-modal')?.classList.remove('hidden');
     }
 
     hideCustomEventModal() {
-        document.getElementById('custom-event-modal').classList.add('hidden');
-        document.getElementById('custom-event-form').reset();
+        this.$('#custom-event-modal')?.classList.add('hidden');
+        this.$('#custom-event-form')?.reset();
     }
 
     async toggleTelemetry() {
         const isActive = this.config.active;
 
         try {
-            const response = await fetch('/api/telemetry/toggle', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ active: !isActive })
-            });
-
-            if (response.ok) {
-                this.config.active = !isActive;
-                this.updateTelemetryStatus();
-                this.showToast(`Télémétrie ${isActive ? 'désactivée' : 'activée'}`, 'success');
-            }
+            await this.apiPost('/api/telemetry/toggle', { active: !isActive });
+            this.config.active = !isActive;
+            this.updateTelemetryStatus();
+            this.showSuccess(`Télémétrie ${isActive ? 'désactivée' : 'activée'}`);
         } catch (error) {
             console.error('Erreur toggle telemetry:', error);
         }
     }
 
     async saveConfig() {
-        const form = document.getElementById('telemetry-form');
-        const formData = new FormData(form);
-        const config = Object.fromEntries(formData);
+        const form = this.$('#telemetry-form');
+        const formData = this.getFormData('#telemetry-form');
 
         // Handle checkboxes
         ['collect_performance', 'collect_errors', 'collect_user_actions', 'anonymize_data'].forEach(key => {
-            config[key] = form.elements[key].checked;
+            formData[key] = form.elements[key]?.checked ?? false;
         });
 
         try {
-            const response = await fetch('/api/telemetry/config', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(config)
-            });
-
-            if (response.ok) {
-                this.config = config;
-                this.showToast('Configuration sauvegardée', 'success');
-            }
+            await this.apiPost('/api/telemetry/config', formData);
+            this.config = formData;
+            this.showSuccess('Configuration sauvegardée');
         } catch (error) {
             console.error('Erreur sauvegarde config:', error);
-            this.showToast('Erreur sauvegarde', 'error');
+            this.showToastError('Erreur sauvegarde');
         }
     }
 
@@ -673,42 +666,33 @@ export class TelemetrySection {
             a.click();
             window.URL.revokeObjectURL(url);
 
-            this.showToast('Export terminé', 'success');
+            this.showSuccess('Export terminé');
         } catch (error) {
             console.error('Erreur export:', error);
-            this.showToast('Erreur export', 'error');
+            this.showToastError('Erreur export');
         }
     }
 
     async createCustomEvent() {
-        const form = document.getElementById('custom-event-form');
-        const formData = new FormData(form);
-        const event = Object.fromEntries(formData);
+        const formData = this.getFormData('#custom-event-form');
 
-        if (event.params_schema) {
+        if (formData.params_schema) {
             try {
-                event.params_schema = JSON.parse(event.params_schema);
+                formData.params_schema = JSON.parse(formData.params_schema);
             } catch (e) {
-                this.showToast('Schema JSON invalide', 'error');
+                this.showToastError('Schema JSON invalide');
                 return;
             }
         }
 
         try {
-            const response = await fetch('/api/telemetry/custom-events', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(event)
-            });
-
-            if (response.ok) {
-                this.hideCustomEventModal();
-                await this.loadCustomEvents();
-                this.showToast('Événement créé', 'success');
-            }
+            await this.apiPost('/api/telemetry/custom-events', formData);
+            this.hideCustomEventModal();
+            await this.loadCustomEvents();
+            this.showSuccess('Événement créé');
         } catch (error) {
             console.error('Erreur création événement:', error);
-            this.showToast('Erreur création', 'error');
+            this.showToastError('Erreur création');
         }
     }
 
@@ -716,14 +700,9 @@ export class TelemetrySection {
         if (!confirm('Supprimer cet événement personnalisé ?')) return;
 
         try {
-            const response = await fetch(`/api/telemetry/custom-events/${eventId}`, {
-                method: 'DELETE'
-            });
-
-            if (response.ok) {
-                await this.loadCustomEvents();
-                this.showToast('Événement supprimé', 'success');
-            }
+            await this.apiDelete(`/api/telemetry/custom-events/${eventId}`);
+            await this.loadCustomEvents();
+            this.showSuccess('Événement supprimé');
         } catch (error) {
             console.error('Erreur suppression événement:', error);
         }
@@ -731,14 +710,12 @@ export class TelemetrySection {
 
     async syncNow() {
         try {
-            const response = await fetch('/api/telemetry/sync', { method: 'POST' });
-            if (response.ok) {
-                await this.loadMetrics();
-                this.showToast('Synchronisation effectuée', 'success');
-            }
+            await this.apiPost('/api/telemetry/sync');
+            await this.loadMetrics();
+            this.showSuccess('Synchronisation effectuée');
         } catch (error) {
             console.error('Erreur sync:', error);
-            this.showToast('Erreur synchronisation', 'error');
+            this.showToastError('Erreur synchronisation');
         }
     }
 
@@ -746,11 +723,9 @@ export class TelemetrySection {
         if (!confirm('Supprimer les données plus anciennes que la période de rétention ?')) return;
 
         try {
-            const response = await fetch('/api/telemetry/clear-old', { method: 'POST' });
-            if (response.ok) {
-                await this.loadMetrics();
-                this.showToast('Anciennes données supprimées', 'success');
-            }
+            await this.apiPost('/api/telemetry/clear-old');
+            await this.loadMetrics();
+            this.showSuccess('Anciennes données supprimées');
         } catch (error) {
             console.error('Erreur nettoyage:', error);
         }
@@ -760,31 +735,17 @@ export class TelemetrySection {
         if (!confirm('⚠️ ATTENTION: Supprimer TOUTES les données de télémétrie ? Cette action est irréversible.')) return;
 
         try {
-            const response = await fetch('/api/telemetry/clear-all', { method: 'POST' });
-            if (response.ok) {
-                await this.loadMetrics();
-                await this.loadEvents(1);
-                this.showToast('Toutes les données supprimées', 'success');
-            }
+            await this.apiPost('/api/telemetry/clear-all');
+            await this.loadMetrics();
+            await this.loadEvents(1);
+            this.showSuccess('Toutes les données supprimées');
         } catch (error) {
             console.error('Erreur suppression:', error);
         }
     }
 
-    startAutoRefresh() {
-        this.refreshInterval = setInterval(() => {
-            this.loadMetrics();
-        }, 60000); // Refresh every minute
-    }
-
-    showToast(message, type = 'info') {
-        console.log(`[${type}] ${message}`);
-    }
-
-    destroy() {
-        if (this.refreshInterval) {
-            clearInterval(this.refreshInterval);
-        }
+    onDestroy() {
+        // Auto-refresh cleanup is handled by SectionBase
     }
 }
 

@@ -1,0 +1,7 @@
+# Fichier de test - Format CSV point-virgule
+# number;month;year;cvv;holder
+
+4111111111111111;12;25;123;Jean Dupont
+5500000000000004;06;24;987;Marie Martin
+378282246310005;09;26;1234;Pierre Bernard
+6011111111111117;03;25;789;Sophie Petit

@@ -1,0 +1,11 @@
+{
+    "name": "addon-api-framework",
+    "version": "1.0.0",
+    "description": "Generic API framework with JWT auth, rate limiting, WebSocket and CORS support",
+    "author": "Swiftfox Team",
+    "dependencies": [],
+    "optional_dependencies": [
+        "fastapi>=0.100.0",
+        "PyJWT>=2.8.0"
+    ]
+}

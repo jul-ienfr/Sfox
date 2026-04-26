@@ -41,6 +41,7 @@ data/addon_notifications_config.json
 data/addon_proxy_list.json
 data/addon_telemetry_config.json
 data/addon_video_config.json
+data/settings.json
 
 # Enregistrements (sessions, vidéos)
 recordings/
@@ -58,6 +59,36 @@ recordings/
 .coverage
 htmlcov/
 .pytest_cache/
+
+# Données runtime (générées, sessions, logs)
+data/*.db
+data/card_checker_logs/
+data/test_session_state.json
+data/card_test_results.json
+data/card_test_sessions.json
+data/checkout_sessions.json
+data/user_activity.json
+data/instances.json
+data/activity_feed.json
+data/auth_mode_state.json
+data/.card_checker_key
+data/.card_checker_salt
+
+# Donnees sensibles (cartes, identites, queue)
+data/cards.json
+data/cards.txt
+data/identity_pool.json
+data/addon_queue.json
+
+# Captures d'écran et rapports d'audit
+screenshots/
+audit_reports/
+
+# Fichiers de sauvegarde
+*.bak
+
+# Mémoire projet (Claude)
+memory/
 
 # Exécutables (installateurs, binaires externes)
 *.exe

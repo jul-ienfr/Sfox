@@ -1,0 +1,25 @@
+{
+  "name": "Refund Manager",
+  "version": "1.0.0",
+  "description": "Gestion globale des remboursements pour tous les checkouts",
+  "author": "Camoufox Team",
+  "dependencies": [],
+  "hooks": {
+    "after_checkout_success": "on_checkout_success"
+  },
+  "api_prefix": "/api/refund",
+  "settings": {
+    "auto_create_on_success": true,
+    "default_deadline_hours": 24,
+    "alert_thresholds": {
+      "warning": 12,
+      "critical": 6,
+      "urgent": 2
+    }
+  },
+  "dashboard": {
+    "tab": true,
+    "tab_name": "Refunds",
+    "tab_icon": "💸"
+  }
+}

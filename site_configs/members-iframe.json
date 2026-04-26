@@ -1,0 +1,317 @@
+{
+  "config_version": "1.0",
+  "_generated_by": "auto_to_site_config.py",
+  "_generated_at": "2026-02-18T02:17:20.375730",
+  "_source_file": "\\\\VBoxSvr\\Swiftfox\\recordings\\members-iframe_2026-02-18_02-14-11\\session.json",
+  "domains": [
+    "members-iframe.xpay.app"
+  ],
+  "speed_profile": "rapide",
+  "settings": {
+    "_comment": "Préférences par défaut (surchargeables par profil)",
+    "use_full_country_name": true,
+    "max_limited_edition_pieces": 150,
+    "checkout_method_preference": "guest"
+  },
+  "human_behavior": {
+    "_comment": "Comportement humain simulé",
+    "mouse_steps": 3,
+    "click_duration": 0.1,
+    "typing_delay": [
+      28,
+      85
+    ],
+    "after_step_delay": [
+      0.2,
+      0.55
+    ],
+    "scroll_before_click": true
+  },
+  "retry": {
+    "_comment": "Nombre de tentatives avant échec",
+    "navigation_max_attempts": 3,
+    "phase_max_attempts": 3,
+    "field_max_attempts": 3,
+    "delay_between_attempts_sec": 2
+  },
+  "execution_settings": {
+    "max_retries": 3,
+    "max_field_retries": 3,
+    "wait_between_phases": 1.0,
+    "wait_after_verify": 1.0,
+    "phase_ready_timeout_ms": 6000,
+    "phase_element_wait_ms": 800,
+    "phase_5_ready_timeout_ms": 18000,
+    "phase_5_iframe_wait_selector": "",
+    "phase_5_skip_reload": false,
+    "phase_5_initial_wait_sec": 2,
+    "detect_phase_dynamically": true,
+    "log_mode": "ALL",
+    "check_errors_per_field": false,
+    "check_errors_after_verify": true,
+    "digit_keywords": [
+      "phone",
+      "card",
+      "cvv",
+      "expiry",
+      "zip",
+      "postal"
+    ],
+    "final_phase_wait": {
+      "enabled": true,
+      "wait_seconds": 8,
+      "network_idle_timeout_ms": 15000,
+      "confirmation_timeout_ms": 12000,
+      "confirmation_selectors": [
+        "[class*='confirmation']",
+        "[class*='success']",
+        "[class*='thank-you']",
+        "[class*='order-complete']"
+      ]
+    },
+    "error_handlers": [],
+    "pre_purchase_wait": {
+      "enabled": false,
+      "wait_for_selector": "",
+      "check_interval_seconds": 2,
+      "timeout_seconds": 300
+    },
+    "cart_verification": {
+      "_comment": "Vérification du panier avant checkout",
+      "enabled": false,
+      "smart_cart_enabled": true,
+      "max_retries": 3,
+      "wait_after_goto_seconds": 4,
+      "cart_item_container_selector": "form[action*='/cart'] tr, .cart-item, .cart__item, .CartItem, .line-item, .LineItem, .product-item",
+      "cart_item_link_selector": "a[href*='/products/']:not(:has(img))",
+      "remove_item_selector": "button[aria-label*='Supprimer'], button[aria-label*='Remove'], a[href*='remove'], .cart-remove, [data-action='remove'], button.cart__remove, a.cart__remove",
+      "cart_drawer_selector": "#CartDrawer, .drawer.active, .drawer.visible, [class*='drawer'][class*='open'], .drawer--is-open, .cart-drawer, [id*='cart-drawer'], [class*='cart-drawer'], .drawer[open], details.drawer[open]",
+      "cart_drawer_visible_timeout_ms": 4000,
+      "cart_drawer_optional": true,
+      "add_to_cart_max_retries": 1
+    },
+    "challenge_detection": {
+      "_comment": "Configuration détection et résolution de challenges (CAPTCHA, Cloudflare)",
+      "flaresolverr_url": "http://localhost:8191/v1",
+      "flaresolverr_max_timeout_ms": 60000,
+      "flaresolverr_request_timeout_sec": 65,
+      "flaresolverr_reload_timeout_ms": 60000,
+      "flaresolverr_post_reload_delay_sec": 1.0,
+      "recaptcha_audio_button_timeout_ms": 5000,
+      "recaptcha_audio_post_click_delay_sec": 1.5,
+      "recaptcha_audio_download_timeout_sec": 15,
+      "recaptcha_audio_post_submit_delay_sec": 2.0,
+      "recaptcha_audio_language": "en-US",
+      "recaptcha_audio_extensions": [
+        "mp3",
+        "wav"
+      ],
+      "tesseract_image_timeout_ms": 2000,
+      "tesseract_max_text_length": 20,
+      "tesseract_preview_length": 8,
+      "tesseract_post_fill_delay_sec": 0.5,
+      "turnstile_post_inject_delay_sec": 2.0,
+      "cloudflare_domain": "challenges.cloudflare.com",
+      "trigger_selector_timeout_ms": 500,
+      "body_text_timeout_ms": 2000
+    }
+  },
+  "engine_settings": {
+    "_comment": "Paramètres moteur d'injection",
+    "wait_after_button_click": 2.5,
+    "wait_after_phase_verify": 1.2,
+    "wait_after_verify": 1.0,
+    "scroll_into_view_timeout_ms": 5000,
+    "click_timeout_ms": 5000,
+    "find_element_iframe_timeout_ms": 2000,
+    "check_errors_after_verify": true,
+    "pre_purchase_wait": {
+      "_comment": "Attente avant disponibilité produit (drops)",
+      "enabled": true,
+      "wait_for_selector": "button[name='add']:not([disabled])",
+      "check_interval_seconds": 5,
+      "timeout_seconds": 3600,
+      "verbose_wait": true
+    },
+    "error_handlers": [
+      {
+        "trigger_text": "incorrect",
+        "fatal_if_match": false,
+        "check_timing": "after_verify"
+      },
+      {
+        "trigger_text": "paiement a échoué",
+        "fatal_if_match": true,
+        "check_timing": "after_verify"
+      }
+    ]
+  },
+  "phases_order": [
+    "phase_1",
+    "phase_2",
+    "phase_3"
+  ],
+  "injection_phases": {
+    "phase_1": [],
+    "phase_2": [
+      "pay"
+    ],
+    "phase_3": [
+      "full_name",
+      "email",
+      "phone",
+      "ng-input",
+      "ng-input_2",
+      "next",
+      "card_number",
+      "id_card_code",
+      "card_name",
+      "pay_2"
+    ]
+  },
+  "checkboxes": {},
+  "selectors": {
+    "pay": {
+      "interaction": "button",
+      "selector": "button:has-text(\"Pay\")",
+      "selector_alt": [
+        "button:has-text(\"Pay\")",
+        "button.btn.btn-primary"
+      ],
+      "execute_in_order": true,
+      "wait_after": 2.0,
+      "_event_timestamp": 1771377344382
+    },
+    "full_name": {
+      "interaction": "button",
+      "selector": "#fullName",
+      "selector_alt": [
+        "#fullName",
+        "input[placeholder*=\"Add your full name\"]",
+        "label:has-text(\"Full name:\") + input",
+        "input[aria-label*='Full name:']",
+        "label:has-text('Full name:') + input"
+      ],
+      "execute_in_order": true,
+      "_event_timestamp": 1771377350846,
+      "wait_for_selector_after": "#emailAddress"
+    },
+    "email": {
+      "interaction": "button",
+      "selector": "#emailAddress",
+      "selector_alt": [
+        "#emailAddress",
+        "input[placeholder*=\"Email address\"]",
+        "label:has-text(\"Email address:\") + input",
+        "input[aria-label*='Email address:']",
+        "label:has-text('Email address:') + input"
+      ],
+      "execute_in_order": true,
+      "_event_timestamp": 1771377354375,
+      "wait_for_selector_after": "#phone"
+    },
+    "phone": {
+      "interaction": "button",
+      "selector": "#phone",
+      "selector_alt": [
+        "#phone"
+      ],
+      "execute_in_order": true,
+      "_event_timestamp": 1771377357398,
+      "wait_for_selector_after": "div.ng-input"
+    },
+    "ng-input": {
+      "interaction": "button",
+      "selector": "div.ng-input",
+      "execute_in_order": true,
+      "_event_timestamp": 1771377359517,
+      "wait_for_selector_after": "div.ng-input"
+    },
+    "ng-input_2": {
+      "interaction": "button",
+      "selector": "div.ng-input",
+      "execute_in_order": true,
+      "_event_timestamp": 1771377360541,
+      "wait_for_selector_after": "button:has-text(\"Next\")"
+    },
+    "next": {
+      "interaction": "button",
+      "selector": "button:has-text(\"Next\")",
+      "selector_alt": [
+        "button:has-text(\"Next\")",
+        "button.btn.btn-primary"
+      ],
+      "execute_in_order": true,
+      "_event_timestamp": 1771377364357,
+      "wait_for_selector_after": "input[name='card_number']"
+    },
+    "card_number": {
+      "interaction": "button",
+      "selector": "input[name='card_number']",
+      "selector_alt": [
+        "#id_card_number",
+        "input[name=\"card_number\"]",
+        "input[placeholder*=\"Card Number\"]",
+        "input[name*='card_number']",
+        "input[placeholder*='Card Number']"
+      ],
+      "execute_in_order": true,
+      "_event_timestamp": 1771377378859,
+      "wait_for_selector_after": "input[name='card_code']"
+    },
+    "id_card_code": {
+      "interaction": "button",
+      "selector": "input[name='card_code']",
+      "selector_alt": [
+        "#id_card_code",
+        "input[name=\"card_code\"]",
+        "input[placeholder*=\"CVV\"]",
+        "input[name*='card_code']",
+        "input[placeholder*='CVV']"
+      ],
+      "execute_in_order": true,
+      "_event_timestamp": 1771377391881,
+      "wait_for_selector_after": "input[name='name_on_card']"
+    },
+    "card_name": {
+      "interaction": "button",
+      "selector": "input[name='name_on_card']",
+      "selector_alt": [
+        "#id_name_on_card",
+        "input[name=\"name_on_card\"]",
+        "input[placeholder*=\"Cardholder Name\"]",
+        "input[name*='name_on_card']",
+        "input[placeholder*='Cardholder Name']"
+      ],
+      "execute_in_order": true,
+      "_event_timestamp": 1771377401059,
+      "wait_for_selector_after": "button[name='Pay']"
+    },
+    "pay_2": {
+      "interaction": "button",
+      "selector": "button[name='Pay']",
+      "selector_alt": [
+        "#payButton",
+        "button[name=\"Pay\"]",
+        "button:has-text(\"Pay\")",
+        "button[name*='Pay']"
+      ],
+      "execute_in_order": true,
+      "wait_after": 2.0,
+      "_event_timestamp": 1771377411518
+    }
+  },
+  "checkout_methods": {
+    "guest": {
+      "description": "Mode invité, remplissage manuel du formulaire",
+      "target_phase": "",
+      "steps": []
+    }
+  },
+  "shipping_methods": {},
+  "payment_methods": {},
+  "field_transforms": {},
+  "_site_type": "generic",
+  "_dom_fingerprint": "c1efbf32d5e7c1ce",
+  "_dom_field_count": 5
+}

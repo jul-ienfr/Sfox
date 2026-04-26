@@ -8,29 +8,12 @@ Locale : LOCALE=fr|en (addon-i18n si chargé).
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-SRC = ROOT / "src"
-
-
-def _msg(key: str, default: str) -> str:
-    """Message traduit si addon-i18n chargé (addons_loader), sinon default."""
-    try:
-        if str(SRC) not in sys.path:
-            sys.path.insert(0, str(SRC))
-        from addons_loader import load_addons, get_i18n_message
-        load_addons()
-        return get_i18n_message(key, default) or default
-    except Exception:
-        return default
+from common import _msg, load_addons_once, ensure_src_in_path
 
 
 def main():
-    sys.path.insert(0, str(SRC))
-    try:
-        from addons_loader import load_addons
-        load_addons()
-    except Exception:
-        pass
+    ensure_src_in_path()
+    load_addons_once()
     from auto_to_site_config import run_migration
 
     print()

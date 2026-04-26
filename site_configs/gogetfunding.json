@@ -1,0 +1,581 @@
+{
+  "config_version": "1.0",
+  "_generated_by": "auto_to_site_config.py",
+  "_generated_at": "2026-02-17T22:17:03.176856",
+  "_source_file": "\\\\VBoxSvr\\Swiftfox\\recordings\\gogetfunding_2026-02-17_22-08-24\\session.json",
+  "domains": [
+    "gogetfunding.com"
+  ],
+  "speed_profile": "rapide",
+  "settings": {
+    "_comment": "Préférences par défaut (surchargeables par profil)",
+    "use_full_country_name": true,
+    "max_limited_edition_pieces": 150,
+    "checkout_method_preference": "guest",
+    "shipping_method_preference": "chronopost_pickup",
+    "payment_method_preference": "mollie_card"
+  },
+  "human_behavior": {
+    "_comment": "Comportement humain simulé",
+    "mouse_steps": 3,
+    "click_duration": 0.1,
+    "typing_delay": [
+      28,
+      85
+    ],
+    "after_step_delay": [
+      0.2,
+      0.55
+    ],
+    "scroll_before_click": true
+  },
+  "retry": {
+    "_comment": "Nombre de tentatives avant échec",
+    "navigation_max_attempts": 3,
+    "phase_max_attempts": 3,
+    "field_max_attempts": 3,
+    "delay_between_attempts_sec": 2
+  },
+  "execution_settings": {
+    "max_retries": 3,
+    "max_field_retries": 3,
+    "wait_between_phases": 1.0,
+    "wait_after_verify": 1.0,
+    "phase_ready_timeout_ms": 6000,
+    "phase_element_wait_ms": 800,
+    "phase_5_ready_timeout_ms": 18000,
+    "phase_5_iframe_wait_selector": "",
+    "phase_5_skip_reload": false,
+    "phase_5_initial_wait_sec": 2,
+    "detect_phase_dynamically": true,
+    "log_mode": "ALL",
+    "check_errors_per_field": false,
+    "check_errors_after_verify": true,
+    "digit_keywords": [
+      "phone",
+      "card",
+      "cvv",
+      "expiry",
+      "zip",
+      "postal"
+    ],
+    "final_phase_wait": {
+      "enabled": true,
+      "wait_seconds": 8,
+      "network_idle_timeout_ms": 15000,
+      "confirmation_timeout_ms": 12000,
+      "confirmation_selectors": [
+        "[class*='confirmation']",
+        "[class*='success']",
+        "[class*='thank-you']",
+        "[class*='order-complete']"
+      ]
+    },
+    "error_handlers": [],
+    "pre_purchase_wait": {
+      "enabled": false,
+      "wait_for_selector": "",
+      "check_interval_seconds": 2,
+      "timeout_seconds": 300
+    },
+    "cart_verification": {
+      "_comment": "Vérification du panier avant checkout",
+      "enabled": true,
+      "smart_cart_enabled": true,
+      "max_retries": 3,
+      "wait_after_goto_seconds": 4,
+      "cart_item_container_selector": "form[action*='/cart'] tr, .cart-item, .cart__item, .CartItem, .line-item, .LineItem, .product-item",
+      "cart_item_link_selector": "a[href*='/products/']:not(:has(img))",
+      "remove_item_selector": "button[aria-label*='Supprimer'], button[aria-label*='Remove'], a[href*='remove'], .cart-remove, [data-action='remove'], button.cart__remove, a.cart__remove",
+      "cart_drawer_selector": "#CartDrawer, .drawer.active, .drawer.visible, [class*='drawer'][class*='open'], .drawer--is-open, .cart-drawer, [id*='cart-drawer'], [class*='cart-drawer'], .drawer[open], details.drawer[open]",
+      "cart_drawer_visible_timeout_ms": 4000,
+      "cart_drawer_optional": true,
+      "add_to_cart_max_retries": 1
+    },
+    "challenge_detection": {
+      "_comment": "Configuration détection et résolution de challenges (CAPTCHA, Cloudflare)",
+      "flaresolverr_url": "http://localhost:8191/v1",
+      "flaresolverr_max_timeout_ms": 60000,
+      "flaresolverr_request_timeout_sec": 65,
+      "flaresolverr_reload_timeout_ms": 60000,
+      "flaresolverr_post_reload_delay_sec": 1.0,
+      "recaptcha_audio_button_timeout_ms": 5000,
+      "recaptcha_audio_post_click_delay_sec": 1.5,
+      "recaptcha_audio_download_timeout_sec": 15,
+      "recaptcha_audio_post_submit_delay_sec": 2.0,
+      "recaptcha_audio_language": "en-US",
+      "recaptcha_audio_extensions": [
+        "mp3",
+        "wav"
+      ],
+      "tesseract_image_timeout_ms": 2000,
+      "tesseract_max_text_length": 20,
+      "tesseract_preview_length": 8,
+      "tesseract_post_fill_delay_sec": 0.5,
+      "turnstile_post_inject_delay_sec": 2.0,
+      "cloudflare_domain": "challenges.cloudflare.com",
+      "trigger_selector_timeout_ms": 500,
+      "body_text_timeout_ms": 2000
+    }
+  },
+  "engine_settings": {
+    "_comment": "Paramètres moteur d'injection",
+    "wait_after_button_click": 2.5,
+    "wait_after_phase_verify": 1.2,
+    "wait_after_verify": 1.0,
+    "scroll_into_view_timeout_ms": 5000,
+    "click_timeout_ms": 5000,
+    "find_element_iframe_timeout_ms": 2000,
+    "check_errors_after_verify": true,
+    "pre_purchase_wait": {
+      "_comment": "Attente avant disponibilité produit (drops)",
+      "enabled": true,
+      "wait_for_selector": "button[name='add']:not([disabled])",
+      "check_interval_seconds": 5,
+      "timeout_seconds": 3600,
+      "verbose_wait": true
+    },
+    "error_handlers": [
+      {
+        "trigger_text": "incorrect",
+        "fatal_if_match": false,
+        "check_timing": "after_verify"
+      },
+      {
+        "trigger_text": "paiement a échoué",
+        "fatal_if_match": true,
+        "check_timing": "after_verify"
+      }
+    ]
+  },
+  "phases_order": [
+    "phase_1",
+    "phase_2",
+    "phase_3"
+  ],
+  "injection_phases": {
+    "phase_1": [],
+    "phase_2": [
+      "donation_message_6",
+      "donation_message_10",
+      "chk_hide_amount",
+      "donation_message",
+      "donation_message_2",
+      "donation_message_3",
+      "donation_message_4",
+      "donation_message_5",
+      "donation_message_7",
+      "donation_message_8",
+      "donation_message_9"
+    ],
+    "phase_3": [
+      "donation_message_12",
+      "email_2",
+      "donation_message_14",
+      "donation_message_15",
+      "donation_message_19",
+      "donation_message_20",
+      "donation_message_24",
+      "donation_message_25",
+      "chk_hide_amount_2",
+      "donation_message_28",
+      "donation_message_11",
+      "donation_message_13",
+      "email",
+      "donation_message_16",
+      "donation_message_17",
+      "donation_message_18",
+      "donation_message_21",
+      "donation_message_22",
+      "donation_message_23",
+      "donation_message_26",
+      "donation_message_27"
+    ]
+  },
+  "checkboxes": {
+    "donation_message_6": {
+      "selector": "input[name='chk_hide_amount']",
+      "wait_after": 0.5,
+      "verification_method": "visual"
+    },
+    "donation_message_10": {
+      "selector": "input[name='chk_hide_amount']",
+      "wait_after": 0.5,
+      "verification_method": "visual"
+    },
+    "chk_hide_amount": {
+      "selector": "input[name='chk_hide_amount']",
+      "wait_after": 0.5,
+      "verification_method": "visual"
+    },
+    "donation_message_19": {
+      "selector": "input[name='hide_your_comments']",
+      "wait_after": 0.5,
+      "verification_method": "visual"
+    },
+    "donation_message_20": {
+      "selector": "input[name='hide_your_comments']",
+      "wait_after": 0.5,
+      "verification_method": "visual"
+    },
+    "donation_message_24": {
+      "selector": "input[name='hide_your_comments']",
+      "wait_after": 0.5,
+      "verification_method": "visual"
+    },
+    "donation_message_25": {
+      "selector": "input[name='hide_your_comments']",
+      "wait_after": 0.5,
+      "verification_method": "visual"
+    }
+  },
+  "selectors": {
+    "donation_message": {
+      "interaction": "button",
+      "selector": "a:has-text(\"Edit your donation details\")",
+      "selector_alt": [
+        "#edit_donation_info",
+        "a[href*=\"campaign-edit-funds\"]",
+        "a:has-text(\"Edit your donation details\")",
+        "a[href*='campaign-edit-funds']"
+      ],
+      "execute_in_order": true,
+      "wait_after": 2.0,
+      "_event_timestamp": 1771362529752
+    },
+    "donation_message_2": {
+      "interaction": "button",
+      "selector": "a:has-text(\"Edit your donation details\")",
+      "selector_alt": [
+        "#edit_donation_info",
+        "a[href*=\"campaign-edit-funds\"]",
+        "a:has-text(\"Edit your donation details\")",
+        "a[href*='campaign-edit-funds']"
+      ],
+      "execute_in_order": true,
+      "_event_timestamp": 1771362529753,
+      "wait_for_selector_after": "span.checkbox-text"
+    },
+    "donation_message_3": {
+      "interaction": "button",
+      "selector": "span.checkbox-text",
+      "selector_alt": [
+        "label:has-text(\"Hide your donation amount on G\") + span",
+        "span:has-text(\"Hide your donation amount on GoGetFunding\")",
+        "span[aria-label*='Hide your donation amount on G']",
+        "label:has-text('Hide your donation amount on G') + span",
+        "span[placeholder*='Hide your donation amount on G']"
+      ],
+      "execute_in_order": true,
+      "wait_after": 2.0,
+      "_event_timestamp": 1771362533624
+    },
+    "donation_message_4": {
+      "interaction": "button",
+      "selector": "#wp_signup_form > div.content-item > div.donation-amount-group.field-group > label.checkbox.hide_donation_checkbox > span.checkbox-text:nth-of-type(2)",
+      "selector_alt": [
+        "span:has-text(\"Hide your donation amount on GoGetFunding\")",
+        "span[aria-label*='Hide your donation amount on G']",
+        "label:has-text('Hide your donation amount on G') + span",
+        "span[placeholder*='Hide your donation amount on G']"
+      ],
+      "execute_in_order": true,
+      "_event_timestamp": 1771362533625,
+      "wait_for_selector_after": "input[name='chk_hide_amount']"
+    },
+    "donation_message_5": {
+      "interaction": "button",
+      "selector": "input[name='chk_hide_amount']",
+      "selector_alt": [
+        "#chk_hide_amount",
+        "input[name=\"chk_hide_amount\"]",
+        "label:has-text(\"Hide your donation amount on G\") + input",
+        "input[name*='chk_hide_amount']",
+        "input[aria-label*='Hide your donation amount on G']"
+      ],
+      "execute_in_order": true,
+      "_event_timestamp": 1771362533658,
+      "wait_for_selector_after": "span.checkbox-text"
+    },
+    "donation_message_7": {
+      "interaction": "button",
+      "selector": "span.checkbox-text",
+      "selector_alt": [
+        "label:has-text(\"Hide your donation amount on G\") + span",
+        "span:has-text(\"Hide your donation amount on GoGetFunding\")",
+        "span[aria-label*='Hide your donation amount on G']",
+        "label:has-text('Hide your donation amount on G') + span",
+        "span[placeholder*='Hide your donation amount on G']"
+      ],
+      "execute_in_order": true,
+      "wait_after": 2.0,
+      "_event_timestamp": 1771362534144
+    },
+    "donation_message_8": {
+      "interaction": "button",
+      "selector": "#wp_signup_form > div.content-item > div.donation-amount-group.field-group > label.checkbox.hide_donation_checkbox > span.checkbox-text:nth-of-type(2)",
+      "selector_alt": [
+        "span:has-text(\"Hide your donation amount on GoGetFunding\")",
+        "span[aria-label*='Hide your donation amount on G']",
+        "label:has-text('Hide your donation amount on G') + span",
+        "span[placeholder*='Hide your donation amount on G']"
+      ],
+      "execute_in_order": true,
+      "_event_timestamp": 1771362534145,
+      "wait_for_selector_after": "input[name='chk_hide_amount']"
+    },
+    "donation_message_9": {
+      "interaction": "button",
+      "selector": "input[name='chk_hide_amount']",
+      "selector_alt": [
+        "#chk_hide_amount",
+        "input[name=\"chk_hide_amount\"]",
+        "label:has-text(\"Hide your donation amount on G\") + input",
+        "input[name*='chk_hide_amount']",
+        "input[aria-label*='Hide your donation amount on G']"
+      ],
+      "execute_in_order": true,
+      "wait_after": 2.0,
+      "_event_timestamp": 1771362534157
+    },
+    "donation_message_11": {
+      "interaction": "button",
+      "selector": "input[name='donar_name']",
+      "selector_alt": [
+        "#donar_name",
+        "input[name=\"donar_name\"]",
+        "input[placeholder*=\"Enter First Name\"]",
+        "input[name*='donar_name']",
+        "input[placeholder*='Enter First Name']"
+      ],
+      "execute_in_order": true,
+      "_event_timestamp": 1771362545697,
+      "wait_for_selector_after": "input[name='donar_lname']"
+    },
+    "donation_message_12": {
+      "interaction": "input",
+      "selector": "input[name='donar_name']",
+      "selector_alt": [
+        "input[name=\"donar_name\"]",
+        "input[placeholder*=\"Enter First Name\"]",
+        "input[type=\"text\"]",
+        "#donar_name",
+        "input[name*='donar_name']"
+      ],
+      "verify_as": "text",
+      "_event_timestamp": 1771362545698
+    },
+    "donation_message_13": {
+      "interaction": "button",
+      "selector": "input[name='donar_lname']",
+      "selector_alt": [
+        "#donar_lname",
+        "input[name=\"donar_lname\"]",
+        "input[placeholder*=\"Enter Last Name\"]",
+        "input[name*='donar_lname']",
+        "input[placeholder*='Enter Last Name']"
+      ],
+      "execute_in_order": true,
+      "_event_timestamp": 1771362546777,
+      "wait_for_selector_after": "input[name='donar_email']"
+    },
+    "email": {
+      "interaction": "button",
+      "selector": "input[name='donar_email']",
+      "selector_alt": [
+        "#donar_email",
+        "input[name=\"donar_email\"]",
+        "input[placeholder*=\"Enter Email\"]",
+        "input[name*='donar_email']",
+        "input[placeholder*='Enter Email']"
+      ],
+      "execute_in_order": true,
+      "_event_timestamp": 1771362548400,
+      "wait_for_selector_after": "span.checkbox-text"
+    },
+    "email_2": {
+      "interaction": "input",
+      "selector": "input[name='donar_email']",
+      "selector_alt": [
+        "input[name=\"donar_email\"]",
+        "input[placeholder*=\"Enter Email\"]",
+        "input[type=\"email\"]",
+        "#donar_email",
+        "input[name*='donar_email']"
+      ],
+      "verify_as": "text",
+      "_event_timestamp": 1771362548401
+    },
+    "donation_message_14": {
+      "interaction": "input",
+      "selector": "textarea[name='msgarea']",
+      "selector_alt": [
+        "#msgarea",
+        "textarea[name=\"msgarea\"]",
+        "textarea[placeholder*=\"Add the title of your page\"]",
+        "textarea:has-text(\"commentaire\")",
+        "textarea[name*='msgarea']"
+      ],
+      "verify_as": "text",
+      "_event_timestamp": 1771362551082
+    },
+    "donation_message_15": {
+      "interaction": "input",
+      "selector": "textarea[name='msgarea']",
+      "selector_alt": [
+        "textarea[name=\"msgarea\"]",
+        "textarea[placeholder*=\"Add the title of your page\"]",
+        "textarea[type=\"textarea\"]",
+        "#msgarea",
+        "textarea:has-text(\"commentaire\")"
+      ],
+      "verify_as": "text",
+      "_event_timestamp": 1771362551085
+    },
+    "donation_message_16": {
+      "interaction": "button",
+      "selector": "span.checkbox-text",
+      "selector_alt": [
+        "label:has-text(\"Hide comment from everyone but\") + span",
+        "span:has-text(\"Hide comment from everyone but the organiser\")",
+        "span[aria-label*='Hide comment from everyone but']",
+        "label:has-text('Hide comment from everyone but') + span",
+        "span[placeholder*='Hide comment from everyone but']"
+      ],
+      "execute_in_order": true,
+      "wait_after": 2.0,
+      "_event_timestamp": 1771362552486
+    },
+    "donation_message_17": {
+      "interaction": "button",
+      "selector": "div.leave_a_comment_sec:nth-of-type(6) > div.field-group > div.row:nth-of-type(2) > div.col > label.checkbox.campaign-fund-checkbox > span.checkbox-text:nth-of-type(2)",
+      "selector_alt": [
+        "span:has-text(\"Hide comment from everyone but the organiser\")",
+        "span[aria-label*='Hide comment from everyone but']",
+        "label:has-text('Hide comment from everyone but') + span",
+        "span[placeholder*='Hide comment from everyone but']"
+      ],
+      "execute_in_order": true,
+      "_event_timestamp": 1771362552487,
+      "wait_for_selector_after": "input[name='hide_your_comments']"
+    },
+    "donation_message_18": {
+      "interaction": "button",
+      "selector": "input[name='hide_your_comments']",
+      "selector_alt": [
+        "#hide_your_comments",
+        "input[name=\"hide_your_comments\"]",
+        "label:has-text(\"Hide comment from everyone but\") + input",
+        "input[name*='hide_your_comments']",
+        "input[aria-label*='Hide comment from everyone but']"
+      ],
+      "execute_in_order": true,
+      "_event_timestamp": 1771362552492,
+      "wait_for_selector_after": "span.checkbox-text"
+    },
+    "donation_message_21": {
+      "interaction": "button",
+      "selector": "span.checkbox-text",
+      "selector_alt": [
+        "label:has-text(\"Hide comment from everyone but\") + span",
+        "span:has-text(\"Hide comment from everyone but the organiser\")",
+        "span[aria-label*='Hide comment from everyone but']",
+        "label:has-text('Hide comment from everyone but') + span",
+        "span[placeholder*='Hide comment from everyone but']"
+      ],
+      "execute_in_order": true,
+      "wait_after": 2.0,
+      "_event_timestamp": 1771362553393
+    },
+    "donation_message_22": {
+      "interaction": "button",
+      "selector": "div.leave_a_comment_sec:nth-of-type(6) > div.field-group > div.row:nth-of-type(2) > div.col > label.checkbox.campaign-fund-checkbox > span.checkbox-text:nth-of-type(2)",
+      "selector_alt": [
+        "span:has-text(\"Hide comment from everyone but the organiser\")",
+        "span[aria-label*='Hide comment from everyone but']",
+        "label:has-text('Hide comment from everyone but') + span",
+        "span[placeholder*='Hide comment from everyone but']"
+      ],
+      "execute_in_order": true,
+      "wait_after": 2.0,
+      "_event_timestamp": 1771362553394
+    },
+    "donation_message_23": {
+      "interaction": "button",
+      "selector": "input[name='hide_your_comments']",
+      "selector_alt": [
+        "#hide_your_comments",
+        "input[name=\"hide_your_comments\"]",
+        "label:has-text(\"Hide comment from everyone but\") + input",
+        "input[name*='hide_your_comments']",
+        "input[aria-label*='Hide comment from everyone but']"
+      ],
+      "execute_in_order": true,
+      "_event_timestamp": 1771362553396,
+      "wait_for_selector_after": "button[name='continue_submit_btn']"
+    },
+    "donation_message_26": {
+      "interaction": "button",
+      "selector": "button[name='continue_submit_btn']",
+      "selector_alt": [
+        "#donation_setup_btn",
+        "button[name=\"continue_submit_btn\"]",
+        "button:has-text(\"CONTINUE\")",
+        "button[name*='continue_submit_btn']"
+      ],
+      "execute_in_order": true,
+      "wait_after": 2.0,
+      "_event_timestamp": 1771362557158
+    },
+    "donation_message_27": {
+      "interaction": "button",
+      "selector": "button[name='continue_submit_btn']",
+      "selector_alt": [
+        "button[name=\"continue_submit_btn\"]",
+        "button[type=\"submit\"]",
+        "#donation_setup_btn",
+        "button:has-text(\"CONTINUE\")",
+        "button[name*='continue_submit_btn']"
+      ],
+      "execute_in_order": true,
+      "wait_after": 2.0,
+      "_event_timestamp": 1771362557160
+    },
+    "chk_hide_amount_2": {
+      "interaction": "input",
+      "selector": "#chk_hide_amount",
+      "selector_alt": [
+        "#chk_hide_amount",
+        "input[name=\"chk_hide_amount\"]",
+        "label:has-text(\"Hide your donation amount on G\") + input"
+      ],
+      "verify_as": "text",
+      "_example_value": "on",
+      "_event_timestamp": 1771362557172
+    },
+    "donation_message_28": {
+      "interaction": "input",
+      "selector": "#hide_your_comments",
+      "selector_alt": [
+        "#hide_your_comments",
+        "input[name=\"hide_your_comments\"]",
+        "label:has-text(\"Hide comment from everyone but\") + input"
+      ],
+      "verify_as": "text",
+      "_example_value": "on",
+      "_event_timestamp": 1771362557172
+    }
+  },
+  "checkout_methods": {
+    "guest": {
+      "description": "Mode invité, remplissage manuel du formulaire",
+      "target_phase": "",
+      "steps": []
+    }
+  },
+  "shipping_methods": {},
+  "payment_methods": {},
+  "field_transforms": {},
+  "_dom_fingerprint": "289618e2574037b5",
+  "_dom_field_count": 14
+}

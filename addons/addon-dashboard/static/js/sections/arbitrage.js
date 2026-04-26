@@ -1,25 +1,32 @@
 /**
  * Arbitrage Configuration Section - Dashboard Integration
  * Configuration et gestion du bot arbitrage
+ * @extends SectionBase
  */
 
-export class ArbitrageSection {
+class ArbitrageSection extends SectionBase {
     constructor(container) {
-        this.container = container;
+        super(container, 'arbitrage', {
+            autoRefresh: true,
+            refreshInterval: 30000
+        });
         this.config = {};
         this.opportunities = [];
     }
 
     async init() {
-        await this.render();
-        await this.loadConfig();
-        await this.loadOpportunities();
-        this.setupEventListeners();
-        this.startAutoRefresh();
+        await super.init();
+    }
+    
+    async loadData() {
+        await Promise.all([
+            this.loadConfig(),
+            this.loadOpportunities()
+        ]);
     }
 
-    async render() {
-        this.container.innerHTML = `
+    renderContent() {
+        return `
             <div class="arbitrage-section">
                 <div class="section-card">
                     <div class="section-header">
@@ -94,17 +101,18 @@ export class ArbitrageSection {
 
     async loadConfig() {
         try {
-            const response = await fetch('/api/arbitrage/config');
-            const data = await response.json();
+            const data = await this.apiGet('/api/arbitrage/config');
             this.config = data.config || {};
             this.populateForm();
         } catch (error) {
-            console.error('Erreur chargement config arbitrage:', error);
+            console.error('[Arbitrage] Erreur chargement config:', error);
         }
     }
 
     populateForm() {
-        const form = document.getElementById('arbitrage-form');
+        const form = this.$('#arbitrage-form');
+        if (!form) return;
+        
         Object.keys(this.config).forEach(key => {
             const field = form.elements[key];
             if (field) {
@@ -119,18 +127,18 @@ export class ArbitrageSection {
 
     async loadOpportunities() {
         try {
-            const response = await fetch('/api/arbitrage/opportunities');
-            const data = await response.json();
+            const data = await this.apiGet('/api/arbitrage/opportunities');
             this.opportunities = data.opportunities || [];
             this.renderOpportunities();
             this.updateStats();
         } catch (error) {
-            console.error('Erreur chargement opportunités:', error);
+            console.error('[Arbitrage] Erreur chargement opportunités:', error);
         }
     }
 
     renderOpportunities() {
-        const list = document.getElementById('opportunities-list');
+        const list = this.$('#opportunities-list');
+        if (!list) return;
         
         if (this.opportunities.length === 0) {
             list.innerHTML = '<div class="empty-state">Aucune opportunité pour le moment</div>';
@@ -138,9 +146,9 @@ export class ArbitrageSection {
         }
 
         list.innerHTML = this.opportunities.map(opp => `
-            <div class="opportunity-card ${opp.status}">
+            <div class="opportunity-card ${opp.status}" data-id="${opp.id}">
                 <div class="opp-header">
-                    <div class="opp-title">${opp.product_name}</div>
+                    <div class="opp-title">${this.escapeHtml(opp.product_name)}</div>
                     <div class="opp-profit ${opp.profit_percent > 0 ? 'positive' : 'negative'}">
                         ${opp.profit_percent > 0 ? '+' : ''}${opp.profit_percent}% (${opp.profit_amount}€)
                     </div>
@@ -151,11 +159,11 @@ export class ArbitrageSection {
                         <span>Vente: ${opp.sell_price}€</span>
                     </div>
                     <div class="opp-sources">
-                        <span>Source: ${opp.source_site}</span>
-                        <span>Destination: ${opp.dest_site}</span>
+                        <span>Source: ${this.escapeHtml(opp.source_site)}</span>
+                        <span>Destination: ${this.escapeHtml(opp.dest_site)}</span>
                     </div>
                     <div class="opp-timing">
-                        Détecté: ${new Date(opp.detected_at).toLocaleTimeString('fr-FR')}
+                        Détecté: ${this.formatDate(opp.detected_at)}
                     </div>
                 </div>
                 <div class="opp-actions">
@@ -175,40 +183,41 @@ export class ArbitrageSection {
         const profitTotal = this.opportunities.reduce((sum, o) => sum + (o.profit_amount || 0), 0);
         const processing = this.opportunities.filter(o => o.status === 'processing').length;
 
-        document.getElementById('opp-count').textContent = oppCount;
-        document.getElementById('profit-potential').textContent = profitTotal.toFixed(2) + '€';
-        document.getElementById('processing-count').textContent = processing;
+        const oppCountEl = this.$('#opp-count');
+        const profitEl = this.$('#profit-potential');
+        const processingEl = this.$('#processing-count');
+        
+        if (oppCountEl) oppCountEl.textContent = oppCount;
+        if (profitEl) profitEl.textContent = profitTotal.toFixed(2) + '€';
+        if (processingEl) processingEl.textContent = processing;
     }
 
     setupEventListeners() {
         // Toggle arbitrage
-        document.getElementById('arbitrage-toggle')?.addEventListener('click', () => {
+        this.delegate('click', '#arbitrage-toggle', () => {
             this.toggleArbitrage();
         });
 
         // Save config
-        document.getElementById('arbitrage-form')?.addEventListener('submit', (e) => {
+        this.delegate('submit', '#arbitrage-form', (e) => {
             e.preventDefault();
             this.saveConfig();
         });
 
         // Refresh opportunities
-        document.getElementById('refresh-opp')?.addEventListener('click', () => {
+        this.delegate('click', '#refresh-opp', () => {
             this.loadOpportunities();
         });
 
         // Opportunity actions
-        this.container.addEventListener('click', (e) => {
-            const action = e.target.closest('[data-action]');
-            if (action) {
-                const card = action.closest('.opportunity-card');
-                const oppId = card?.dataset.id;
-                
-                if (action.dataset.action === 'buy') {
-                    this.buyOpportunity(oppId);
-                } else if (action.dataset.action === 'details') {
-                    this.showDetails(oppId);
-                }
+        this.delegate('click', '[data-action]', (e, target) => {
+            const card = target.closest('.opportunity-card');
+            const oppId = card?.dataset.id;
+            
+            if (target.dataset.action === 'buy') {
+                this.buyOpportunity(oppId);
+            } else if (target.dataset.action === 'details') {
+                this.showDetails(oppId);
             }
         });
     }
@@ -218,23 +227,21 @@ export class ArbitrageSection {
     }
 
     async saveConfig() {
-        const form = document.getElementById('arbitrage-form');
+        const form = this.$('#arbitrage-form');
+        if (!form) return;
+        
         const formData = new FormData(form);
         const config = Object.fromEntries(formData);
         
+        // Handle checkbox
+        config.auto_buy = form.elements['auto_buy']?.checked || false;
+        
         try {
-            const response = await fetch('/api/arbitrage/config', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(config)
-            });
-            
-            if (response.ok) {
-                this.showToast('Configuration sauvegardée', 'success');
-            }
+            await this.apiPost('/api/arbitrage/config', config);
+            this.showSuccess('Configuration sauvegardée');
         } catch (error) {
-            console.error('Erreur sauvegarde:', error);
-            this.showToast('Erreur sauvegarde', 'error');
+            console.error('[Arbitrage] Erreur sauvegarde:', error);
+            this.showToastError('Erreur sauvegarde');
         }
     }
 
@@ -242,36 +249,19 @@ export class ArbitrageSection {
         if (!confirm('Lancer l\'achat pour cette opportunité ?')) return;
         
         try {
-            const response = await fetch(`/api/arbitrage/opportunities/${id}/buy`, { method: 'POST' });
-            if (response.ok) {
-                this.showToast('Achat lancé', 'success');
-                await this.loadOpportunities();
-            }
+            await this.apiPost(`/api/arbitrage/opportunities/${id}/buy`);
+            this.showSuccess('Achat lancé');
+            await this.loadOpportunities();
         } catch (error) {
-            console.error('Erreur achat:', error);
-            this.showToast('Erreur achat', 'error');
+            console.error('[Arbitrage] Erreur achat:', error);
+            this.showToastError('Erreur achat');
         }
     }
 
     showDetails(id) {
         console.log('Détails opportunité:', id);
     }
-
-    startAutoRefresh() {
-        this.refreshInterval = setInterval(() => {
-            this.loadOpportunities();
-        }, 30000); // Refresh toutes les 30s
-    }
-
-    showToast(message, type = 'info') {
-        console.log(`[${type}] ${message}`);
-    }
-
-    destroy() {
-        if (this.refreshInterval) {
-            clearInterval(this.refreshInterval);
-        }
-    }
 }
 
+// Export pour utilisation globale
 window.ArbitrageSection = ArbitrageSection;

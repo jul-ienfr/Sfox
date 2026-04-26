@@ -1,0 +1,384 @@
+{
+  "config_version": "1.0",
+  "domains": [
+    "ensany.com",
+    "www.ensany.com",
+    "isdf.ensany.com"
+  ],
+  "speed_profile": "moyen",
+  "_speed_profile_comment": "Profils disponibles: rapide (geek), moyen (lambda), lent (debutant). Ensany utilise moyen car site de donation avec validations AJAX et possible redirection gateway.",
+  "human_behavior": {
+    "_comment": "Comportement humain simule - site de donation NGO",
+    "mouse_steps": 4,
+    "click_duration": 0.12,
+    "typo_rate": 0.02,
+    "typing_delay": [30, 90],
+    "after_step_delay": [0.25, 0.6],
+    "scroll_before_click": true
+  },
+  "retry": {
+    "_comment": "Nombre de tentatives avant echec",
+    "navigation_max_attempts": 3,
+    "phase_max_attempts": 3,
+    "field_max_attempts": 3,
+    "delay_between_attempts_sec": 2
+  },
+  "execution_settings": {
+    "max_retries": 3,
+    "max_field_retries": 3,
+    "wait_between_phases": 2.0,
+    "wait_after_verify": 1.5,
+    "phase_ready_timeout_ms": 8000,
+    "_phase_ready_comment": "Ensany est un site NGO avec chargement AJAX, attente raisonnable",
+    "log_mode": "ALL",
+    "check_errors_per_field": true,
+    "check_errors_after_verify": true,
+    "digit_keywords": [
+      "amount",
+      "phone",
+      "card",
+      "cvv"
+    ],
+    "final_phase_wait": {
+      "enabled": true,
+      "wait_seconds": 10,
+      "network_idle_timeout_ms": 18000,
+      "confirmation_timeout_ms": 15000,
+      "_comment": "Attente apres soumission donation - SweetAlert popup ou redirection gateway",
+      "confirmation_selectors": [
+        ".swal2-popup",
+        ".swal2-success",
+        "[class*='swal']",
+        "[class*='confirmation']",
+        "[class*='success']",
+        "[class*='thank']",
+        "[class*='شكر']"
+      ]
+    },
+    "start_condition": {
+      "selector": "#frm-donate, #amount, .donationBox",
+      "wait_after_visible": 2
+    },
+    "error_handlers": [
+      {
+        "trigger_text": "ammount_error",
+        "target_field": "donation_amount",
+        "fatal_if_match": false,
+        "check_timing": "after_verify"
+      },
+      {
+        "trigger_text": "user_namme_error",
+        "target_field": "donor_name",
+        "fatal_if_match": false,
+        "check_timing": "after_verify"
+      },
+      {
+        "trigger_text": "user_emaill_error",
+        "target_field": "donor_email",
+        "fatal_if_match": false,
+        "check_timing": "after_verify"
+      },
+      {
+        "trigger_text": "user_phonne_error",
+        "target_field": "donor_phone",
+        "fatal_if_match": false,
+        "check_timing": "after_verify"
+      },
+      {
+        "trigger_text": "swalError",
+        "target_field": null,
+        "fatal_if_match": true,
+        "check_timing": "after_verify"
+      },
+      {
+        "trigger_text": "error",
+        "target_field": null,
+        "fatal_if_match": true,
+        "check_timing": "after_verify"
+      },
+      {
+        "trigger_text": "فشل",
+        "_comment": "Echec en arabe",
+        "target_field": null,
+        "fatal_if_match": true,
+        "check_timing": "after_verify"
+      },
+      {
+        "trigger_text": "خطأ",
+        "_comment": "Erreur en arabe",
+        "target_field": null,
+        "fatal_if_match": true,
+        "check_timing": "after_verify"
+      }
+    ]
+  },
+  "settings": {
+    "_comment": "Ensany - plateforme de donation NGO, pas de panier/livraison",
+    "quantity_to_inject": 1,
+    "base_quantity": 1,
+    "use_full_country_name": false,
+    "default_currency": "USD",
+    "supported_currencies": ["USD", "EUR", "IDR", "TRY", "JOD", "SAR", "QAR", "AED", "ILS", "MYR", "OMR", "GBP"]
+  },
+  "phases_order": [
+    "phase_1_donation_form",
+    "phase_2_payment",
+    "phase_3_confirmation"
+  ],
+  "injection_phases": {
+    "phase_1_donation_form": [
+      "close_cookie_popup",
+      "donation_amount",
+      "donor_name",
+      "donor_email",
+      "donor_phone",
+      "anonymous_checkbox",
+      "screenshot_after_phase_1",
+      "submit_donation"
+    ],
+    "phase_2_payment": [
+      "card_number",
+      "expiry",
+      "cvv",
+      "cardholder_name",
+      "screenshot_after_phase_2",
+      "submit_payment"
+    ],
+    "phase_3_confirmation": [
+      "screenshot_after_phase_3",
+      "screenshot_after_phase_3_result"
+    ]
+  },
+  "selectors": {
+    "close_cookie_popup": {
+      "_comment": "Fermer tout popup/banner cookie ou notification (OneSignal est actif sur ce site)",
+      "selector": ".onesignal-slidedown-cancel-button",
+      "selector_alt": [
+        "button[class*='cookie'] ",
+        ".cookie-consent button",
+        "[class*='dismiss']",
+        "button:has-text('Accept')",
+        "button:has-text('قبول')",
+        ".slidedown-button-cancel",
+        "#onesignal-slidedown-cancel-button"
+      ],
+      "interaction": "button",
+      "skip_if_not_found": true,
+      "wait_before": 2.0,
+      "wait_after": 1.0
+    },
+    "donation_amount": {
+      "_comment": "Champ montant de la donation - input number #amount",
+      "selector": "#amount",
+      "selector_alt": [
+        "input[name='amount']",
+        "input[type='number']#amount",
+        ".donationBox input[type='number']",
+        "input[placeholder*='amount']",
+        "input[placeholder*='المبلغ']"
+      ],
+      "interaction": "fill",
+      "wait_before": 1.0,
+      "wait_after": 0.5,
+      "verify_as": "text"
+    },
+    "donor_name": {
+      "_comment": "Nom du donateur - #user_name",
+      "selector": "#user_name",
+      "selector_alt": [
+        "input[name='user_name']",
+        "input[id='user_name']",
+        "input[placeholder*='name']",
+        "input[placeholder*='الاسم']",
+        "input[placeholder*='Name']",
+        "#frm-donate input[type='text']:nth-of-type(1)"
+      ],
+      "interaction": "type",
+      "wait_after": 0.3,
+      "verify_as": "text"
+    },
+    "donor_email": {
+      "_comment": "Email du donateur - #user_email",
+      "selector": "#user_email",
+      "selector_alt": [
+        "input[name='user_email']",
+        "input[id='user_email']",
+        "input[type='email']",
+        "input[placeholder*='email']",
+        "input[placeholder*='البريد']",
+        "#frm-donate input[type='email']"
+      ],
+      "interaction": "type",
+      "wait_after": 0.3,
+      "verify_as": "text"
+    },
+    "donor_phone": {
+      "_comment": "Telephone du donateur - #phone (possible intlTelInput)",
+      "selector": "#phone",
+      "selector_alt": [
+        "input[name='phone']",
+        "input[id='phone']",
+        "input[type='tel']",
+        "input[placeholder*='phone']",
+        "input[placeholder*='هاتف']",
+        "input[placeholder*='الهاتف']",
+        "#frm-donate input[type='tel']"
+      ],
+      "interaction": "type",
+      "wait_after": 0.5,
+      "verify_as": "digits_only",
+      "autocomplete_aware": true,
+      "_autocomplete_comment": "intlTelInput peut etre actif, gere la saisie avec prefix pays"
+    },
+    "anonymous_checkbox": {
+      "_comment": "Checkbox donation anonyme / option supplementaire - #inChecked3",
+      "selector": "#inChecked3",
+      "selector_alt": [
+        "input[id='inChecked3']",
+        "input[name='inChecked3']",
+        "input[type='checkbox']#inChecked3",
+        ".donationBox input[type='checkbox']"
+      ],
+      "interaction": "button",
+      "skip_if_not_found": true,
+      "wait_after": 0.5
+    },
+    "submit_donation": {
+      "_comment": "Bouton 'ادعم الان' (Donner maintenant) - #btn-donate. Soumission AJAX du formulaire.",
+      "selector": "#btn-donate",
+      "selector_alt": [
+        "button[id='btn-donate']",
+        "button:has-text('ادعم')",
+        "button:has-text('Donate')",
+        "button:has-text('ادعم الان')",
+        "#frm-donate button[type='submit']",
+        "#frm-donate input[type='submit']",
+        ".donationBox button.btn",
+        "button.btn-primary:has-text('ادعم')"
+      ],
+      "interaction": "button",
+      "execute_in_order": true,
+      "wait_after": 6,
+      "_wait_after_comment": "Attente apres soumission AJAX - redirection possible vers gateway de paiement ou popup SweetAlert"
+    },
+    "card_number": {
+      "_comment": "Numero de carte - phase 2 (si redirection vers page de paiement integree)",
+      "selector": "input[name='cardNumber']",
+      "selector_alt": [
+        "input[name='cardnumber']",
+        "input[id='cardNumber']",
+        "input[autocomplete='cc-number']",
+        "input[placeholder*='Card number']",
+        "input[placeholder*='رقم البطاقة']",
+        "iframe[name*='card'] input",
+        "input[name='pan']",
+        "input[type='tel'][name*='card']"
+      ],
+      "interaction": "type",
+      "verify_as": "digits_only",
+      "wait_before": 3.0,
+      "wait_after": 0.5,
+      "skip_if_not_found": true,
+      "_skip_comment": "Le paiement peut etre gere par un gateway externe (redirect), dans ce cas ces champs n'existent pas"
+    },
+    "expiry": {
+      "_comment": "Date d'expiration carte",
+      "selector": "input[name='expiry']",
+      "selector_alt": [
+        "input[autocomplete='cc-exp']",
+        "input[placeholder*='MM']",
+        "input[name='expiryDate']",
+        "input[placeholder*='تاريخ']",
+        "select[name='expMonth']"
+      ],
+      "interaction": "type",
+      "verify_as": "text",
+      "wait_after": 0.3,
+      "skip_if_not_found": true
+    },
+    "cvv": {
+      "_comment": "Code CVV carte",
+      "selector": "input[name='cvv']",
+      "selector_alt": [
+        "input[name='cvc']",
+        "input[name='cvm']",
+        "input[autocomplete='cc-csc']",
+        "input[placeholder*='CVV']",
+        "input[placeholder*='CVC']",
+        "input[placeholder*='رمز']"
+      ],
+      "interaction": "type",
+      "verify_as": "digits_only",
+      "wait_after": 0.3,
+      "skip_if_not_found": true
+    },
+    "cardholder_name": {
+      "_comment": "Nom du titulaire de la carte",
+      "selector": "input[name='cardholderName']",
+      "selector_alt": [
+        "input[name='bname']",
+        "input[autocomplete='cc-name']",
+        "input[placeholder*='Cardholder']",
+        "input[placeholder*='اسم حامل']"
+      ],
+      "interaction": "type",
+      "verify_as": "text",
+      "wait_before": 1.0,
+      "wait_after": 0.3,
+      "skip_if_not_found": true
+    },
+    "submit_payment": {
+      "_comment": "Bouton de soumission paiement (si page de paiement integree)",
+      "selector": "button[type='submit']:has-text('Pay')",
+      "selector_alt": [
+        "button:has-text('ادفع')",
+        "button:has-text('Pay')",
+        "button:has-text('Submit')",
+        "input[type='submit'][value='Pay']",
+        "button.btn-primary[type='submit']",
+        "button:has-text('تأكيد')"
+      ],
+      "interaction": "button",
+      "execute_in_order": true,
+      "wait_after": 10,
+      "skip_if_not_found": true,
+      "_skip_comment": "Si le paiement est gere par gateway externe, ce bouton n'existe pas sur ensany"
+    },
+    "screenshot_after_phase_1": {
+      "interaction": "screenshot",
+      "wait": 3,
+      "filename_suffix": "phase_1_donation_form"
+    },
+    "screenshot_after_phase_2": {
+      "interaction": "screenshot",
+      "wait": 5,
+      "filename_suffix": "phase_2_payment"
+    },
+    "screenshot_after_phase_3": {
+      "interaction": "screenshot",
+      "wait": 8,
+      "_comment": "Attente pour le resultat du paiement / confirmation SweetAlert",
+      "filename_suffix": "phase_3_confirmation"
+    },
+    "screenshot_after_phase_3_result": {
+      "interaction": "screenshot",
+      "wait": 5,
+      "filename_suffix": "phase_3_final_result"
+    }
+  },
+  "payment_methods": {
+    "_comment": "Methodes de paiement probablement gerees par gateway externe apres soumission du formulaire de donation",
+    "credit_card": {
+      "type": "credit_card",
+      "brands": ["visa", "mastercard"],
+      "3ds_required": true
+    }
+  },
+  "field_transforms": {
+    "_comment": "Transformations pour le champ telephone (prefix pays via intlTelInput possible)",
+    "donor_phone": {
+      "format": "international",
+      "strip_characters": [" ", "-", "(", ")"]
+    }
+  }
+}

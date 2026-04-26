@@ -1,0 +1,847 @@
+/* ========================================
+   PROFILES TAB - Styles CSS v2
+   Style similaire à Sites
+   ======================================== */
+
+/* Toolbar */
+.profiles-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+    padding: 1rem;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    margin-bottom: 1.5rem;
+}
+
+.profiles-toolbar .toolbar-left {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+}
+
+.profiles-toolbar .toolbar-right {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+/* Container des profils */
+.profiles-container {
+    width: 100%;
+}
+
+.profiles-container.grid-view {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 1rem;
+}
+
+.profiles-container.list-view {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+/* ========================================
+   PROFILE CARD - Vue Grille
+   ======================================== */
+
+.profile-card {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    overflow: hidden;
+    transition: all 0.2s;
+    display: flex;
+    flex-direction: column;
+}
+
+.profile-card:hover {
+    border-color: var(--primary);
+    box-shadow: var(--shadow-lg);
+    transform: translateY(-2px);
+}
+
+.profile-card.real {
+    border-left: 4px solid var(--success);
+}
+
+.profile-card.test {
+    border-left: 4px solid var(--info);
+}
+
+/* Header */
+.profile-card-header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem;
+    background: var(--bg-tertiary);
+}
+
+.profile-avatar {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 1rem;
+    color: white;
+    flex-shrink: 0;
+}
+
+.profile-avatar.real {
+    background: linear-gradient(135deg, #10b981, #059669);
+}
+
+.profile-avatar.test {
+    background: linear-gradient(135deg, #3b82f6, #2563eb);
+}
+
+.profile-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.profile-name {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.profile-badge {
+    display: inline-block;
+    font-size: 0.7rem;
+    padding: 0.15rem 0.5rem;
+    border-radius: 999px;
+    margin-top: 0.25rem;
+}
+
+/* Body */
+.profile-card-body {
+    padding: 1rem;
+    flex: 1;
+}
+
+.profile-detail {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+    margin-bottom: 0.4rem;
+}
+
+.profile-detail .label {
+    font-size: 0.9rem;
+}
+
+.profile-incomplete {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem;
+    background: rgba(245, 158, 11, 0.1);
+    border-radius: 8px;
+    color: var(--warning);
+    font-size: 0.85rem;
+}
+
+/* Footer */
+.profile-card-footer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    padding: 0.75rem 1rem;
+    border-top: 1px solid var(--border-color);
+    background: var(--bg-tertiary);
+}
+
+.profile-card-footer .btn {
+    flex: 1 1 calc(25% - 0.4rem);
+    min-width: 40px;
+    max-width: 100%;
+    justify-content: center;
+    padding: 0.4rem 0.3rem;
+    font-size: 0.75rem;
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+/* Sur écrans plus larges, montrer les icônes seulement */
+@media (max-width: 400px) {
+    .profile-card-footer .btn {
+        flex: 1 1 calc(50% - 0.25rem);
+        padding: 0.5rem;
+        font-size: 1rem;
+    }
+}
+
+/* ========================================
+   PROFILE LIST ITEM - Vue Liste
+   ======================================== */
+
+.profile-list-item {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.75rem 1rem;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    transition: all 0.2s;
+}
+
+.profile-list-item:hover {
+    border-color: var(--primary);
+    background: var(--bg-tertiary);
+}
+
+.profile-list-item.real {
+    border-left: 4px solid var(--success);
+}
+
+.profile-list-item.test {
+    border-left: 4px solid var(--info);
+}
+
+.profile-list-item.selected,
+.profile-card.selected {
+    background: rgba(99, 102, 241, 0.1);
+    border-color: var(--primary);
+}
+
+.profile-selectable {
+    position: relative;
+}
+
+.profile-card .select-overlay {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 10;
+}
+
+.profile-card .select-overlay input[type="checkbox"] {
+    width: 20px;
+    height: 20px;
+    cursor: pointer;
+}
+
+.profile-list-item .bulk-select-checkbox {
+    width: 18px;
+    height: 18px;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.profile-list-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    font-size: 0.8rem;
+    color: white;
+    flex-shrink: 0;
+}
+
+.profile-list-avatar.real {
+    background: linear-gradient(135deg, #10b981, #059669);
+}
+
+.profile-list-avatar.test {
+    background: linear-gradient(135deg, #3b82f6, #2563eb);
+}
+
+.profile-list-name {
+    font-weight: 600;
+    min-width: 180px;
+    color: var(--text-primary);
+}
+
+.profile-list-email {
+    flex: 1;
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+}
+
+.profile-list-fullname {
+    min-width: 150px;
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+}
+
+.profile-list-status {
+    min-width: 40px;
+    text-align: center;
+}
+
+.profile-list-actions {
+    display: flex;
+    gap: 0.25rem;
+}
+
+.profile-list-actions .btn-icon {
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-size: 0.9rem;
+}
+
+.profile-list-actions .btn-icon:hover {
+    background: var(--bg-tertiary);
+    border-color: var(--primary);
+}
+
+.profile-list-actions .btn-icon.btn-danger:hover {
+    background: rgba(239, 68, 68, 0.1);
+    border-color: var(--danger);
+}
+
+/* ========================================
+   MODAL
+   ======================================== */
+
+.modal {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+}
+
+.modal-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(4px);
+}
+
+.modal-content {
+    position: relative;
+    background: var(--bg-secondary);
+    border-radius: 16px;
+    max-width: 500px;
+    width: calc(100% - 2rem);
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+    animation: modalSlideIn 0.3s ease;
+}
+
+@keyframes modalSlideIn {
+    from {
+        opacity: 0;
+        transform: translateY(-20px) scale(0.95);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1.25rem 1.5rem;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.modal-header h3 {
+    margin: 0;
+    font-size: 1.1rem;
+    color: var(--text-primary);
+}
+
+.modal-body {
+    padding: 1.5rem;
+}
+
+.modal-footer {
+    display: flex;
+    gap: 0.75rem;
+    justify-content: flex-end;
+    padding: 1rem 1.5rem;
+    border-top: 1px solid var(--border-color);
+    background: var(--bg-tertiary);
+}
+
+/* Form */
+.form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+}
+
+.form-input {
+    width: 100%;
+    padding: 0.65rem 0.9rem;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    font-size: 0.9rem;
+    transition: all 0.2s;
+}
+
+.form-input:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+}
+
+.form-input:disabled {
+    background: var(--bg-tertiary);
+    cursor: not-allowed;
+    opacity: 0.7;
+}
+
+/* Empty state */
+.empty-state {
+    text-align: center;
+    padding: 4rem 2rem;
+    color: var(--text-secondary);
+}
+
+.empty-icon {
+    font-size: 4rem;
+    margin-bottom: 1rem;
+    opacity: 0.5;
+}
+
+.empty-state h3 {
+    margin: 0 0 0.5rem;
+    color: var(--text-primary);
+}
+
+.empty-state p {
+    margin: 0 0 1.5rem;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .profiles-toolbar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    
+    .profiles-toolbar .toolbar-left,
+    .profiles-toolbar .toolbar-right {
+        width: 100%;
+        justify-content: space-between;
+    }
+    
+    .profiles-container.grid-view {
+        grid-template-columns: 1fr;
+    }
+    
+    .form-row {
+        grid-template-columns: 1fr;
+    }
+    
+    .profile-list-item {
+        flex-wrap: wrap;
+    }
+    
+    .profile-list-email,
+    .profile-list-fullname {
+        display: none;
+    }
+}
+
+/* ========================================
+   PROFILE VIEW MODAL
+   ======================================== */
+
+.profile-view-section {
+    margin-bottom: 1.5rem;
+}
+
+.profile-view-section:last-child {
+    margin-bottom: 0;
+}
+
+.profile-view-section h4 {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 0.75rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.profile-view-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.75rem;
+}
+
+.profile-view-item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.profile-view-item .label {
+    font-size: 0.75rem;
+    color: var(--text-tertiary);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.profile-view-item .value {
+    font-size: 0.9rem;
+    color: var(--text-primary);
+}
+
+@media (max-width: 500px) {
+    .profile-view-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ========================================
+   MODAL PROFIL - Design Premium
+   ======================================== */
+
+#profile-modal .modal-content {
+    max-width: 700px;
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 25px 80px rgba(0, 0, 0, 0.35);
+}
+
+#profile-modal .modal-header {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+    color: white;
+    padding: 1.5rem 2rem;
+    border: none;
+}
+
+#profile-modal .modal-header h3 {
+    color: white;
+    font-size: 1.25rem;
+    font-weight: 600;
+}
+
+#profile-modal .modal-header .btn-icon {
+    color: white;
+    opacity: 0.8;
+    transition: opacity 0.2s;
+}
+
+#profile-modal .modal-header .btn-icon:hover {
+    opacity: 1;
+}
+
+#profile-modal .modal-body {
+    padding: 0;
+    max-height: 65vh;
+    overflow-y: auto;
+}
+
+#profile-modal .modal-footer {
+    padding: 1.25rem 2rem;
+    background: var(--bg-tertiary);
+    border-top: 1px solid var(--border-color);
+}
+
+/* Sections avec accordéon style */
+.form-section {
+    border-bottom: 1px solid var(--border-color);
+}
+
+.form-section:last-child {
+    border-bottom: none;
+}
+
+.form-section-title {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    padding: 1rem 2rem;
+    margin: 0;
+    background: var(--bg-secondary);
+    cursor: default;
+    user-select: none;
+}
+
+.form-section-title::before {
+    content: '';
+    width: 4px;
+    height: 20px;
+    background: var(--primary);
+    border-radius: 2px;
+}
+
+.form-section-content {
+    padding: 1.25rem 2rem 1.5rem;
+    background: var(--bg-primary);
+}
+
+/* Form Groups */
+.form-group {
+    margin-bottom: 1rem;
+}
+
+.form-group:last-child {
+    margin-bottom: 0;
+}
+
+.form-group label {
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 0.5rem;
+}
+
+.form-group label small {
+    font-weight: 400;
+    text-transform: none;
+    letter-spacing: 0;
+    color: var(--text-tertiary);
+}
+
+.form-input {
+    width: 100%;
+    padding: 0.75rem 1rem;
+    font-size: 0.9rem;
+    border: 2px solid var(--border-color);
+    border-radius: 10px;
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+    transition: all 0.2s ease;
+}
+
+.form-input:hover {
+    border-color: var(--text-tertiary);
+}
+
+.form-input:focus {
+    outline: none;
+    border-color: var(--primary);
+    background: var(--bg-primary);
+    box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1);
+}
+
+.form-input::placeholder {
+    color: var(--text-tertiary);
+}
+
+.form-input:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* Select styling */
+.form-input option {
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+}
+
+/* Rows */
+.form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+}
+
+.form-row-3 {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 1rem;
+}
+
+/* Textarea */
+.form-textarea {
+    min-height: 80px;
+    resize: vertical;
+    font-family: inherit;
+    line-height: 1.5;
+}
+
+/* Site Password Rows */
+.site-password-row {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+    padding: 0.75rem;
+    background: var(--bg-secondary);
+    border-radius: 10px;
+    margin-bottom: 0.75rem;
+    border: 1px solid var(--border-color);
+    transition: all 0.2s;
+}
+
+.site-password-row:hover {
+    border-color: var(--text-tertiary);
+}
+
+.site-password-row .form-group {
+    flex: 1;
+    margin-bottom: 0;
+}
+
+.site-password-row .form-input {
+    background: var(--bg-primary);
+    border-width: 1px;
+    padding: 0.6rem 0.75rem;
+}
+
+.btn-icon-small {
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    border-radius: 8px;
+    background: rgba(239, 68, 68, 0.1);
+    border: 1px solid rgba(239, 68, 68, 0.2);
+    color: var(--danger);
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.btn-icon-small:hover {
+    background: var(--danger);
+    color: white;
+    border-color: var(--danger);
+}
+
+/* Bouton régénérer mot de passe */
+.btn-regenerate {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.85rem;
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s;
+    opacity: 0.7;
+}
+
+.btn-regenerate:hover {
+    opacity: 1;
+    background: var(--primary);
+    color: white;
+    border-color: var(--primary);
+}
+
+.site-password-row .form-group:has(.btn-regenerate) input {
+    padding-right: 40px;
+}
+
+/* Add button */
+.btn-add-site {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    width: 100%;
+    padding: 0.75rem;
+    border: 2px dashed var(--border-color);
+    border-radius: 10px;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.btn-add-site:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+    background: rgba(59, 130, 246, 0.05);
+}
+
+/* Helpers */
+.mt-1 { margin-top: 0.5rem; }
+.mt-2 { margin-top: 1rem; }
+
+/* Footer buttons */
+#profile-modal .modal-footer .btn {
+    padding: 0.75rem 1.5rem;
+    font-weight: 600;
+    border-radius: 10px;
+}
+
+#profile-modal .modal-footer .btn-primary {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+    border: none;
+    box-shadow: 0 4px 15px rgba(37, 99, 235, 0.3);
+}
+
+#profile-modal .modal-footer .btn-primary:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px rgba(37, 99, 235, 0.4);
+}
+
+/* Responsive */
+@media (max-width: 600px) {
+    #profile-modal .modal-content {
+        margin: 1rem;
+        max-height: 90vh;
+    }
+    
+    .form-section-content {
+        padding: 1rem 1.25rem;
+    }
+    
+    .form-row,
+    .form-row-3 {
+        grid-template-columns: 1fr;
+    }
+    
+    .site-password-row {
+        flex-wrap: wrap;
+    }
+    
+    .site-password-row .form-group {
+        flex: 1 1 100%;
+    }
+    
+    .btn-icon-small {
+        width: 100%;
+        margin-top: 0.5rem;
+    }
+}

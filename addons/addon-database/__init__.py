@@ -13,6 +13,7 @@ Fonctionnalités:
 """
 
 import json
+import logging
 import sqlite3
 import shutil
 from pathlib import Path
@@ -20,11 +21,18 @@ from datetime import datetime
 from typing import Dict, Any, List, Optional, Tuple
 from contextlib import contextmanager
 
-_ADDON_DIR = Path(__file__).resolve().parent
-_BASE_DIR = _ADDON_DIR.parent.parent
+# Utilisation des utilitaires communs
+from addons.common import get_addon_paths, load_config, save_config, setup_logger
+
+_paths = get_addon_paths(__file__)
+_ADDON_DIR = _paths["addon_dir"]
+_BASE_DIR = _paths["base_dir"]
+_DATA_DIR = _paths["data_dir"]
+_logger = setup_logger("addon-database")
 _DATA_DIR = _BASE_DIR / "data"
 _DB_PATH = _DATA_DIR / "camoufox.db"
 _BACKUP_DIR = _DATA_DIR / "backups"
+_logger = logging.getLogger("addon-database")
 
 # Configuration
 _config: Dict[str, Any] = {
@@ -182,11 +190,14 @@ def update_run(run_id: str, updates: Dict) -> Dict[str, Any]:
     with get_connection() as conn:
         cursor = conn.cursor()
         
+        # Constante pour optimisation
+        _ALLOWED_UPDATE_FIELDS = {"status", "finished_at", "duration_ms", "error"}
+        
         set_clauses = []
         values = []
         
         for key, value in updates.items():
-            if key in ["status", "finished_at", "duration_ms", "error"]:
+            if key in _ALLOWED_UPDATE_FIELDS:
                 set_clauses.append(f"{key} = ?")
                 values.append(value)
         

@@ -1,0 +1,74 @@
+{
+  "name": "mouse_humanize",
+  "version": "1.0.0",
+  "description": "Plan de mouvements souris réalistes pour humanisation",
+  "behavior_actions": [
+    {
+      "type": "mouse_move",
+      "params": {
+        "to": [400, 300],
+        "steps": 30,
+        "duration_ms": 500
+      },
+      "timing": {
+        "random_pause": true,
+        "min_ms": 100,
+        "max_ms": 300
+      }
+    },
+    {
+      "type": "mouse_move",
+      "params": {
+        "to": [800, 450],
+        "steps": 40,
+        "duration_ms": 700
+      },
+      "timing": {
+        "random_pause": true,
+        "min_ms": 150,
+        "max_ms": 400
+      }
+    },
+    {
+      "type": "mouse_move",
+      "params": {
+        "to": [600, 200],
+        "steps": 25,
+        "duration_ms": 400
+      },
+      "timing": {
+        "random_pause": true,
+        "min_ms": 80,
+        "max_ms": 250
+      }
+    },
+    {
+      "type": "scroll",
+      "params": {
+        "direction": "down",
+        "min_delta": 150,
+        "max_delta": 350
+      },
+      "timing": {
+        "delay_after_ms": 400
+      }
+    },
+    {
+      "type": "mouse_move",
+      "params": {
+        "to": [350, 500],
+        "steps": 35,
+        "duration_ms": 550
+      },
+      "timing": {
+        "random_pause": true,
+        "min_ms": 100,
+        "max_ms": 350
+      }
+    }
+  ],
+  "metadata": {
+    "use_case": "Humanisation générale des sessions",
+    "recommended_frequency": "avant chaque action critique"
+  }
+}

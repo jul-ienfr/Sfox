@@ -9,8 +9,14 @@ import json
 from pathlib import Path
 from typing import Any, Dict, List, Union
 
-_ADDON_DIR = Path(__file__).resolve().parent
-_BASE_DIR = _ADDON_DIR.parent.parent
+# Utilisation des utilitaires communs
+from addons.common import get_addon_paths, setup_logger
+
+_paths = get_addon_paths(__file__)
+_ADDON_DIR = _paths["addon_dir"]
+_BASE_DIR = _paths["base_dir"]
+_DATA_DIR = _paths["data_dir"]
+_logger = setup_logger("addon-diff")
 
 
 def _deep_diff(a: Any, b: Any, path: str = "") -> List[str]:
@@ -115,4 +121,12 @@ def merge_config(old_path: str, new_path: str) -> Union[Dict, str]:
 
 
 def register(register_hook):
-    pass
+    """
+    Enregistrement add-on Diff.
+    
+    Cet add-on n'a pas de hooks car il est utilisé en mode utilitaire (CLI ou API).
+    Les fonctions diff_config() et merge_config() sont appelées directement.
+    """
+    # Pas de hooks requis - usage via fonctions utilitaires
+    import logging
+    logging.getLogger("addon-diff").debug("Addon-diff initialisé (mode utilitaire)")

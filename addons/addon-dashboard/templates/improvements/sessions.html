@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Session Pool Manager - SwiftFox</title>
+    <link rel="stylesheet" href="/static/css/main.css">
+    <link rel="stylesheet" href="/static/css/improvements.css">
+</head>
+<body>
+    <div class="improvements-page">
+        <div class="page-header">
+            <div class="header-left">
+                <a href="/dashboard/improvements" class="back-btn">← Retour</a>
+                <div class="header-title">
+                    <h1>🔗 Session Pool Manager</h1>
+                    <p>Gestion optimisée du pool de sessions navigateur</p>
+                </div>
+            </div>
+            <div class="header-right">
+                <button class="btn btn-secondary" id="refresh-btn">🔄 Actualiser</button>
+                <button class="btn btn-primary" id="cleanup-btn">🧹 Nettoyer</button>
+            </div>
+        </div>
+
+        <!-- Stats -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-icon">🏊</div>
+                <div class="stat-content">
+                    <div class="stat-value" id="pool-size">--</div>
+                    <div class="stat-label">Taille du Pool</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">⚡</div>
+                <div class="stat-content">
+                    <div class="stat-value" id="active-sessions">--</div>
+                    <div class="stat-label">Sessions Actives</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">✅</div>
+                <div class="stat-content">
+                    <div class="stat-value" id="available-sessions">--</div>
+                    <div class="stat-label">Disponibles</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">📊</div>
+                <div class="stat-content">
+                    <div class="stat-value" id="utilization">--</div>
+                    <div class="stat-label">Utilisation</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sessions List -->
+        <div class="content-panel">
+            <div class="panel-header">
+                <h2>Sessions Actives</h2>
+            </div>
+            <div class="panel-body">
+                <table class="data-table" id="sessions-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Statut</th>
+                            <th>Créée</th>
+                            <th>Dernière Utilisation</th>
+                            <th>Utilisations</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Populated via JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/websocket-client.js"></script>
+    <script src="/static/js/sessions.js"></script>
+</body>
+</html>

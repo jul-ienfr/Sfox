@@ -1,0 +1,17 @@
+{
+  "session_id": "2f18912b",
+  "domain": "assisted.com",
+  "start_url": "",
+  "profile_name": "",
+  "status": "in_progress",
+  "started_at": "2026-02-26T16:26:29.239106",
+  "last_update": "2026-02-26T16:26:29.240636",
+  "learned_items": [],
+  "steps_to_remove": [],
+  "healing_log": {},
+  "diagnostics": [],
+  "current_phase": "",
+  "current_step_index": 0,
+  "current_url": "",
+  "completed_phases": []
+}

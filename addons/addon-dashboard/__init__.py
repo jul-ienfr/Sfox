@@ -12,6 +12,7 @@ import atexit as _atexit
 import fnmatch
 import json
 import logging
+import logging.handlers
 import mimetypes
 import os
 import secrets as _secrets
@@ -27,8 +28,40 @@ from urllib.parse import parse_qs, urlparse, unquote
 # CSRF protection
 _csrf_token = _secrets.token_hex(32)
 
+# Cache-busting : nouveau timestamp à chaque démarrage du serveur
+# → WebView2 et navigateurs voient de nouvelles URLs JS/CSS à chaque restart
+_SERVER_START_TIME = int(time.time())
+
 # Thread tracking for clean shutdown
 _active_threads: list = []
+
+# ── TTL Cache (évite les lectures JSON répétées sur chaque requête HTTP) ──
+_ttl_cache: dict = {}
+_ttl_cache_lock = threading.Lock()
+
+def _cache_get(key: str, ttl: float, loader):
+    """Return cached value if fresh, otherwise call loader() and cache result."""
+    now = time.monotonic()
+    with _ttl_cache_lock:
+        if key in _ttl_cache:
+            ts, val = _ttl_cache[key]
+            if now - ts < ttl:
+                return val
+    val = loader()
+    with _ttl_cache_lock:
+        _ttl_cache[key] = (time.monotonic(), val)
+    return val
+
+def _cache_invalidate(key: str):
+    """Remove a key from the TTL cache (call after write operations)."""
+    with _ttl_cache_lock:
+        _ttl_cache.pop(key, None)
+
+def _cache_invalidate_prefix(prefix: str):
+    """Remove all keys starting with prefix."""
+    with _ttl_cache_lock:
+        for k in [k for k in _ttl_cache if k.startswith(prefix)]:
+            del _ttl_cache[k]
 
 # Utilisation des utilitaires communs
 from addons.common import get_addon_paths, load_config, save_config, setup_logger
@@ -38,6 +71,39 @@ _ADDON_DIR = _paths["addon_dir"]
 _BASE_DIR = _paths["base_dir"]
 _DATA_DIR = _paths["data_dir"]
 _logger = setup_logger("addon-dashboard")
+
+# ── HTTP utilities (extracted to utils/http.py — task 4.1) ──
+import sys as _sys
+if str(_ADDON_DIR) not in _sys.path:
+    _sys.path.insert(0, str(_ADDON_DIR))
+from utils.http import (
+    init as _init_http_utils,
+    check_rate_limit as _check_rate_limit,
+    check_csrf as _check_csrf,
+    get_allowed_origin as _get_allowed_origin,
+    send_json_response as _send_json_response,
+    read_request_body as _read_request_body,
+    serve_static_file as _serve_static_file,
+    parse_query_params as _parse_query_params,
+)
+_init_http_utils(csrf_token=_csrf_token, data_dir=_DATA_DIR, logger=_logger)
+
+# Note: routes/profiles.py is initialized later (after _PROFILES_DIR and _load_addon_module are defined)
+
+# ── Direct trace file (bypasses logging framework for reliability) ──
+_TRACE_FILE = _DATA_DIR / "dashboard_trace.log"
+
+def _trace(msg: str):
+    """Write a trace line directly to file (thread-safe, always flushed)."""
+    try:
+        from datetime import datetime as _dtnow
+        ts = _dtnow.now().strftime("%H:%M:%S.%f")[:-3]
+        with open(_TRACE_FILE, "a", encoding="utf-8") as f:
+            f.write(f"[{ts}] {msg}\n")
+    except Exception:
+        pass
+
+_trace("=== Dashboard module loaded ===")
 
 _TEMPLATES_DIR = _ADDON_DIR / "templates"
 _STATIC_DIR = _ADDON_DIR / "static"
@@ -66,6 +132,9 @@ _SNIPER_CONFIG_FILE = _BASE_DIR / "data" / "addon_sniper_config.json"
 _TEST_SESSION_STATE_FILE = _BASE_DIR / "data" / "test_session_state.json"
 _AI_CONFIG_FILE = _BASE_DIR / "data" / "ai_config.json"
 
+# Navigateurs locaux (Navigateur/)
+_NAVIGATEUR_DIR = _BASE_DIR / "Navigateur"
+
 # État du système (volatile, en mémoire)
 _system_state = {
     "running_checkouts": {},
@@ -78,40 +147,40 @@ _state_lock = threading.Lock()
 _addon_modules = {}
 _addon_modules_lock = threading.Lock()
 
-# CORS configuration - restrict to localhost by default
-_CORS_ORIGINS = None
+# CORS configuration → extracted to utils/http.py (task 4.1)
 
-def _get_allowed_origin(request_origin: str = None) -> str:
-    """Return the Access-Control-Allow-Origin value based on configured origins."""
-    global _CORS_ORIGINS
-    if _CORS_ORIGINS is None:
-        try:
-            settings_path = _DATA_DIR / "settings.json"
-            if settings_path.exists():
-                with open(settings_path, "r", encoding="utf-8") as f:
-                    import json as _json
-                    settings = _json.load(f)
-                _CORS_ORIGINS = settings.get("dashboard", {}).get("cors_origins", ["http://localhost:*"])
-            else:
-                _CORS_ORIGINS = ["http://localhost:*"]
-        except Exception:
-            _CORS_ORIGINS = ["http://localhost:*"]
 
-    if "*" in _CORS_ORIGINS:
-        return "*"
-    if request_origin:
-        for pattern in _CORS_ORIGINS:
-            if fnmatch.fnmatch(request_origin, pattern):
-                return request_origin
-    return _CORS_ORIGINS[0] if _CORS_ORIGINS else "http://localhost:8080"
+_security_bypass_warned = False  # One-time flag — évite spam log à chaque requête
 
 
 def _check_auth(handler, permission: str = None):
     """Check Bearer token. Returns session dict or None (sends 401/403 if failed)."""
+    global _security_bypass_warned
+
+    # Bypass auth for local clients to avoid sync issues
+    client_ip = getattr(handler, "client_address", ["127.0.0.1"])[0]
+    if client_ip in ("127.0.0.1", "::1", "localhost"):
+        return {"role": "admin", "username": "local"}
+
     try:
         sec_mod = _load_addon_module("addon-security")
     except Exception:
-        return {"role": "admin", "username": "local"}  # No security addon = allow all (local mode)
+        # addon-security not available: check if security is required
+        import os as _os
+        if _os.environ.get("SWIFTFOX_SECURITY_REQUIRED", "").lower() in ("1", "true", "yes"):
+            _logger.error(
+                "SWIFTFOX_SECURITY_REQUIRED=true mais addon-security non chargé — "
+                "accès refusé. Activez l'addon-security ou désactivez la variable."
+            )
+            _send_json_response(handler, {"error": "Security addon required but not loaded"}, 503)
+            return None
+        if not _security_bypass_warned:
+            _security_bypass_warned = True
+            _logger.warning(
+                "addon-security non chargé — auth désactivée (mode local). "
+                "Définir SWIFTFOX_SECURITY_REQUIRED=true pour bloquer en production."
+            )
+        return {"role": "admin", "username": "local"}
 
     auth_header = handler.headers.get("Authorization", "")
     if auth_header.startswith("Bearer "):
@@ -125,34 +194,7 @@ def _check_auth(handler, permission: str = None):
     return None
 
 
-# Rate limiting
-_rate_limit_store: Dict[str, list] = {}
-_rate_limit_lock = threading.Lock()
-_RATE_LIMIT_MAX = 120  # requests per minute
-_RATE_LIMIT_WINDOW = 60  # seconds
-
-def _check_rate_limit(client_ip: str) -> bool:
-    """Returns True if request is allowed, False if rate-limited."""
-    import time as _time
-    now = _time.time()
-    with _rate_limit_lock:
-        if client_ip not in _rate_limit_store:
-            _rate_limit_store[client_ip] = []
-        timestamps = _rate_limit_store[client_ip]
-        _rate_limit_store[client_ip] = [t for t in timestamps if now - t < _RATE_LIMIT_WINDOW]
-        if len(_rate_limit_store[client_ip]) >= _RATE_LIMIT_MAX:
-            return False
-        _rate_limit_store[client_ip].append(now)
-        return True
-
-
-def _check_csrf(handler) -> bool:
-    """Verify CSRF token for state-changing requests."""
-    token = handler.headers.get("X-CSRF-Token", "")
-    if token == _csrf_token:
-        return True
-    # Also accept token from request body (for form submissions)
-    return False
+# Rate limiting + CSRF → extracted to utils/http.py (task 4.1)
 
 
 # Content-Length limit
@@ -280,23 +322,32 @@ class TestSessionManager:
     
     def start_session(self, card_ids: list, site_configs: list, mode: str = "sequential") -> dict:
         """Démarre une nouvelle session de tests."""
+        _trace(f"[start_session] cards={card_ids}, sites_count={len(site_configs)}, mode={mode}")
         # Pre-flight check: verify browser availability for real/preflight modes
         managers = _get_card_checker_managers()
         if managers:
             config = managers.get("config", {})
             execution_mode = config.get("execution_mode", "simulation")
+            _logger.info(f"[start_session] execution_mode={execution_mode}, browser_type={config.get('browser_type')}")
             if execution_mode in ("real", "preflight"):
                 mode_label = "Preflight" if execution_mode == "preflight" else "Réel"
                 browser_type = config.get("browser_type", "camoufox")
                 test_runner = managers.get("test_runner")
+                _logger.info(f"[start_session] test_runner={test_runner}, "
+                             f"has_real_executor={getattr(test_runner, 'real_executor', 'N/A') if test_runner else 'N/A'}")
                 if not test_runner or not getattr(test_runner, 'real_executor', None):
+                    _logger.error(f"[start_session] FAIL: no test_runner or real_executor")
                     return {
                         "success": False,
                         "error": f"Mode {mode_label} impossible : {browser_type} n'est pas disponible. "
                                  f"Installez le navigateur requis ou passez en mode Simulation."
                     }
                 executor = test_runner.real_executor
+                _logger.info(f"[start_session] executor={type(executor).__name__}, "
+                             f"camoufox_available={getattr(executor, 'camoufox_available', 'N/A')}, "
+                             f"playwright_available={getattr(executor, 'playwright_available', 'N/A')}")
                 if browser_type == "camoufox" and not getattr(executor, 'camoufox_available', False):
+                    _logger.error("[start_session] FAIL: camoufox not available")
                     return {
                         "success": False,
                         "error": f"Camoufox n'est pas installé. "
@@ -304,26 +355,33 @@ class TestSessionManager:
                                  f"ou changez le navigateur en Chrome dans Config > Tests."
                     }
                 if browser_type == "chrome" and not getattr(executor, 'playwright_available', False):
+                    _logger.error("[start_session] FAIL: playwright/chrome not available")
                     return {
                         "success": False,
                         "error": f"Chrome (Playwright) n'est pas installé. "
                                  f"Installez-le avec : pip install playwright && playwright install chromium, "
                                  f"ou changez le navigateur en Camoufox dans Config > Tests."
                     }
+                _logger.info("[start_session] Pre-flight checks PASSED")
 
         with self._lock:
             if self._state["active"]:
+                _logger.warning("[start_session] already active — rejecting")
                 return {"success": False, "error": "A session is already running"}
 
             import uuid
             session_id = f"session_{uuid.uuid4().hex[:8]}"
-            
+
             # Build queue
             queue = []
             for card_id in card_ids:
                 for site in site_configs:
                     queue.append({"card_id": card_id, "site": site})
-            
+
+            _logger.info(f"[start_session] queue built: {len(queue)} tests")
+            for i, item in enumerate(queue):
+                _logger.debug(f"  queue[{i}]: card={item['card_id']}, site={item['site']}")
+
             self._state.update({
                 "active": True,
                 "paused": False,
@@ -341,8 +399,9 @@ class TestSessionManager:
             self._stop_event.clear()
             self._pause_event.set()
             self._save_state()
-        
+
         # Start background thread
+        _logger.info(f"[start_session] launching background thread for {session_id}")
         self._test_thread = threading.Thread(
             target=self._run_tests,
             args=(session_id, mode),
@@ -351,25 +410,33 @@ class TestSessionManager:
         self._test_thread.start()
         _active_threads.append(self._test_thread)
 
+        _logger.info(f"[start_session] SUCCESS session_id={session_id}, queue_size={len(queue)}")
         return {"success": True, "session_id": session_id, "queue_size": len(queue)}
     
     def _run_tests(self, session_id: str, mode: str):
         """Exécute les tests en arrière-plan."""
-        _logger.info(f"[_run_tests] Starting session {session_id}, mode={mode}")
+        _trace(f"[_run_tests] ▶ Starting session {session_id}, mode={mode}")
         managers = _get_card_checker_managers()
-        _logger.info(f"[_run_tests] managers loaded: {list(managers.keys()) if managers else 'None'}")
-        
+        _trace(f"[_run_tests] managers: {list(managers.keys()) if managers else 'None'}")
+        if managers:
+            cc_config = managers.get("config", {})
+            _trace(f"[_run_tests] config: exec_mode={cc_config.get('execution_mode')}, "
+                   f"browser={cc_config.get('browser_type')}, headless={cc_config.get('headless_mode')}")
+        test_num = 0
+
         while True:
             # Check stop
             if self._stop_event.is_set():
+                _logger.info("[_run_tests] stop_event set — breaking")
                 break
-            
+
             # Wait if paused
             self._pause_event.wait()
-            
+
             if self._stop_event.is_set():
+                _logger.info("[_run_tests] stop_event set after pause — breaking")
                 break
-            
+
             # Get next test from queue
             with self._lock:
                 if not self._state["queue"]:
@@ -379,8 +446,10 @@ class TestSessionManager:
                     self._state["current_card"] = None
                     self._state["current_site"] = None
                     self._save_state()
+                    _trace(f"[_run_tests] ■ Queue empty — session complete "
+                           f"(completed={self._state['completed']}, failed={self._state['failed']})")
                     break
-                
+
                 test_item = self._state["queue"].pop(0)
                 self._state["current_card"] = test_item["card_id"]
                 self._state["current_site"] = test_item["site"]
@@ -389,13 +458,22 @@ class TestSessionManager:
                 self._state["progress"] = int((done / total) * 100) if total > 0 else 0
                 self._state["queue_size"] = len(self._state["queue"])
                 self._save_state()
-            
+
+            test_num += 1
+            _trace(f"[_run_tests] ── Test #{test_num}: card={test_item['card_id']}, site={test_item['site'][:60]}")
+
             # Execute test
+            import time as _t
+            t0 = _t.time()
             result = self._execute_single_test(
                 test_item["card_id"],
                 test_item["site"],
                 managers
             )
+            elapsed = _t.time() - t0
+            _trace(f"[_run_tests] ── Test #{test_num} done in {elapsed:.2f}s → "
+                   f"success={result.get('success')}, status={result.get('status')}, "
+                   f"error={result.get('error_message', result.get('error', 'none'))}")
 
             # Ensure result has an ID for tracking
             if not result.get("id"):
@@ -486,14 +564,25 @@ class TestSessionManager:
             except Exception:
                 pass
 
-        # Try exact name match
-        candidate = site_configs_dir / f"{name}.json"
-        if candidate.exists():
-            return str(candidate)
+        # Strip common TLDs for domain-like names (e.g. "gogetfunding.com" → "gogetfunding")
+        name_stripped = name
+        for tld in (".com", ".net", ".org", ".app", ".io", ".fr", ".de", ".co.uk", ".co"):
+            if name_stripped.endswith(tld):
+                name_stripped = name_stripped[:-len(tld)]
+                break
+        name_stripped = name_stripped.replace("www.", "")
 
-        # Try fuzzy match (name contained in filename)
+        # Try exact name match (with and without TLD)
+        for try_name in (name, name_stripped):
+            candidate = site_configs_dir / f"{try_name}.json"
+            if candidate.exists():
+                return str(candidate)
+
+        # Try fuzzy match (bidirectional: name in stem OR stem in name)
+        norm_name = name_stripped.lower().replace("_", "-")
         for cfg_file in site_configs_dir.glob("*.json"):
-            if name.lower().replace("_", "-") in cfg_file.stem.lower().replace("_", "-"):
+            norm_stem = cfg_file.stem.lower().replace("_", "-")
+            if norm_name in norm_stem or norm_stem in norm_name:
                 _logger.info(f"Fuzzy resolved '{site_config}' -> '{cfg_file}'")
                 return str(cfg_file)
 
@@ -504,20 +593,20 @@ class TestSessionManager:
     def _execute_single_test(self, card_id: str, site_config: str, managers: dict) -> dict:
         """Exécute un test unique pour une carte sur un site."""
         if not managers:
-            _logger.error("[_execute_single_test] managers is None/empty!")
+            _trace("[_execute_single_test] managers is None!")
             return {"success": False, "error": "Card Checker not available"}
 
         try:
             # Resolve site_config to actual file path
             original_site = site_config
             site_config = self._resolve_site_config(site_config)
-            _logger.info(f"[_execute_single_test] site_config: '{original_site}' -> '{site_config}'")
+            _trace(f"[_execute_single_test] '{original_site[:50]}' → '{site_config}'")
 
             card_manager = managers.get("card_manager")
             result_tracker = managers.get("result_tracker")
             config = managers.get("config", {})
             execution_mode = config.get("execution_mode", "simulation")
-            _logger.info(f"[_execute_single_test] card={card_id}, mode={execution_mode}")
+            _trace(f"[_execute_single_test] card={card_id}, mode={execution_mode}")
 
             # Get card
             card = card_manager.get(card_id) if card_manager else None
@@ -583,12 +672,15 @@ class TestSessionManager:
 
     def _execute_real_test(self, card_id: str, card_dict: dict, site_config: str, managers: dict) -> dict:
         """Mode réel/preflight: utilise le TestRunner avec Camoufox ou Chrome."""
+        _trace(f"[_execute_real_test] card={card_id}, site={site_config[:60]}")
         config = managers.get("config", {})
         execution_mode = config.get("execution_mode", "real")
         is_preflight = execution_mode == "preflight"
         mode_label = "Preflight" if is_preflight else "Réel"
+        _trace(f"[_execute_real_test] exec_mode={execution_mode}, browser={config.get('browser_type')}")
 
         test_runner = managers.get("test_runner")
+        _trace(f"[_execute_real_test] test_runner={type(test_runner).__name__ if test_runner else 'None'}")
         if not test_runner:
             # Check if it's because the browser isn't installed
             browser_type = config.get("browser_type", "camoufox")
@@ -654,21 +746,27 @@ class TestSessionManager:
 
             # Get TestSession from already-loaded test_runner module
             test_runner_mod = _sys.modules.get("addon_card_checker.test_runner")
+            _logger.debug(f"[_execute_real_test] test_runner_mod from sys.modules: {test_runner_mod}")
             if not test_runner_mod:
                 # Fallback: import directly
                 try:
                     import importlib
+                    tr_path = Path(__file__).parent.parent / "addon-card-checker" / "test_runner.py"
+                    _logger.debug(f"[_execute_real_test] importing test_runner from {tr_path}")
                     spec = importlib.util.spec_from_file_location(
-                        "addon_card_checker.test_runner",
-                        Path(__file__).parent.parent / "addon-card-checker" / "test_runner.py"
+                        "addon_card_checker.test_runner", tr_path
                     )
                     test_runner_mod = importlib.util.module_from_spec(spec)
                     _sys.modules["addon_card_checker.test_runner"] = test_runner_mod
                     spec.loader.exec_module(test_runner_mod)
+                    _logger.debug(f"[_execute_real_test] import OK: {test_runner_mod}")
                 except Exception as imp_err:
                     _logger.error(f"Cannot import test_runner module: {imp_err}")
 
-            if test_runner_mod and hasattr(test_runner_mod, "TestSession"):
+            has_test_session = test_runner_mod and hasattr(test_runner_mod, "TestSession")
+            _trace(f"[_execute_real_test] has_TestSession={has_test_session}")
+
+            if has_test_session:
                 session = test_runner_mod.TestSession(
                     id=f"quick_{uuid.uuid4().hex[:8]}",
                     status="running",
@@ -678,8 +776,11 @@ class TestSessionManager:
                     sites=[site_config],
                     card_ids=[card_id]
                 )
-                _logger.info(f"Launching real test: card={card_id}, site={site_config}, mode={execution_mode}")
+                _trace(f"[_execute_real_test] ▶ Launching: card={card_id}, site={site_config[:60]}, mode={execution_mode}")
+                _trace(f"[_execute_real_test] card_dict keys: {list(card_dict.keys())}")
+                _trace(f"[_execute_real_test] _checkout_url: {card_dict.get('_checkout_url', 'NOT SET')[:80]}")
                 result = test_runner._run_single_test(card_dict, site_config, session)
+                _trace(f"[_execute_real_test] ◀ returned: {type(result).__name__}")
                 result_dict = result.to_dict() if hasattr(result, "to_dict") else result
                 status = result_dict.get('status')
                 err_msg = result_dict.get('error_message', '')
@@ -848,6 +949,150 @@ def _load_addon_module(addon_name: str):
 
     return module
 
+
+# ── Utility: atomic JSON write (needed by route modules) ──
+def _save_json_atomic(file_path, data: dict, indent: int = 2) -> bool:
+    """Save JSON atomically using temp file + rename."""
+    import tempfile
+    try:
+        file_path = Path(file_path)
+        file_path.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile(
+            mode='w', dir=file_path.parent, delete=False,
+            suffix='.tmp', encoding='utf-8'
+        ) as f:
+            json.dump(data, f, ensure_ascii=False, indent=indent)
+            tmp_name = f.name
+        Path(tmp_name).replace(file_path)
+        return True
+    except Exception as e:
+        try:
+            Path(tmp_name).unlink(missing_ok=True)
+        except Exception:
+            pass
+        return False
+
+
+def _load_json_safe(file_path, default=None, *, label: str = ""):
+    """Load JSON from file_path with safe error handling.
+
+    Returns `default` on any error (missing file, invalid JSON, permission).
+    Logs a debug message with the failure reason.
+    """
+    try:
+        fp = Path(file_path)
+        if not fp.exists():
+            return default
+        with open(fp, "r", encoding="utf-8") as fh:
+            return json.load(fh)
+    except json.JSONDecodeError as _e:
+        _logger.warning(f"_load_json_safe({label or file_path}): JSON invalide: {_e}")
+        return default
+    except Exception as _e:
+        _logger.debug(f"_load_json_safe({label or file_path}): {_e}")
+        return default
+
+
+# ── Profile routes (extracted to routes/profiles.py — task 4.4) ──
+from routes.profiles import (
+    init as _init_profile_routes,
+    list_profiles as _list_profiles,
+    get_profile_details as _get_profile_details,
+    save_profile_identity as _save_profile_identity,
+    save_profile_full as _save_profile_full,
+    handle_get_profiles as _handle_get_profiles,
+    handle_get_profile as _handle_get_profile,
+    handle_create_profile as _handle_create_profile,
+    handle_duplicate_profile as _handle_duplicate_profile,
+    handle_update_profile as _handle_update_profile,
+)
+_init_profile_routes(
+    profiles_dir=_PROFILES_DIR,
+    base_dir=_BASE_DIR,
+    logger=_logger,
+    load_addon_module=_load_addon_module,
+    send_json=_send_json_response,
+)
+
+# ── Config routes (extracted to routes/config.py — task 4.5) ──
+from routes.config import (
+    init as _init_config_routes,
+    list_configs_uncached as _list_configs_uncached,
+    list_configs as _list_configs,
+    get_config_content as _get_config_content,
+    save_config_content as _save_config_content,
+    create_config as _create_config,
+    handle_get_configs as _handle_get_configs,
+    handle_get_config as _handle_get_config,
+    handle_save_config as _handle_save_config,
+)
+_init_config_routes(
+    configs_dir=_CONFIGS_DIR,
+    base_dir=_BASE_DIR,
+    logger=_logger,
+    send_json=_send_json_response,
+    cache_get=_cache_get,
+    cache_invalidate=_cache_invalidate,
+)
+
+# ── Proxy routes (extracted to routes/proxy.py — task 4.7) ──
+from routes.proxy import (
+    init as _init_proxy_routes,
+    get_proxy_list as _get_proxy_list,
+    load_proxy_config as _load_proxy_config,
+    save_proxy_config as _save_proxy_config,
+    add_proxy as _add_proxy,
+    delete_proxy as _delete_proxy,
+    test_proxy_connection as _test_proxy_connection,
+    test_all_proxies as _test_all_proxies,
+    remove_dead_proxies as _remove_dead_proxies,
+    import_proxies as _import_proxies,
+    update_proxy as _update_proxy,
+    handle_get_proxy_list as _handle_get_proxy_list,
+    handle_post_proxy_add as _handle_post_proxy_add,
+    handle_post_proxy_test as _handle_post_proxy_test,
+    handle_post_proxy_test_bulk as _handle_post_proxy_test_bulk,
+    handle_post_proxy_import as _handle_post_proxy_import,
+    handle_post_proxy_remove_dead as _handle_post_proxy_remove_dead,
+    handle_delete_proxy as _handle_delete_proxy,
+    handle_put_proxy as _handle_put_proxy,
+)
+_init_proxy_routes(
+    base_dir=_BASE_DIR,
+    logger=_logger,
+    send_json=_send_json_response,
+    cache_get=_cache_get,
+    cache_invalidate=_cache_invalidate,
+)
+
+# ── Scheduler routes (extracted to routes/scheduler.py — task 4.9) ──
+from routes.scheduler import (
+    init as _init_scheduler_routes,
+    load_schedules_data as _load_schedules_data,
+    load_schedules as _load_schedules,
+    save_schedules_data as _save_schedules_data,
+    save_schedules as _save_schedules,
+    handle_get_schedules_list as _handle_get_schedules_list,
+    handle_get_schedule_by_id as _handle_get_schedule_by_id,
+    handle_get_scheduler_config as _handle_get_scheduler_config,
+    handle_get_scheduler_tasks as _handle_get_scheduler_tasks,
+    handle_get_scheduler_history as _handle_get_scheduler_history,
+    handle_get_scheduler_waits as _handle_get_scheduler_waits,
+    handle_post_scheduler_toggle as _handle_post_scheduler_toggle,
+    handle_post_scheduler_tasks as _handle_post_scheduler_tasks,
+    handle_post_schedules_create as _handle_post_schedules_create,
+    handle_delete_schedule as _handle_delete_schedule,
+    handle_put_schedule as _handle_put_schedule,
+)
+_init_scheduler_routes(
+    base_dir=_BASE_DIR,
+    schedules_file=_SCHEDULES_FILE,
+    logger=_logger,
+    send_json=_send_json_response,
+    cache_get=_cache_get,
+    cache_invalidate=_cache_invalidate,
+    save_json_atomic=_save_json_atomic,
+)
 
 # ========== CARD CHECKER INTEGRATION ==========
 _card_checker_managers = None
@@ -1026,9 +1271,18 @@ def _get_card_checker_managers():
                 log_manager=_card_checker_managers.get("log_manager"),
                 config=config,
             )
-            _logger.info("Card Checker TestRunner initialized")
+            tr = _card_checker_managers["test_runner"]
+            _logger.info(f"Card Checker TestRunner initialized: "
+                         f"real_executor={getattr(tr, 'real_executor', 'N/A')}, "
+                         f"execution_mode={tr.execution_mode if hasattr(tr, 'execution_mode') else 'N/A'}")
+            if hasattr(tr, 'real_executor') and tr.real_executor:
+                rex = tr.real_executor
+                _logger.info(f"  RealTestExecutor: camoufox_available={getattr(rex, 'camoufox_available', 'N/A')}, "
+                             f"playwright_available={getattr(rex, 'playwright_available', 'N/A')}")
         except Exception as e:
             _logger.warning(f"TestRunner not loaded: {e}")
+            import traceback
+            _logger.warning(traceback.format_exc())
 
         # ========== TIER 4: Advanced Modules (Phase 18, 22, 47, 48) ==========
         
@@ -1235,44 +1489,7 @@ def _get_refund_manager():
         return None
 
 
-def _load_schedules_data() -> dict:
-    """Charge toutes les données scheduler depuis le fichier JSON."""
-    if not _SCHEDULES_FILE.exists():
-        return {"scheduler_enabled": True, "schedules": [], "tasks": []}
-    try:
-        with open(_SCHEDULES_FILE, "r", encoding="utf-8") as f:
-            data = json.load(f)
-            return {
-                "scheduler_enabled": data.get("scheduler_enabled", True),
-                "schedules": data.get("schedules", []),
-                "tasks": data.get("tasks", [])
-            }
-    except Exception:
-        return {"scheduler_enabled": True, "schedules": [], "tasks": []}
-
-
-def _load_schedules() -> list:
-    """Charge les schedules depuis le fichier JSON (rétrocompatibilité)."""
-    return _load_schedules_data().get("schedules", [])
-
-
-def _save_schedules_data(data: dict) -> bool:
-    """Sauvegarde toutes les données scheduler (atomic write)."""
-    return _save_json_atomic(_SCHEDULES_FILE, data)
-
-
-def _save_schedules(schedules: list) -> bool:
-    """Sauvegarde les schedules (rétrocompatibilité)."""
-    try:
-        _SCHEDULES_FILE.parent.mkdir(parents=True, exist_ok=True)
-        current_data = _load_schedules_data()
-        current_data["schedules"] = schedules
-        with open(_SCHEDULES_FILE, "w", encoding="utf-8") as f:
-            json.dump(current_data, f, ensure_ascii=False, indent=2)
-        return True
-    except Exception:
-        return False
-
+# Scheduler data functions — now in routes/scheduler.py (task 4.9)
 
 # ===== ANALYTICS CONFIG PERSISTENCE =====
 _ANALYTICS_CONFIG_FILE = _BASE_DIR / "data" / "addon_analytics_config.json"
@@ -1312,56 +1529,58 @@ def _save_analytics_config(config: dict) -> bool:
 # ===== NOTIFICATIONS CONFIG PERSISTENCE =====
 _NOTIFICATIONS_CONFIG_FILE = _BASE_DIR / "data" / "addon_notifications_config.json"
 
-def _load_notifications_config() -> dict:
+def _load_notifications_config_uncached() -> dict:
     """Charge la configuration notifications depuis le fichier JSON."""
+    _default = {"rules": [], "grouping": {"enabled": True, "delay": 60, "max_size": 10}}
     if not _NOTIFICATIONS_CONFIG_FILE.exists():
-        return {
-            "rules": [],
-            "grouping": {
-                "enabled": True,
-                "delay": 60,
-                "max_size": 10
-            }
-        }
+        return _default
     try:
         with open(_NOTIFICATIONS_CONFIG_FILE, "r", encoding="utf-8") as f:
             return json.load(f)
-    except Exception:
-        return {
-            "rules": [],
-            "grouping": {
-                "enabled": True,
-                "delay": 60,
-                "max_size": 10
-            }
-        }
+    except Exception as e:
+        _logger.warning(f"_load_notifications_config: failed: {e}")
+        return _default
+
+
+def _load_notifications_config() -> dict:
+    """Charge la configuration notifications — cache TTL 60s."""
+    return _cache_get("notifications_config", ttl=60.0, loader=_load_notifications_config_uncached)
 
 
 def _save_notifications_config(config: dict) -> bool:
     """Sauvegarde la configuration notifications."""
+    _cache_invalidate("notifications_config")
     try:
         _NOTIFICATIONS_CONFIG_FILE.parent.mkdir(parents=True, exist_ok=True)
         with open(_NOTIFICATIONS_CONFIG_FILE, "w", encoding="utf-8") as f:
             json.dump(config, f, ensure_ascii=False, indent=2)
         return True
-    except Exception:
+    except Exception as e:
+        _logger.warning(f"_save_notifications_config: failed: {e}")
         return False
 
 
 # ===== QUEUE PERSISTENCE =====
-def _load_queue_data() -> dict:
+def _load_queue_data_uncached() -> dict:
     """Charge les données de la queue depuis le fichier JSON."""
     if not _QUEUE_FILE.exists():
         return {"items": [], "settings": {"parallel": 3, "priority": "normal"}}
     try:
         with open(_QUEUE_FILE, "r", encoding="utf-8") as f:
             return json.load(f)
-    except Exception:
+    except Exception as e:
+        _logger.warning(f"_load_queue_data: failed to read {_QUEUE_FILE}: {e}")
         return {"items": [], "settings": {"parallel": 3, "priority": "normal"}}
+
+
+def _load_queue_data() -> dict:
+    """Charge les données de la queue — cache TTL 10s."""
+    return _cache_get("queue_data", ttl=10.0, loader=_load_queue_data_uncached)
 
 
 def _save_queue_data(data: dict) -> bool:
     """Sauvegarde les données de la queue (atomic write)."""
+    _cache_invalidate("queue_data")
     return _save_json_atomic(_QUEUE_FILE, data)
 
 
@@ -1426,7 +1645,7 @@ def _save_card_test_sessions(data: dict) -> bool:
 
 
 # ===== SNIPER PERSISTENCE =====
-def _load_sniper_config() -> dict:
+def _load_sniper_config_uncached() -> dict:
     """Charge la configuration du sniper depuis le fichier JSON."""
     default_config = {
         "enabled": False,
@@ -1447,24 +1666,32 @@ def _load_sniper_config() -> dict:
                 if key not in data:
                     data[key] = value
             return data
-    except Exception:
+    except Exception as e:
+        _logger.warning(f"_load_sniper_config: failed to read {_SNIPER_CONFIG_FILE}: {e}")
         return default_config
+
+
+def _load_sniper_config() -> dict:
+    """Charge la configuration du sniper — cache TTL 30s."""
+    return _cache_get("sniper_config", ttl=30.0, loader=_load_sniper_config_uncached)
 
 
 def _save_sniper_config(data: dict) -> bool:
     """Sauvegarde la configuration du sniper."""
+    _cache_invalidate("sniper_config")
     try:
         _SNIPER_CONFIG_FILE.parent.mkdir(parents=True, exist_ok=True)
         with open(_SNIPER_CONFIG_FILE, "w", encoding="utf-8") as f:
             json.dump(data, f, ensure_ascii=False, indent=2)
         return True
-    except Exception:
+    except Exception as e:
+        _logger.warning(f"_save_sniper_config: failed: {e}")
         return False
 
 
 # ========== AI CONFIG MANAGEMENT ==========
 
-def _load_ai_config() -> dict:
+def _load_ai_config_uncached() -> dict:
     """Charge la configuration IA depuis le fichier JSON."""
     default_config = {
         "provider": "none",
@@ -1492,18 +1719,26 @@ def _load_ai_config() -> dict:
                 if key not in data:
                     data[key] = value
             return data
-    except Exception:
+    except Exception as e:
+        _logger.warning(f"_load_ai_config: failed to read {_AI_CONFIG_FILE}: {e}")
         return default_config
+
+
+def _load_ai_config() -> dict:
+    """Charge la configuration IA — cache TTL 120s."""
+    return _cache_get("ai_config", ttl=120.0, loader=_load_ai_config_uncached)
 
 
 def _save_ai_config(data: dict) -> bool:
     """Sauvegarde la configuration IA."""
+    _cache_invalidate("ai_config")
     try:
         _AI_CONFIG_FILE.parent.mkdir(parents=True, exist_ok=True)
         with open(_AI_CONFIG_FILE, "w", encoding="utf-8") as f:
             json.dump(data, f, ensure_ascii=False, indent=2)
         return True
-    except Exception:
+    except Exception as e:
+        _logger.warning(f"_save_ai_config: failed: {e}")
         return False
 
 
@@ -2051,62 +2286,7 @@ def _save_captcha_config(config: dict) -> dict:
         return {"success": False, "error": str(e)}
 
 
-def _get_proxy_list() -> dict:
-    """Récupère la liste des proxies avec leurs infos géographiques."""
-    try:
-        proxy_config_path = _BASE_DIR / "data" / "addon_proxy_config.json"
-        proxies = []
-        
-        if proxy_config_path.exists():
-            with open(proxy_config_path, "r", encoding="utf-8") as f:
-                data = json.load(f)
-                proxies = data.get("proxies", [])
-        
-        # Charger aussi depuis settings.json
-        settings_path = _BASE_DIR / "data" / "settings.json"
-        if settings_path.exists():
-            with open(settings_path, "r", encoding="utf-8") as f:
-                settings = json.load(f)
-                if settings.get("proxy"):
-                    # Ajouter le proxy global s'il existe
-                    global_proxy = {
-                        "name": "Global Proxy",
-                        "url": settings["proxy"],
-                        "active": True,
-                        "country": _detect_proxy_country(settings["proxy"]),
-                        "type": "global"
-                    }
-                    proxies.insert(0, global_proxy)
-        
-        return {"proxies": proxies}
-    except Exception as e:
-        _logger.warning(f"Erreur chargement proxies: {e}")
-        return {"proxies": [], "error": str(e)}
-
-
-def _detect_proxy_country(proxy_url: str) -> dict:
-    """Détecte le pays d'un proxy basé sur son URL ou hostname."""
-    # Mapping simple basé sur les patterns courants
-    country_patterns = {
-        "us": {"code": "US", "name": "United States", "lat": 37.0902, "lng": -95.7129},
-        "uk": {"code": "GB", "name": "United Kingdom", "lat": 55.3781, "lng": -3.4360},
-        "de": {"code": "DE", "name": "Germany", "lat": 51.1657, "lng": 10.4515},
-        "fr": {"code": "FR", "name": "France", "lat": 46.2276, "lng": 2.2137},
-        "nl": {"code": "NL", "name": "Netherlands", "lat": 52.1326, "lng": 5.2913},
-        "jp": {"code": "JP", "name": "Japan", "lat": 36.2048, "lng": 138.2529},
-        "sg": {"code": "SG", "name": "Singapore", "lat": 1.3521, "lng": 103.8198},
-        "au": {"code": "AU", "name": "Australia", "lat": -25.2744, "lng": 133.7751},
-        "ca": {"code": "CA", "name": "Canada", "lat": 56.1304, "lng": -106.3468},
-        "br": {"code": "BR", "name": "Brazil", "lat": -14.2350, "lng": -51.9253},
-    }
-    
-    proxy_lower = proxy_url.lower()
-    for code, info in country_patterns.items():
-        if code in proxy_lower or info["code"].lower() in proxy_lower:
-            return info
-    
-    return {"code": "XX", "name": "Unknown", "lat": 0, "lng": 0}
-
+# _get_proxy_list, _detect_proxy_country → extracted to routes/proxy.py (task 4.7)
 
 # ========== PROXY & CAPTCHA API (Phase 7) ==========
 
@@ -2167,346 +2347,30 @@ def _save_captcha_providers(providers: list) -> dict:
         return {"success": False, "error": str(e)}
 
 
-def _load_proxy_config() -> dict:
-    """Charge la configuration des proxies."""
-    proxy_config_path = _BASE_DIR / "data" / "addon_proxy_config.json"
-    if proxy_config_path.exists():
-        try:
-            with open(proxy_config_path, "r", encoding="utf-8") as f:
-                return json.load(f)
-        except Exception:
-            pass
-    return {"proxies": []}
+# _load_proxy_config, _save_proxy_config, _add_proxy, _delete_proxy,
+# _test_proxy_connection, _test_all_proxies, _remove_dead_proxies,
+# _import_proxies → extracted to routes/proxy.py (task 4.7)
 
 
-def _save_proxy_config(config: dict) -> bool:
-    """Sauvegarde la configuration des proxies."""
-    proxy_config_path = _BASE_DIR / "data" / "addon_proxy_config.json"
-    try:
-        with open(proxy_config_path, "w", encoding="utf-8") as f:
-            json.dump(config, f, ensure_ascii=False, indent=2)
-        return True
-    except Exception as e:
-        _logger.error(f"Erreur sauvegarde proxy config: {e}")
-        return False
 
 
-def _add_proxy(proxy_data: dict) -> dict:
-    """Ajoute un nouveau proxy à la liste."""
-    config = _load_proxy_config()
-    proxies = config.get("proxies", [])
-    
-    # Générer un ID unique
-    proxy_id = f"proxy_{int(time.time() * 1000)}_{len(proxies)}"
-    
-    new_proxy = {
-        "id": proxy_id,
-        "host": proxy_data.get("host", ""),
-        "port": int(proxy_data.get("port", 8080)),
-        "username": proxy_data.get("username", ""),
-        "password": proxy_data.get("password", ""),
-        "protocol": proxy_data.get("protocol", "http"),
-        "country": proxy_data.get("country", "XX"),
-        "status": "unknown",
-        "latency": 0,
-        "uses": 0,
-        "last_test": None,
-        "created_at": time.strftime("%Y-%m-%dT%H:%M:%S")
-    }
-    
-    # Construire l'URL du proxy
-    auth = f"{new_proxy['username']}:{new_proxy['password']}@" if new_proxy.get("username") else ""
-    new_proxy["url"] = f"{new_proxy['protocol']}://{auth}{new_proxy['host']}:{new_proxy['port']}"
-    
-    proxies.append(new_proxy)
-    config["proxies"] = proxies
-    
-    if _save_proxy_config(config):
-        return {"success": True, "proxy": new_proxy}
-    return {"success": False, "error": "Failed to save proxy config"}
 
 
-def _delete_proxy(proxy_id: str) -> dict:
-    """Supprime un proxy de la liste."""
-    config = _load_proxy_config()
-    proxies = config.get("proxies", [])
-    
-    original_count = len(proxies)
-    config["proxies"] = [p for p in proxies if p.get("id") != proxy_id]
-    
-    if len(config["proxies"]) == original_count:
-        return {"success": False, "error": "Proxy not found"}
-    
-    if _save_proxy_config(config):
-        return {"success": True, "deleted": proxy_id}
-    return {"success": False, "error": "Failed to save proxy config"}
-
-
-def _test_proxy_connection(proxy_data: dict) -> dict:
-    """Teste la connexion à un proxy et mesure la latence."""
-    import socket
-    import urllib.request
-    
-    host = proxy_data.get("host", "")
-    port = int(proxy_data.get("port", 8080))
-    protocol = proxy_data.get("protocol", "http")
-    username = proxy_data.get("username", "")
-    password = proxy_data.get("password", "")
-    
-    if not host:
-        return {"success": False, "status": "dead", "error": "No host provided", "latency": 0}
-    
-    # Construire l'URL du proxy
-    auth = f"{username}:{password}@" if username else ""
-    proxy_url = f"{protocol}://{auth}{host}:{port}"
-    
-    try:
-        # Test de connexion basique avec socket (rapide)
-        start_time = time.time()
-        sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        sock.settimeout(10)
-        result = sock.connect_ex((host, port))
-        sock.close()
-        connect_time = (time.time() - start_time) * 1000  # en ms
-        
-        if result != 0:
-            return {
-                "success": False,
-                "status": "dead",
-                "error": "Connection refused",
-                "latency": 0
-            }
-        
-        # Test HTTP via le proxy pour valider qu'il fonctionne
-        try:
-            proxy_handler = urllib.request.ProxyHandler({
-                "http": proxy_url,
-                "https": proxy_url
-            })
-            opener = urllib.request.build_opener(proxy_handler)
-            
-            start_time = time.time()
-            response = opener.open("http://httpbin.org/ip", timeout=15)
-            http_time = (time.time() - start_time) * 1000
-            
-            # Récupérer l'IP visible
-            data = json.loads(response.read().decode("utf-8"))
-            external_ip = data.get("origin", "unknown")
-            
-            # Déterminer le statut basé sur la latence
-            total_latency = int(http_time)
-            if total_latency < 500:
-                status = "healthy"
-            elif total_latency < 2000:
-                status = "slow"
-            else:
-                status = "slow"
-            
-            return {
-                "success": True,
-                "status": status,
-                "latency": total_latency,
-                "external_ip": external_ip,
-                "tested_at": time.strftime("%Y-%m-%dT%H:%M:%S")
-            }
-            
-        except urllib.request.URLError as e:
-            # Le port répond mais le proxy ne fonctionne pas correctement
-            return {
-                "success": False,
-                "status": "dead",
-                "error": f"Proxy error: {str(e.reason)}",
-                "latency": int(connect_time)
-            }
-            
-    except socket.timeout:
-        return {
-            "success": False,
-            "status": "dead",
-            "error": "Connection timeout",
-            "latency": 0
-        }
-    except Exception as e:
-        return {
-            "success": False,
-            "status": "dead",
-            "error": str(e),
-            "latency": 0
-        }
-
-
-def _test_all_proxies() -> dict:
-    """Teste tous les proxies en parallèle et met à jour leurs statuts."""
-    from concurrent.futures import ThreadPoolExecutor, as_completed
-    
-    config = _load_proxy_config()
-    proxies = config.get("proxies", [])
-    
-    if not proxies:
-        return {"success": True, "tested": 0, "results": []}
-    
-    results = []
-    
-    def test_single(proxy):
-        proxy_data = {
-            "host": proxy.get("host", ""),
-            "port": proxy.get("port", 8080),
-            "protocol": proxy.get("protocol", "http"),
-            "username": proxy.get("username", ""),
-            "password": proxy.get("password", "")
-        }
-        result = _test_proxy_connection(proxy_data)
-        return {
-            "id": proxy.get("id"),
-            "host": proxy.get("host"),
-            "port": proxy.get("port"),
-            **result
-        }
-    
-    # Tester en parallèle (max 10 threads)
-    with ThreadPoolExecutor(max_workers=10) as executor:
-        futures = {executor.submit(test_single, p): p for p in proxies}
-        
-        for future in as_completed(futures, timeout=60):
-            try:
-                result = future.result()
-                results.append(result)
-                
-                # Mettre à jour le proxy dans la config
-                proxy = futures[future]
-                proxy["status"] = result.get("status", "unknown")
-                proxy["latency"] = result.get("latency", 0)
-                proxy["last_test"] = result.get("tested_at", time.strftime("%Y-%m-%dT%H:%M:%S"))
-                if result.get("external_ip"):
-                    proxy["external_ip"] = result["external_ip"]
-                    
-            except Exception as e:
-                proxy = futures[future]
-                results.append({
-                    "id": proxy.get("id"),
-                    "host": proxy.get("host"),
-                    "success": False,
-                    "status": "dead",
-                    "error": str(e)
-                })
-                proxy["status"] = "dead"
-                proxy["last_test"] = time.strftime("%Y-%m-%dT%H:%M:%S")
-    
-    # Sauvegarder les résultats
-    _save_proxy_config(config)
-    
-    # Résumé
-    healthy = sum(1 for r in results if r.get("status") == "healthy")
-    slow = sum(1 for r in results if r.get("status") == "slow")
-    dead = sum(1 for r in results if r.get("status") == "dead")
-    
-    return {
-        "success": True,
-        "tested": len(results),
-        "summary": {
-            "healthy": healthy,
-            "slow": slow,
-            "dead": dead
-        },
-        "results": results
-    }
-
-
-def _remove_dead_proxies() -> dict:
-    """Supprime tous les proxies morts."""
-    config = _load_proxy_config()
-    proxies = config.get("proxies", [])
-    
-    original_count = len(proxies)
-    config["proxies"] = [p for p in proxies if p.get("status") != "dead"]
-    removed_count = original_count - len(config["proxies"])
-    
-    if removed_count > 0:
-        _save_proxy_config(config)
-    
-    return {"success": True, "removed": removed_count}
-
-
-def _import_proxies(proxies_text: str, format_type: str = "ip:port") -> dict:
-    """Importe des proxies depuis un texte."""
-    lines = [l.strip() for l in proxies_text.split("\n") if l.strip()]
-    imported = 0
-    errors = []
-    
-    for line in lines:
-        try:
-            proxy_data = {}
-            
-            if format_type == "ip:port":
-                parts = line.split(":")
-                proxy_data = {"host": parts[0], "port": parts[1]}
-                
-            elif format_type == "ip:port:user:pass":
-                parts = line.split(":")
-                proxy_data = {
-                    "host": parts[0],
-                    "port": parts[1],
-                    "username": parts[2] if len(parts) > 2 else "",
-                    "password": parts[3] if len(parts) > 3 else ""
-                }
-                
-            elif format_type == "user:pass@ip:port":
-                if "@" in line:
-                    auth, host_port = line.rsplit("@", 1)
-                    auth_parts = auth.split(":")
-                    host_parts = host_port.split(":")
-                    proxy_data = {
-                        "host": host_parts[0],
-                        "port": host_parts[1] if len(host_parts) > 1 else "8080",
-                        "username": auth_parts[0],
-                        "password": auth_parts[1] if len(auth_parts) > 1 else ""
-                    }
-                else:
-                    parts = line.split(":")
-                    proxy_data = {"host": parts[0], "port": parts[1] if len(parts) > 1 else "8080"}
-                    
-            elif format_type == "protocol://ip:port":
-                # Exemple: http://192.168.1.1:8080
-                if "://" in line:
-                    protocol, rest = line.split("://", 1)
-                    parts = rest.split(":")
-                    proxy_data = {
-                        "protocol": protocol,
-                        "host": parts[0],
-                        "port": parts[1] if len(parts) > 1 else "8080"
-                    }
-                else:
-                    parts = line.split(":")
-                    proxy_data = {"host": parts[0], "port": parts[1] if len(parts) > 1 else "8080"}
-            
-            if proxy_data.get("host"):
-                result = _add_proxy(proxy_data)
-                if result.get("success"):
-                    imported += 1
-                else:
-                    errors.append(f"{line}: {result.get('error', 'Unknown error')}")
-            
-        except Exception as e:
-            errors.append(f"{line}: {str(e)}")
-    
-    return {
-        "success": True,
-        "imported": imported,
-        "errors": errors,
-        "total_lines": len(lines)
-    }
-
-
-def _load_metrics() -> dict:
+def _load_metrics_uncached() -> dict:
     """Charge les métriques depuis addon_monitoring_metrics.json."""
     data: dict = {"runs": [], "success_count": 0, "failure_count": 0}
     if _METRICS_PATH.exists():
         try:
             with open(_METRICS_PATH, "r", encoding="utf-8") as f:
                 data = json.load(f)
-        except Exception:
-            pass
+        except Exception as e:
+            _logger.warning(f"_load_metrics: failed to read {_METRICS_PATH}: {e}")
     return data
+
+
+def _load_metrics() -> dict:
+    """Charge les métriques — cache TTL 15s."""
+    return _cache_get("metrics", ttl=15.0, loader=_load_metrics_uncached)
 
 
 def _get_analytics_overview() -> dict:
@@ -2590,8 +2454,8 @@ def _load_user_activity() -> dict:
             with open(_USER_ACTIVITY_PATH, "r", encoding="utf-8") as f:
                 data = json.load(f)
                 return {**default, **data}
-        except Exception:
-            pass
+        except Exception as _e:
+            _logger.debug(f"_load_user_activity: lecture échouée: {_e}")
     return default
 
 
@@ -3051,7 +2915,7 @@ def _clear_checkout_progress(checkout_id: str) -> None:
 _RECORDINGS_DIR = _BASE_DIR / "recordings"
 
 
-def _list_recorder_sessions() -> list:
+def _list_recorder_sessions_uncached() -> list:
     """Liste toutes les sessions d'enregistrement. Délègue à addon-recorder."""
     try:
         recorder = _load_addon_module("addon-recorder")
@@ -3076,9 +2940,14 @@ def _list_recorder_sessions() -> list:
                             "duration": data.get("duration_seconds", 0),
                             "events_count": len(data.get("events", [])),
                         })
-                    except Exception:
-                        pass
+                    except Exception as _e:
+                        _logger.debug(f"_list_recorder_sessions: lecture {folder.name}: {_e}")
         return sessions
+
+
+def _list_recorder_sessions() -> list:
+    """Liste toutes les sessions — cache TTL 15s (évite iterdir() + json.load() N+1)."""
+    return _cache_get("recorder_sessions", ttl=15.0, loader=_list_recorder_sessions_uncached)
 
 
 def _get_recorder_session(folder_name: str) -> Optional[dict]:
@@ -3427,8 +3296,8 @@ def _load_automation_workflows() -> list:
             try:
                 with open(_AUTOMATION_WORKFLOWS_FILE, "r", encoding="utf-8") as f:
                     return json.load(f).get("workflows", [])
-            except Exception:
-                pass
+            except Exception as _e:
+                _logger.debug(f"_load_automation_workflows fallback: {_e}")
         return []
 
 
@@ -3551,13 +3420,8 @@ def _toggle_automation_workflow(workflow_id: str) -> dict:
 
 def _load_automation_products() -> list:
     """Charge les produits surveillés."""
-    try:
-        if _AUTOMATION_PRODUCTS_FILE.exists():
-            with open(_AUTOMATION_PRODUCTS_FILE, "r", encoding="utf-8") as f:
-                return json.load(f).get("products", [])
-    except Exception:
-        pass
-    return []
+    data = _load_json_safe(_AUTOMATION_PRODUCTS_FILE, default={}, label="automation_products")
+    return data.get("products", [])
 
 
 def _save_automation_product(product: dict) -> dict:
@@ -3628,13 +3492,8 @@ def _check_automation_product(product_id: str) -> dict:
 
 def _load_automation_cron() -> list:
     """Charge les cron jobs."""
-    try:
-        if _AUTOMATION_CRON_FILE.exists():
-            with open(_AUTOMATION_CRON_FILE, "r", encoding="utf-8") as f:
-                return json.load(f).get("cron_jobs", [])
-    except Exception:
-        pass
-    return []
+    data = _load_json_safe(_AUTOMATION_CRON_FILE, default={}, label="automation_cron")
+    return data.get("cron_jobs", [])
 
 
 def _save_automation_cron(cron_job: dict) -> dict:
@@ -3678,13 +3537,8 @@ def _delete_automation_cron(cron_id: str) -> dict:
 
 def _load_automation_scripts() -> list:
     """Charge les scripts sauvegardés."""
-    try:
-        if _AUTOMATION_SCRIPTS_FILE.exists():
-            with open(_AUTOMATION_SCRIPTS_FILE, "r", encoding="utf-8") as f:
-                return json.load(f).get("scripts", [])
-    except Exception:
-        pass
-    return []
+    data = _load_json_safe(_AUTOMATION_SCRIPTS_FILE, default={}, label="automation_scripts")
+    return data.get("scripts", [])
 
 
 def _save_automation_script(script: dict) -> dict:
@@ -3730,10 +3584,23 @@ def _run_automation_script(script_id: str = None, code: str = None, language: st
         return {"success": False, "error": f"Script too long ({len(code)} > {_MAX_SCRIPT_LENGTH} bytes)"}
 
     # Exécution sandboxée (très limitée pour la sécurité)
+    # WARNING: Python exec() sandbox is inherently limited. Known bypasses exist via
+    # class hierarchy traversal. Use only for trusted internal scripts.
+    _SANDBOX_FORBIDDEN_PATTERNS = [
+        "__class__", "__mro__", "__subclasses__", "__globals__",
+        "__builtins__", "__import__", "__reduce__", "__code__",
+        "os.system", "os.popen", "subprocess", "open(", "eval(", "exec(",
+        "importlib", "ctypes", "sys.modules",
+    ]
+    for _fp in _SANDBOX_FORBIDDEN_PATTERNS:
+        if _fp in code:
+            _logger.warning(f"Sandbox: forbidden pattern '{_fp}' in script (len={len(code)})")
+            return {"success": False, "error": f"Forbidden pattern: {_fp}"}
+
     try:
         if language == "python":
             local_vars = {"result": None, "output": []}
-            # Sandbox très restrictif
+            # Sandbox restrictif — Note: pas hermétique contre toutes les attaques Python avancées
             safe_builtins = {
                 "print": lambda *args: local_vars["output"].append(" ".join(str(a) for a in args)),
                 "len": len,
@@ -4383,254 +4250,36 @@ def _filter_runs(runs: list, profile: Optional[str], status: Optional[str],
     return out
 
 
-def _parse_query_params(path: str) -> tuple[str, dict]:
-    """Retourne (chemin_sans_query, dict des paramètres).
-
-    Retourne TOUS les paramètres de la query string (premier valeur pour chaque clé).
-    Les clés historiques (profile, status, period_days, url) restent compatibles.
-    """
-    parsed = urlparse(path)
-    path_part = parsed.path or "/"
-    params = parse_qs(parsed.query)
-    def first(key: str, default: Optional[str] = None) -> Optional[str]:
-        if key not in params or not params[key]:
-            return default
-        val = params[key][0]
-        return val.strip() if isinstance(val, str) else str(val).strip()
-
-    # Build result with ALL query parameters (first value each)
-    result = {}
-    for key in params:
-        result[key] = first(key)
-
-    # Legacy computed keys
-    period_s = first("period")
-    period_days: Optional[int] = None
-    if period_s in ("7", "30"):
-        period_days = int(period_s)
-    result["period_days"] = period_days
-
-    url_filter = first("url")
-    if url_filter is not None and url_filter == "":
-        result["url"] = "__none__"
-
-    return path_part, result
+# _parse_query_params → extracted to utils/http.py (task 4.1)
 
 
-def _list_profiles() -> List[Dict[str, Any]]:
-    """Liste tous les profils disponibles avec leurs détails. Délègue à addon-profiles-manager."""
-    try:
-        profiles_addon = _load_addon_module("addon-profiles-manager")
-        return profiles_addon.list_profiles()
-    except Exception as e:
-        _logger.warning(f"Fallback profiles list: {e}")
-        # Fallback local
-        profiles = []
-        if not _PROFILES_DIR.exists():
-            return profiles
-        
-        for item in _PROFILES_DIR.iterdir():
-            if item.is_dir() and (item / "metadata.json").exists():
-                profile_info = {
-                    "name": item.name,
-                    "path": str(item.relative_to(_BASE_DIR)),
-                    "created": _dt.fromtimestamp(item.stat().st_ctime).isoformat(),
-                }
-                
-                identity = None
-                identity_file = item / "identity.json"
-                metadata_file = item / "metadata.json"
-                
-                if identity_file.exists():
-                    try:
-                        with open(identity_file, "r", encoding="utf-8") as f:
-                            identity = json.load(f)
-                    except Exception:
-                        pass
-                
-                if not identity and metadata_file.exists():
-                    try:
-                        with open(metadata_file, "r", encoding="utf-8") as f:
-                            metadata = json.load(f)
-                            identity = metadata.get("identity", {})
-                    except Exception:
-                        pass
-                
-                if identity:
-                    profile_info["identity"] = identity
-                    profile_info["email"] = identity.get("email", "")
-                    profile_info["first_name"] = identity.get("first_name", "")
-                    profile_info["last_name"] = identity.get("last_name", "")
-                
-                profiles.append(profile_info)
-        
-        return sorted(profiles, key=lambda x: x["name"])
+# Profile data functions → extracted to routes/profiles.py (task 4.4)
 
 
-def _get_profile_details(profile_name: str) -> Optional[Dict]:
-    """Récupère tous les détails d'un profil. Délègue à addon-profiles-manager."""
-    try:
-        profiles_addon = _load_addon_module("addon-profiles-manager")
-        return profiles_addon.get_profile(profile_name)
-    except Exception as e:
-        _logger.warning(f"Fallback profile details: {e}")
-        # Fallback local
-        profile_path = _PROFILES_DIR / profile_name
-        if not profile_path.exists():
-            return None
-        
-        details = {
-            "name": profile_name,
-            "path": str(profile_path.relative_to(_BASE_DIR)),
-            "identity": None,
-            "fingerprint": None,
-            "files": [],
-        }
-        
-        identity_file = profile_path / "identity.json"
-        metadata_file = profile_path / "metadata.json"
-        
-        if identity_file.exists():
-            try:
-                with open(identity_file, "r", encoding="utf-8") as f:
-                    details["identity"] = json.load(f)
-            except Exception:
-                pass
-        
-        if not details["identity"] and metadata_file.exists():
-            try:
-                with open(metadata_file, "r", encoding="utf-8") as f:
-                    metadata = json.load(f)
-                    details["identity"] = metadata.get("identity", {})
-                    if "payment" in metadata:
-                        details["payment"] = metadata["payment"]
-            except Exception:
-                pass
-        
-        fingerprint_file = profile_path / "fingerprint.json"
-        if fingerprint_file.exists():
-            try:
-                with open(fingerprint_file, "r", encoding="utf-8") as f:
-                    details["fingerprint"] = json.load(f)
-            except Exception:
-                pass
-        
-        for f in profile_path.rglob("*"):
-            if f.is_file():
-                details["files"].append({
-                    "name": f.name,
-                    "path": str(f.relative_to(profile_path)),
-                    "size": f.stat().st_size,
-                })
-        
-        return details
+# Config list functions → extracted to routes/config.py (task 4.5)
 
 
-def _save_profile_identity(profile_name: str, identity: Dict) -> bool:
-    """Sauvegarde l'identity.json d'un profil."""
-    profile_path = _PROFILES_DIR / profile_name
-    if not profile_path.exists():
-        profile_path.mkdir(parents=True, exist_ok=True)
-    
-    identity_file = profile_path / "identity.json"
-    try:
-        with open(identity_file, "w", encoding="utf-8") as f:
-            json.dump(identity, f, ensure_ascii=False, indent=2)
-        return True
-    except Exception:
-        return False
-
-
-def _save_profile_full(profile_name: str, identity: Dict, payment: Dict = None) -> bool:
-    """Sauvegarde complète du profil dans metadata.json."""
-    profile_path = _PROFILES_DIR / profile_name
-    if not profile_path.exists():
-        profile_path.mkdir(parents=True, exist_ok=True)
-    
-    metadata_file = profile_path / "metadata.json"
-    
-    # Charger les données existantes si le fichier existe
-    existing = {}
-    if metadata_file.exists():
-        try:
-            with open(metadata_file, "r", encoding="utf-8") as f:
-                existing = json.load(f)
-        except Exception:
-            pass
-    
-    # Mettre à jour identity
-    existing["identity"] = identity
-    
-    # Mettre à jour payment si fourni
-    if payment:
-        existing["payment"] = payment
-    
-    try:
-        with open(metadata_file, "w", encoding="utf-8") as f:
-            json.dump(existing, f, ensure_ascii=False, indent=2)
-        return True
-    except Exception:
-        return False
-
-
-def _list_configs() -> List[Dict[str, Any]]:
-    """Liste tous les fichiers de config disponibles avec leurs détails."""
-    configs = []
-    if _CONFIGS_DIR.exists():
-        for f in _CONFIGS_DIR.glob("*.json"):
-            if not f.name.startswith("_merged"):
-                config_info = {
-                    "name": f.name,
-                    "path": str(f.relative_to(_BASE_DIR)),
-                    "size": f.stat().st_size,
-                    "modified": _dt.fromtimestamp(f.stat().st_mtime).isoformat(),
-                    "domains": [],
-                    "phases_count": 0
-                }
-                
-                # Charger la config pour extraire les domaines et phases
-                try:
-                    with open(f, "r", encoding="utf-8") as cf:
-                        content = json.load(cf)
-                        config_info["domains"] = content.get("domains", [])
-                        # Les phases peuvent être dans "phases_order" (tableau) ou "injection_phases" (dict)
-                        phases_order = content.get("phases_order", [])
-                        injection_phases = content.get("injection_phases", {})
-                        if phases_order:
-                            config_info["phases_count"] = len(phases_order)
-                        elif injection_phases:
-                            config_info["phases_count"] = len(injection_phases)
-                        else:
-                            config_info["phases_count"] = 0
-                except Exception:
-                    pass
-                
-                configs.append(config_info)
-    
-    return sorted(configs, key=lambda x: x["name"])
-
-
-def _list_all_addons() -> Dict[str, Dict[str, Any]]:
-    """Liste TOUS les add-ons installés (actifs ET inactifs)."""
+def _list_all_addons_uncached() -> Dict[str, Dict[str, Any]]:
+    """Liste TOUS les add-ons installés (actifs ET inactifs). Lecture disque."""
     all_addons = {}
     enabled_addons = set()
-    
+
     # Charger les add-ons activés
     if _ADDONS_CONFIG_PATH.exists():
         try:
             with open(_ADDONS_CONFIG_PATH, "r", encoding="utf-8") as f:
                 cfg = json.load(f)
                 enabled_addons = set(cfg.get("addons_enabled", []))
-        except Exception:
-            pass
-    
+        except Exception as e:
+            _logger.warning(f"_list_all_addons: failed to load addons.json: {e}")
+
     # Scanner tous les répertoires addon-*
     if _ADDONS_DIR.exists():
         for item in _ADDONS_DIR.iterdir():
             if item.is_dir() and item.name.startswith("addon-"):
                 addon_name = item.name
                 manifest_path = item / "manifest.json"
-                
+
                 addon_info = {
                     "name": addon_name,
                     "enabled": addon_name in enabled_addons,
@@ -4638,7 +4287,7 @@ def _list_all_addons() -> Dict[str, Dict[str, Any]]:
                     "description": "",
                     "version": "1.0.0",
                 }
-                
+
                 # Charger le manifest s'il existe
                 if manifest_path.exists():
                     try:
@@ -4647,50 +4296,20 @@ def _list_all_addons() -> Dict[str, Dict[str, Any]]:
                             addon_info["description"] = manifest.get("description", "")
                             addon_info["version"] = manifest.get("version", "1.0.0")
                             addon_info["author"] = manifest.get("author", "")
-                    except Exception:
-                        pass
-                
+                    except Exception as e:
+                        _logger.debug(f"_list_all_addons: manifest read failed for {addon_name}: {e}")
+
                 all_addons[addon_name] = addon_info
-    
+
     return all_addons
 
 
-def _get_config_content(config_name: str) -> Optional[Dict]:
-    """Charge le contenu d'une config."""
-    path = _CONFIGS_DIR / config_name
-    if path.exists() and path.suffix == ".json":
-        try:
-            with open(path, "r", encoding="utf-8") as f:
-                return json.load(f)
-        except Exception:
-            pass
-    return None
+def _list_all_addons() -> Dict[str, Dict[str, Any]]:
+    """Liste TOUS les add-ons installés — avec cache TTL 30s."""
+    return _cache_get("all_addons", ttl=30.0, loader=_list_all_addons_uncached)
 
 
-def _save_config_content(config_name: str, content: Dict) -> bool:
-    """Sauvegarde une config."""
-    path = _CONFIGS_DIR / config_name
-    try:
-        with open(path, "w", encoding="utf-8") as f:
-            json.dump(content, f, ensure_ascii=False, indent=2)
-        return True
-    except Exception:
-        pass
-    return False
-
-
-def _create_config(name: str, content: Dict) -> Dict[str, Any]:
-    """Crée une nouvelle config."""
-    path = _CONFIGS_DIR / name
-    if path.exists():
-        return {"error": "Config already exists"}
-    
-    try:
-        with open(path, "w", encoding="utf-8") as f:
-            json.dump(content, f, ensure_ascii=False, indent=2)
-        return {"success": True, "name": name}
-    except Exception as e:
-        return {"error": str(e)}
+# Config content functions → extracted to routes/config.py (task 4.5)
 
 
 def _duplicate_config(source: str, target: str) -> Dict[str, Any]:
@@ -4894,55 +4513,8 @@ def _start_checkout_async(profile: str, url: str, config_name: str) -> str:
     return checkout_id
 
 
-def _save_json_atomic(file_path, data: dict, indent: int = 2) -> bool:
-    """Save JSON atomically using temp file + rename."""
-    import tempfile
-    try:
-        file_path = Path(file_path)
-        file_path.parent.mkdir(parents=True, exist_ok=True)
-        with tempfile.NamedTemporaryFile(
-            mode='w', dir=file_path.parent, delete=False,
-            suffix='.tmp', encoding='utf-8'
-        ) as f:
-            json.dump(data, f, ensure_ascii=False, indent=indent)
-            tmp_name = f.name
-        Path(tmp_name).replace(file_path)
-        return True
-    except Exception as e:
-        # Clean up temp file on failure
-        try:
-            Path(tmp_name).unlink(missing_ok=True)
-        except Exception:
-            pass
-        return False
-
-
-def _send_json_response(handler: BaseHTTPRequestHandler, data: Dict, status: int = 200):
-    """Envoie une réponse JSON."""
-    try:
-        handler.send_response(status)
-        handler.send_header("Content-Type", "application/json; charset=utf-8")
-        handler.send_header("Access-Control-Allow-Origin", _get_allowed_origin(handler.headers.get("Origin") if hasattr(handler, 'headers') and handler.headers else None))
-        handler.send_header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
-        handler.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
-        handler.end_headers()
-        handler.wfile.write(json.dumps(data, ensure_ascii=False, indent=2).encode("utf-8"))
-    except (ConnectionAbortedError, ConnectionResetError, BrokenPipeError):
-        pass
-
-
-def _read_request_body(handler: BaseHTTPRequestHandler) -> Optional[Dict]:
-    """Lit et parse le body JSON d'une requête."""
-    try:
-        content_length = int(handler.headers.get("Content-Length", 0))
-        if content_length > _MAX_REQUEST_BODY_BYTES:
-            return None
-        if content_length > 0:
-            body = handler.rfile.read(content_length)
-            return json.loads(body.decode("utf-8"))
-    except Exception:
-        pass
-    return None
+# _save_json_atomic → moved earlier in the file (before route imports)
+# _send_json_response, _read_request_body → extracted to utils/http.py (task 4.1)
 
 
 def _parse_multipart_file(handler):
@@ -5007,26 +4579,260 @@ def _parse_multipart_file(handler):
         return None, None
 
 
-def _serve_static_file(handler: BaseHTTPRequestHandler, file_path: Path) -> bool:
-    """Serve a static file if it exists. Returns True if file was served."""
-    if not file_path.exists() or not file_path.is_file():
-        return False
-    
+# _serve_static_file → extracted to utils/http.py (task 4.1)
+
+
+# ========== Browser Management (Navigateur/) ==========
+
+_browser_update_lock = threading.Lock()
+_browser_update_status = {"running": False, "browser": None, "progress": "", "error": None}
+
+
+def _get_browsers_status() -> dict:
+    """Retourne l'état des navigateurs installés dans Navigateur/."""
+    browsers = []
+
+    # Camoufox
+    cfx_dir = _NAVIGATEUR_DIR / "Camoufox"
+    cfx_exe = cfx_dir / "camoufox.exe"
+    cfx_info = {"id": "camoufox", "name": "Camoufox", "installed": cfx_exe.exists(), "path": str(cfx_dir)}
+    if cfx_exe.exists():
+        try:
+            ver_file = cfx_dir / "version.json"
+            if ver_file.exists():
+                ver = json.loads(ver_file.read_text(encoding="utf-8"))
+                cfx_info["version"] = f"{ver.get('version', '?')}-{ver.get('release', '?')}"
+            else:
+                cfx_info["version"] = "?"
+        except Exception:
+            cfx_info["version"] = "?"
+    browsers.append(cfx_info)
+
+    # fingerprint-chromium (dossier fixe Navigateur/fingerprint-chromium/)
+    fp_dir = _NAVIGATEUR_DIR / "fingerprint-chromium"
+    fp_exe = fp_dir / "chrome.exe"
+    fp_info = {"id": "fingerprint-chromium", "name": "Fingerprint Chromium", "installed": fp_exe.exists(), "path": str(fp_dir)}
+    if fp_exe.exists():
+        # Lire la version depuis version.txt ou le binaire
+        ver_file = fp_dir / "version.txt"
+        if ver_file.exists():
+            fp_info["version"] = ver_file.read_text(encoding="utf-8").strip()
+        else:
+            fp_info["version"] = "installé"
+    browsers.append(fp_info)
+
+    # Chromium standard
+    ch_dir = _NAVIGATEUR_DIR / "Chromium"
+    ch_exe = ch_dir / "chrome.exe"
+    ch_info = {"id": "chromium", "name": "Chromium", "installed": ch_exe.exists(), "path": str(ch_dir)}
+    browsers.append(ch_info)
+
+    return {"browsers": browsers, "update_status": _browser_update_status}
+
+
+def _check_camoufox_update() -> dict:
+    """Vérifie si une mise à jour Camoufox est disponible sur GitHub."""
+    import re
     try:
-        mime_type, _ = mimetypes.guess_type(str(file_path))
-        if mime_type is None:
-            mime_type = "application/octet-stream"
-        
-        handler.send_response(200)
-        handler.send_header("Content-Type", mime_type)
-        handler.send_header("Cache-Control", "public, max-age=3600")
-        handler.end_headers()
-        
-        with open(file_path, "rb") as f:
-            handler.wfile.write(f.read())
-        return True
-    except Exception:
-        return False
+        import urllib.request
+        req = urllib.request.Request(
+            "https://api.github.com/repos/daijro/camoufox/releases/latest",
+            headers={"User-Agent": "Swiftfox-Dashboard", "Accept": "application/vnd.github.v3+json"},
+        )
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+
+        tag = data.get("tag_name", "")
+        # Find Windows x86_64 asset
+        win_asset = None
+        for asset in data.get("assets", []):
+            if re.match(r"camoufox-.+-win\.x86_64\.zip", asset["name"]):
+                win_asset = asset
+                break
+
+        if not win_asset:
+            return {"available": False, "error": "No Windows asset found"}
+
+        # Compare with local version
+        local_ver = "?"
+        ver_file = _NAVIGATEUR_DIR / "Camoufox" / "version.json"
+        if ver_file.exists():
+            try:
+                v = json.loads(ver_file.read_text(encoding="utf-8"))
+                local_ver = f"{v.get('version', '?')}-{v.get('release', '?')}"
+            except Exception:
+                pass
+
+        remote_ver = tag.lstrip("v")
+        return {
+            "available": remote_ver != local_ver,
+            "local_version": local_ver,
+            "remote_version": remote_ver,
+            "download_url": win_asset["browser_download_url"],
+            "size_mb": round(win_asset.get("size", 0) / (1024 * 1024)),
+        }
+    except Exception as e:
+        return {"available": False, "error": str(e)}
+
+
+def _update_camoufox_browser():
+    """Télécharge et installe la dernière version de Camoufox dans Navigateur/Camoufox/."""
+    global _browser_update_status
+    import shutil
+    import tempfile
+    import zipfile
+    import urllib.request
+
+    try:
+        _browser_update_status = {"running": True, "browser": "camoufox", "progress": "Vérification...", "error": None}
+
+        update_info = _check_camoufox_update()
+        if not update_info.get("available"):
+            _browser_update_status["progress"] = "Déjà à jour"
+            _browser_update_status["running"] = False
+            return
+
+        url = update_info["download_url"]
+        dest = _NAVIGATEUR_DIR / "Camoufox"
+
+        # Download
+        _browser_update_status["progress"] = f"Téléchargement ({update_info.get('size_mb', '?')} MB)..."
+        tmp = tempfile.NamedTemporaryFile(delete=False, suffix=".zip")
+        urllib.request.urlretrieve(url, tmp.name)
+
+        # Backup old version
+        _browser_update_status["progress"] = "Remplacement..."
+        if dest.exists():
+            shutil.rmtree(dest, ignore_errors=True)
+        dest.mkdir(parents=True, exist_ok=True)
+
+        # Extract
+        _browser_update_status["progress"] = "Extraction..."
+        with zipfile.ZipFile(tmp.name) as zf:
+            zf.extractall(str(dest))
+
+        # Write version.json
+        remote_ver = update_info["remote_version"]
+        parts = remote_ver.split("-", 1)
+        ver_data = {"version": parts[0], "release": parts[1] if len(parts) > 1 else ""}
+        (dest / "version.json").write_text(json.dumps(ver_data), encoding="utf-8")
+
+        # Cleanup
+        os.unlink(tmp.name)
+
+        _browser_update_status["progress"] = f"Mis à jour: {remote_ver}"
+        _browser_update_status["running"] = False
+
+    except Exception as e:
+        _browser_update_status["error"] = str(e)
+        _browser_update_status["progress"] = f"Erreur: {e}"
+        _browser_update_status["running"] = False
+
+
+def _check_fingerprint_chromium_update() -> dict:
+    """Vérifie si une mise à jour fingerprint-chromium est disponible."""
+    try:
+        import urllib.request
+        req = urllib.request.Request(
+            "https://api.github.com/repos/nicefan/fingerprint-chromium/releases/latest",
+            headers={"User-Agent": "Swiftfox-Dashboard", "Accept": "application/vnd.github.v3+json"},
+        )
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+
+        tag = data.get("tag_name", "")
+        # Find Windows x64 asset
+        win_asset = None
+        for asset in data.get("assets", []):
+            name = asset["name"].lower()
+            if "windows" in name and "x64" in name and name.endswith(".zip"):
+                win_asset = asset
+                break
+
+        if not win_asset:
+            return {"available": False, "error": "No Windows asset found"}
+
+        # Local version
+        fp_ver_file = _NAVIGATEUR_DIR / "fingerprint-chromium" / "version.txt"
+        if fp_ver_file.exists():
+            local_ver = fp_ver_file.read_text(encoding="utf-8").strip()
+        elif (_NAVIGATEUR_DIR / "fingerprint-chromium" / "chrome.exe").exists():
+            local_ver = "installé (version inconnue)"
+        else:
+            local_ver = "non installé"
+
+        return {
+            "available": True,
+            "local_version": local_ver,
+            "remote_version": tag,
+            "download_url": win_asset["browser_download_url"],
+            "size_mb": round(win_asset.get("size", 0) / (1024 * 1024)),
+            "asset_name": win_asset["name"],
+        }
+    except Exception as e:
+        return {"available": False, "error": str(e)}
+
+
+def _update_fingerprint_chromium():
+    """Télécharge et installe la dernière version de fingerprint-chromium."""
+    global _browser_update_status
+    import shutil
+    import tempfile
+    import zipfile
+    import urllib.request
+
+    try:
+        _browser_update_status = {"running": True, "browser": "fingerprint-chromium", "progress": "Vérification...", "error": None}
+
+        update_info = _check_fingerprint_chromium_update()
+        if not update_info.get("available"):
+            _browser_update_status["progress"] = "Impossible de vérifier les mises à jour"
+            _browser_update_status["running"] = False
+            return
+
+        url = update_info["download_url"]
+        dest = _NAVIGATEUR_DIR / "fingerprint-chromium"
+
+        # Download
+        _browser_update_status["progress"] = f"Téléchargement ({update_info.get('size_mb', '?')} MB)..."
+        tmp = tempfile.NamedTemporaryFile(delete=False, suffix=".zip")
+        urllib.request.urlretrieve(url, tmp.name)
+
+        # Remove old version
+        _browser_update_status["progress"] = "Remplacement..."
+        if dest.exists():
+            shutil.rmtree(dest, ignore_errors=True)
+        dest.mkdir(parents=True, exist_ok=True)
+
+        # Extract — le zip peut contenir un dossier racine, on extrait le contenu dans dest
+        _browser_update_status["progress"] = "Extraction..."
+        with zipfile.ZipFile(tmp.name) as zf:
+            top_dirs = {name.split("/")[0] for name in zf.namelist() if "/" in name}
+            if len(top_dirs) == 1:
+                # Le zip a un dossier racine — extraire puis déplacer le contenu
+                top_name = top_dirs.pop()
+                zf.extractall(str(_NAVIGATEUR_DIR))
+                # Renommer le dossier extrait en fingerprint-chromium
+                extracted = _NAVIGATEUR_DIR / top_name
+                if extracted != dest and extracted.exists():
+                    if dest.exists():
+                        shutil.rmtree(dest, ignore_errors=True)
+                    extracted.rename(dest)
+            else:
+                zf.extractall(str(dest))
+
+        # Écrire la version
+        (dest / "version.txt").write_text(update_info.get("remote_version", ""), encoding="utf-8")
+
+        os.unlink(tmp.name)
+
+        _browser_update_status["progress"] = f"Mis à jour: {update_info['remote_version']}"
+        _browser_update_status["running"] = False
+
+    except Exception as e:
+        _browser_update_status["error"] = str(e)
+        _browser_update_status["progress"] = f"Erreur: {e}"
+        _browser_update_status["running"] = False
 
 
 class _Handler(BaseHTTPRequestHandler):
@@ -5199,7 +5005,7 @@ class _Handler(BaseHTTPRequestHandler):
             return {"sites": [c.get("name", c) if isinstance(c, dict) else c for c in configs]}
         
         elif path_part == "/api/health":
-            return {"status": "ok", "service": "addon-dashboard"}
+            return {"status": "ok", "service": "addon-dashboard", "started": _SERVER_START_TIME, "mode": "batch"}
         
         elif path_part == "/api/captcha/stats":
             return _get_captcha_stats()
@@ -5274,11 +5080,40 @@ class _Handler(BaseHTTPRequestHandler):
             _send_json_response(self, {"error": "Rate limit exceeded"}, 429)
             return
         path_part, qparams = _parse_query_params(self.path)
+        if path_part.startswith("/api/ai-assistant/"):
+            from .routes.ai_assistant import handle_ai_assistant_request
+            if handle_ai_assistant_request(self, "GET", path_part, qparams):
+                return
+        if path_part.startswith("/api/"):
+            _logger.debug(f"GET {path_part} params={dict(qparams) if qparams else '{}'}")
 
         # Serve dashboard HTML template
         if path_part == "/" or path_part == "/index.html" or path_part == "/dashboard":
             template_path = _TEMPLATES_DIR / "dashboard.html"
             if template_path.exists():
+                try:
+                    import re as _re
+                    content = template_path.read_text(encoding="utf-8")
+                    # Injecter version timestamp dans toutes les URLs /static/*.js et /static/*.css
+                    # → force WebView2 et navigateurs à recharger les fichiers à chaque démarrage
+                    # → résout définitivement le problème de cache WebView2 persistant
+                    content = _re.sub(
+                        r'((?:src|href)="/static/[^"]+\.(?:js|css))(")',
+                        rf'\g<1>?v={_SERVER_START_TIME}\2',
+                        content,
+                    )
+                    data = content.encode("utf-8")
+                    self.send_response(200)
+                    self.send_header("Content-Type", "text/html; charset=utf-8")
+                    self.send_header("Cache-Control", "no-cache, no-store, must-revalidate")
+                    self.send_header("Pragma", "no-cache")
+                    self.send_header("Expires", "0")
+                    self.send_header("Content-Length", str(len(data)))
+                    self.end_headers()
+                    self.wfile.write(data)
+                    return
+                except Exception:
+                    pass
                 if _serve_static_file(self, template_path):
                     return
             # Fallback to simple HTML if template not found
@@ -5296,10 +5131,15 @@ class _Handler(BaseHTTPRequestHandler):
                 self.end_headers()
         
         elif path_part == "/api/health":
-            _send_json_response(self, {"status": "ok", "service": "addon-dashboard"})
+            _send_json_response(self, {"status": "ok", "service": "addon-dashboard", "started": _SERVER_START_TIME, "mode": "native"})
 
         elif path_part == "/api/csrf-token":
-            _send_json_response(self, {"token": _csrf_token})
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Cache-Control", "no-store, no-cache, must-revalidate")
+            self.end_headers()
+            import json as _json_mod
+            self.wfile.write(_json_mod.dumps({"token": _csrf_token}).encode("utf-8"))
 
         elif path_part == "/api/status":
             if not _check_auth(self): return
@@ -5360,26 +5200,16 @@ class _Handler(BaseHTTPRequestHandler):
             })
         
         elif path_part == "/api/profiles":
-            _send_json_response(self, {"profiles": _list_profiles()})
-        
+            _handle_get_profiles(self)
+
         elif path_part.startswith("/api/profile/"):
             profile_name = unquote(path_part.split("/api/profile/", 1)[1])
-            details = _get_profile_details(profile_name)
-            if details:
-                _send_json_response(self, details)
-            else:
-                _send_json_response(self, {"error": "Profile not found"}, 404)
-        
-        elif path_part == "/api/configs":
-            _send_json_response(self, {"configs": _list_configs()})
-        
-        elif path_part.startswith("/api/config/"):
-            config_name = unquote(path_part.split("/api/config/", 1)[1])
-            content = _get_config_content(config_name)
-            if content:
-                _send_json_response(self, {"content": content})
-            else:
-                _send_json_response(self, {"error": "Config not found"}, 404)
+            _handle_get_profile(self, profile_name)
+
+        elif path_part.startswith("/api/config"):
+            from .routes.config_routes import handle_config_request
+            if handle_config_request(self, "GET", path_part, qparams, None, getattr(self, "client_address", ["127.0.0.1"])[0]): return
+            _handle_get_config(self, config_name)
         
         elif path_part == "/api/addons":
             _send_json_response(self, {"addons": _list_all_addons()})
@@ -5401,18 +5231,10 @@ class _Handler(BaseHTTPRequestHandler):
                 _send_json_response(self, {"running_checkouts": _system_state["running_checkouts"]})
         
         elif path_part == "/api/schedules/list":
-            schedules = _load_schedules()
-            _send_json_response(self, {"schedules": schedules})
-        
+            _handle_get_schedules_list(self)
+
         elif path_part.startswith("/api/schedules/") and path_part != "/api/schedules/list":
-            # GET /api/schedules/{id}
-            schedule_id = unquote(path_part.split("/api/schedules/", 1)[1])
-            schedules = _load_schedules()
-            for schedule in schedules:
-                if schedule.get("id") == schedule_id:
-                    _send_json_response(self, schedule)
-                    return
-            _send_json_response(self, {"error": "Schedule not found"}, 404)
+            _handle_get_schedule_by_id(self, path_part)
         
         elif path_part == "/api/json/browse":
             # JSON Editor: Browse fichiers
@@ -5614,17 +5436,22 @@ class _Handler(BaseHTTPRequestHandler):
                 _send_json_response(self, {"error": str(e), "grouping": {}})
         
         elif path_part == "/api/countries":
-            # Charger les pays depuis data/countries.json
-            countries_file = _BASE_DIR / "data" / "countries.json"
-            if countries_file.exists():
+            # Cache TTL infinie (countries.json est une donnée statique)
+            def _load_countries_from_disk():
+                countries_file = _BASE_DIR / "data" / "countries.json"
+                if not countries_file.exists():
+                    return None
                 try:
                     with open(countries_file, "r", encoding="utf-8") as f:
-                        countries = json.load(f)
-                    _send_json_response(self, {"countries": countries})
+                        return json.load(f)
                 except Exception as e:
-                    _send_json_response(self, {"error": str(e)}, 500)
+                    _logger.warning(f"_load_countries: failed to read countries.json: {e}")
+                    return None
+            countries = _cache_get("countries_data", ttl=86400.0, loader=_load_countries_from_disk)
+            if countries is None:
+                _send_json_response(self, {"error": "countries.json not found or unreadable"}, 404)
             else:
-                _send_json_response(self, {"error": "countries.json not found"}, 404)
+                _send_json_response(self, {"countries": countries})
         
         elif path_part == "/api/system/info":
             all_addons = _list_all_addons()
@@ -5670,7 +5497,146 @@ class _Handler(BaseHTTPRequestHandler):
                 _send_json_response(self, get_stats())
             except Exception as e:
                 _send_json_response(self, {"error": str(e), "total": 0, "by_level": {}, "by_source": {}})
-        
+
+        elif path_part == "/api/logs/stream":
+            # SSE : flux temps réel des logs (threaded, connection-limited)
+            global _SSE_CONNECTIONS
+            with _SSE_CONN_LOCK:
+                if _SSE_CONNECTIONS >= _SSE_MAX:
+                    _send_json_response(self, {"error": "Too many SSE connections"}, 503)
+                    return
+                _SSE_CONNECTIONS += 1
+            try:
+                import importlib.util as _ilu
+                _spec = _ilu.spec_from_file_location("addon_log_viewer", str(_ADDONS_DIR / "addon-log-viewer" / "__init__.py"))
+                _mod = _ilu.module_from_spec(_spec)
+                _spec.loader.exec_module(_mod)
+                _list_logs_sse = _mod.list_logs
+
+                self.send_response(200)
+                self.send_header("Content-Type", "text/event-stream")
+                self.send_header("Cache-Control", "no-cache")
+                self.send_header("Connection", "keep-alive")
+                self.send_header("Access-Control-Allow-Origin", _get_allowed_origin(self.headers.get("Origin")))
+                self.end_headers()
+
+                parsed = urlparse(self.path)
+                params = parse_qs(parsed.query)
+                level_filter = params.get("level", [""])[0].lower()
+                seen_timestamps = set()
+                consecutive_errors = 0
+
+                import time as _time_sse
+                while True:
+                    try:
+                        result = _list_logs_sse(limit=500, offset=0)
+                        new_entries = []
+                        for entry in result.get("logs", []):
+                            ts_key = f"{entry.get('timestamp', '')}_{entry.get('message', '')[:40]}"
+                            if ts_key not in seen_timestamps:
+                                seen_timestamps.add(ts_key)
+                                if level_filter and entry.get("level", "").lower() != level_filter:
+                                    continue
+                                new_entries.append(entry)
+                        if new_entries:
+                            for log_entry in new_entries:
+                                data = json.dumps(log_entry, ensure_ascii=False)
+                                self.wfile.write(f"event: log\ndata: {data}\n\n".encode("utf-8"))
+                            self.wfile.flush()
+                        else:
+                            self.wfile.write(b": keepalive\n\n")
+                            self.wfile.flush()
+                        if len(seen_timestamps) > 2000:
+                            seen_timestamps = set(list(seen_timestamps)[-1000:])
+                        consecutive_errors = 0
+                        _time_sse.sleep(0.5)
+                    except (BrokenPipeError, ConnectionResetError):
+                        break
+                    except Exception as exc:
+                        consecutive_errors += 1
+                        logging.getLogger("dashboard.sse").warning("SSE /api/logs/stream error (%d/10): %s: %s", consecutive_errors, type(exc).__name__, exc)
+                        if consecutive_errors >= 10:
+                            try:
+                                err = json.dumps({"error": "Stream terminated after repeated failures"})
+                                self.wfile.write(f"event: error\ndata: {err}\n\n".encode("utf-8"))
+                                self.wfile.flush()
+                            except Exception:
+                                pass
+                            break
+                        _time_sse.sleep(1)
+            except Exception as e:
+                logging.getLogger("dashboard.sse").error("SSE /api/logs/stream setup failed: %s: %s", type(e).__name__, e)
+                try:
+                    _send_json_response(self, {"error": str(e)}, 500)
+                except Exception:
+                    pass
+            finally:
+                with _SSE_CONN_LOCK:
+                    _SSE_CONNECTIONS = max(0, _SSE_CONNECTIONS - 1)
+
+        elif path_part == "/api/monitoring/stream":
+            # SSE : flux temps réel des métriques système (threaded, connection-limited)
+            try:
+                import psutil as _psutil_mon
+            except ImportError:
+                _send_json_response(self, {"error": "psutil not installed. pip install psutil"}, 503)
+                return
+
+            with _SSE_CONN_LOCK:
+                if _SSE_CONNECTIONS >= _SSE_MAX:
+                    _send_json_response(self, {"error": "Too many SSE connections"}, 503)
+                    return
+                _SSE_CONNECTIONS += 1
+            try:
+                self.send_response(200)
+                self.send_header("Content-Type", "text/event-stream")
+                self.send_header("Cache-Control", "no-cache")
+                self.send_header("Connection", "keep-alive")
+                self.send_header("Access-Control-Allow-Origin", _get_allowed_origin(self.headers.get("Origin")))
+                self.end_headers()
+
+                import time as _time_mon
+                import os as _os_mon
+                _disk_path = "/" if _os_mon.name != "nt" else "C:\\"
+                consecutive_errors = 0
+
+                while True:
+                    try:
+                        metrics = {
+                            "cpu_percent": _psutil_mon.cpu_percent(interval=0),
+                            "memory_percent": _psutil_mon.virtual_memory().percent,
+                            "disk_percent": _psutil_mon.disk_usage(_disk_path).percent,
+                            "timestamp": _time_mon.time(),
+                        }
+                        data = json.dumps(metrics, ensure_ascii=False)
+                        self.wfile.write(f"event: metrics\ndata: {data}\n\n".encode("utf-8"))
+                        self.wfile.flush()
+                        consecutive_errors = 0
+                        _time_mon.sleep(2)
+                    except (BrokenPipeError, ConnectionResetError):
+                        break
+                    except Exception as exc:
+                        consecutive_errors += 1
+                        logging.getLogger("dashboard.sse").warning("SSE /api/monitoring/stream error (%d/10): %s: %s", consecutive_errors, type(exc).__name__, exc)
+                        if consecutive_errors >= 10:
+                            try:
+                                err = json.dumps({"error": "Monitoring stream terminated"})
+                                self.wfile.write(f"event: error\ndata: {err}\n\n".encode("utf-8"))
+                                self.wfile.flush()
+                            except Exception:
+                                pass
+                            break
+                        _time_mon.sleep(3)
+            except Exception as e:
+                logging.getLogger("dashboard.sse").error("SSE /api/monitoring/stream setup failed: %s: %s", type(e).__name__, e)
+                try:
+                    _send_json_response(self, {"error": str(e)}, 500)
+                except Exception:
+                    pass
+            finally:
+                with _SSE_CONN_LOCK:
+                    _SSE_CONNECTIONS = max(0, _SSE_CONNECTIONS - 1)
+
         # === Sandbox API GET ===
         elif path_part == "/api/sandbox/status":
             try:
@@ -5736,107 +5702,31 @@ class _Handler(BaseHTTPRequestHandler):
                 _send_json_response(self, {"error": "AI/ML module unavailable", "recommendations": []}, 500)
         
         # === AI Assistant API (GET) ===
-        elif path_part == "/api/ai-assistant/status":
+        elif path_part == "/api/browser-use/status":
             try:
-                ai_mod = _load_addon_module("addon-ai-assistant")
-                _send_json_response(self, ai_mod.get_status())
+                bu_mod = _load_addon_module("addon-browser-use")
+                _send_json_response(self, bu_mod.browser_use_get_status())
             except Exception as e:
                 _send_json_response(self, {"error": str(e), "available": False})
 
-        elif path_part == "/api/ai-assistant/config":
+        elif path_part == "/api/browser-use/history":
+            if not _check_auth(self): return
             try:
-                ai_mod = _load_addon_module("addon-ai-assistant")
-                _send_json_response(self, ai_mod.get_config())
-            except Exception as e:
-                _send_json_response(self, {"error": str(e)})
-
-        elif path_part == "/api/ai-assistant/usage":
-            try:
-                ai_mod = _load_addon_module("addon-ai-assistant")
-                _send_json_response(self, ai_mod.get_usage())
-            except Exception as e:
-                _send_json_response(self, {"error": str(e), "total_calls": 0})
-
-        elif path_part == "/api/ai-assistant/providers":
-            try:
-                ai_mod = _load_addon_module("addon-ai-assistant")
-                engine = ai_mod._get_engine()
-                if engine:
-                    _send_json_response(self, {"providers": engine.list_available_providers(ai_mod._config.config)})
-                else:
-                    _send_json_response(self, {"providers": {}, "error": "Engine non chargé"})
-            except Exception as e:
-                _send_json_response(self, {"error": str(e), "providers": {}})
-
-        elif path_part == "/api/ai-assistant/analyses":
-            try:
-                ai_mod = _load_addon_module("addon-ai-assistant")
-                _send_json_response(self, {"analyses": ai_mod.list_analyses()})
-            except Exception as e:
-                _send_json_response(self, {"error": str(e), "analyses": []})
-
-        elif path_part == "/api/ai-assistant/health":
-            try:
-                ai_mod = _load_addon_module("addon-ai-assistant")
-                _send_json_response(self, {"health": ai_mod.get_health()})
-            except Exception as e:
-                _send_json_response(self, {"error": str(e), "health": {}})
-
-        elif path_part == "/api/ai-assistant/export":
-            try:
-                ai_mod = _load_addon_module("addon-ai-assistant")
-                _send_json_response(self, ai_mod.export_config())
-            except Exception as e:
-                _send_json_response(self, {"error": str(e)})
-
-        elif path_part == "/api/ai-assistant/suggestions":
-            try:
+                bu_mod = _load_addon_module("addon-browser-use")
                 parsed = urlparse(self.path)
                 params = parse_qs(parsed.query)
-                site = params.get("site", [""])[0]
-                # Return pending suggestions for the given site
-                pending_path = _DATA_DIR / "ai_pending_suggestions.json"
-                if pending_path.exists():
-                    with open(pending_path, "r", encoding="utf-8") as f:
-                        pending = json.load(f)
-                    if site:
-                        pending = [s for s in pending if site.lower() in s.get("step_name", "").lower()]
-                    _send_json_response(self, {"suggestions": pending[-20:]})
-                else:
-                    _send_json_response(self, {"suggestions": []})
+                site_filter = params.get("site", [""])[0]
+                data = bu_mod.browser_use_get_history()
+                if site_filter and "healings" in data:
+                    data = dict(data)
+                    data["healings"] = [
+                        h for h in data["healings"]
+                        if site_filter.lower() in h.get("site", "").lower()
+                    ]
+                    data["count"] = len(data["healings"])
+                _send_json_response(self, data)
             except Exception as e:
-                _send_json_response(self, {"error": str(e)})
-
-        elif path_part == "/api/ai-assistant/chat/stream":
-            try:
-                ai_mod = _load_addon_module("addon-ai-assistant")
-                parsed = urlparse(self.path)
-                params = parse_qs(parsed.query)
-                message = params.get("message", [""])[0]
-                history_raw = params.get("history", ["[]"])[0]
-                try:
-                    history = json.loads(history_raw)
-                except Exception:
-                    history = []
-
-                self.send_response(200)
-                self.send_header("Content-Type", "text/event-stream")
-                self.send_header("Cache-Control", "no-cache")
-                self.send_header("Connection", "keep-alive")
-                self.send_header("Access-Control-Allow-Origin", _get_allowed_origin(self.headers.get("Origin")))
-                self.end_headers()
-
-                for chunk in ai_mod.ai_stream_chat(message=message, history=history):
-                    data = json.dumps(chunk, ensure_ascii=False)
-                    self.wfile.write(f"data: {data}\n\n".encode("utf-8"))
-                    self.wfile.flush()
-            except Exception as e:
-                try:
-                    err_data = json.dumps({"error": str(e), "done": True}, ensure_ascii=False)
-                    self.wfile.write(f"data: {err_data}\n\n".encode("utf-8"))
-                    self.wfile.flush()
-                except Exception:
-                    pass
+                _send_json_response(self, {"error": str(e), "healings": [], "count": 0})
 
         # === AI/ML API (addon-ai-ml) ===
         elif path_part == "/api/ai/model/status":
@@ -5875,32 +5765,12 @@ class _Handler(BaseHTTPRequestHandler):
                 _send_json_response(self, {"error": "AI/ML module unavailable", "patterns": {}}, 500)
 
         # === Database API ===
-        elif path_part == "/api/database/status":
-            try:
-                import sys
-                sys.path.insert(0, str(_ADDONS_DIR / "addon-database"))
-                from __init__ import get_database_status
-                _send_json_response(self, get_database_status())
-            except Exception as e:
-                _send_json_response(self, {"error": str(e), "exists": False})
-        
-        elif path_part == "/api/database/stats":
-            try:
-                import sys
-                sys.path.insert(0, str(_ADDONS_DIR / "addon-database"))
-                from __init__ import get_run_stats
-                _send_json_response(self, get_run_stats())
-            except Exception as e:
-                _send_json_response(self, {"error": str(e), "total": 0})
-        
-        elif path_part == "/api/database/backups":
-            try:
-                import sys
-                sys.path.insert(0, str(_ADDONS_DIR / "addon-database"))
-                from __init__ import list_backups
-                _send_json_response(self, {"backups": list_backups()})
-            except Exception as e:
-                _send_json_response(self, {"error": str(e), "backups": []})
+        elif path_part.startswith("/api/database"):
+            from .routes.database_routes import handle_database_request
+            parsed = urlparse(self.path)
+            params = parse_qs(parsed.query)
+            client_ip = self.client_address[0]
+            if handle_database_request(self, "GET", path_part, params, None, client_ip): return
         
         # === Orchestration API ===
         elif path_part == "/api/orchestration/instances":
@@ -5921,49 +5791,7 @@ class _Handler(BaseHTTPRequestHandler):
             except Exception as e:
                 _send_json_response(self, {"error": str(e), "running": False})
         
-        # === Testing API ===
-        elif path_part == "/api/testing/status":
-            try:
-                testing_module = _load_addon_module("addon-testing")
-                _send_json_response(self, testing_module.get_test_status())
-            except Exception as e:
-                _send_json_response(self, {"error": str(e), "running": False})
-        
-        elif path_part == "/api/testing/discover":
-            try:
-                testing_module = _load_addon_module("addon-testing")
-                _send_json_response(self, testing_module.discover_tests())
-            except Exception as e:
-                _send_json_response(self, {"error": str(e), "tests": {}})
-        
-        elif path_part == "/api/testing/reports":
-            try:
-                testing_module = _load_addon_module("addon-testing")
-                parsed = urlparse(self.path)
-                params = parse_qs(parsed.query)
-                limit = int(params.get("limit", [20])[0])
-                _send_json_response(self, {"reports": testing_module.get_test_reports(limit)})
-            except Exception as e:
-                _send_json_response(self, {"error": str(e), "reports": []})
-        
-        elif path_part == "/api/testing/trends":
-            try:
-                testing_module = _load_addon_module("addon-testing")
-                parsed = urlparse(self.path)
-                params = parse_qs(parsed.query)
-                days = int(params.get("days", [30])[0])
-                _send_json_response(self, testing_module.get_test_trends(days))
-            except Exception as e:
-                _send_json_response(self, {"error": str(e), "success": False})
-        
-        elif path_part == "/api/testing/coverage":
-            try:
-                testing_module = _load_addon_module("addon-testing")
-                _send_json_response(self, testing_module.get_coverage_report())
-            except Exception as e:
-                _send_json_response(self, {"error": str(e), "success": False})
-        
-        # === Business Intel API ===
+# === Testing API ===        elif path_part.startswith("/api/testing"):            from .routes.testing_routes import handle_testing_request            parsed = urlparse(self.path)            params = parse_qs(parsed.query)            client_ip = getattr(self, "client_address", ["127.0.0.1"])[0]            if handle_testing_request(self, "GET", path_part, params, None, client_ip):                return        # === Business Intel API ===
         elif path_part == "/api/business-intel/kpis":
             try:
                 import sys
@@ -6125,68 +5953,19 @@ class _Handler(BaseHTTPRequestHandler):
             except Exception as e:
                 _send_json_response(self, {"error": str(e), "challenges": []})
         
-        # ===== SCHEDULER API (GET) =====
+        # ===== SCHEDULER API (GET) — routes/scheduler.py =====
         elif path_part == "/api/scheduler/config":
-            _send_json_response(self, {"config": {"active": True, "max_concurrent": 3}})
-        
+            _handle_get_scheduler_config(self)
+
         elif path_part == "/api/scheduler/tasks":
-            schedules = _load_schedules()
-            tasks = []
-            for s in schedules:
-                tasks.append({
-                    "id": s.get("id", s.get("name", "task")),
-                    "name": s.get("name", "Tâche"),
-                    "action_type": s.get("type", "checkout"),
-                    "schedule_type": s.get("schedule_type", "once"),
-                    "active": s.get("enabled", True),
-                    "paused": False,
-                    "next_run": s.get("next_run"),
-                    "last_run": s.get("last_run"),
-                    "run_count": s.get("run_count", 0),
-                    "cron": s.get("cron"),
-                    "interval": s.get("interval"),
-                })
-            _send_json_response(self, {"tasks": tasks})
-        
+            _handle_get_scheduler_tasks(self)
+
         elif path_part == "/api/scheduler/history":
-            # Route améliorée : charge l'historique depuis les schedules
-            try:
-                sched_data = _load_schedules_data()
-                schedules = sched_data.get("schedules", [])
-                history = []
-                for s in schedules:
-                    if s.get("last_run"):
-                        history.append({
-                            "id": s.get("id", s.get("name", "task")),
-                            "name": s.get("name", "Tâche"),
-                            "last_run": s.get("last_run"),
-                            "run_count": s.get("run_count", 0),
-                            "status": s.get("last_status", "unknown"),
-                            "type": s.get("type", "checkout"),
-                        })
-                _send_json_response(self, {"history": history})
-            except Exception:
-                _send_json_response(self, {"history": []})
-        
+            _handle_get_scheduler_history(self)
+
         elif path_part == "/api/scheduler/waits":
-            # Route améliorée : charge les tâches en attente depuis les schedules
-            try:
-                sched_data = _load_schedules_data()
-                schedules = sched_data.get("schedules", [])
-                waits = []
-                for s in schedules:
-                    if s.get("enabled", True) and s.get("next_run"):
-                        waits.append({
-                            "id": s.get("id", s.get("name", "task")),
-                            "name": s.get("name", "Tâche"),
-                            "next_run": s.get("next_run"),
-                            "schedule_type": s.get("schedule_type", "once"),
-                            "type": s.get("type", "checkout"),
-                        })
-                _send_json_response(self, {"waits": waits})
-            except Exception:
-                _send_json_response(self, {"waits": []})
-        
+            _handle_get_scheduler_waits(self)
+
         # ===== QUEUE API (GET) =====
         elif path_part == "/api/queue":
             _send_json_response(self, _get_queue_statistics())
@@ -6756,6 +6535,9 @@ class _Handler(BaseHTTPRequestHandler):
                 # Use TestSessionManager for real status
                 session_manager = _get_test_session_manager()
                 status = session_manager.get_status()
+                _logger.debug(f"[tests/status] active={status.get('active')}, progress={status.get('progress')}%, "
+                              f"queue={status.get('queue_size')}, completed={status.get('completed')}, failed={status.get('failed')}, "
+                              f"card={status.get('current_card')}, site={status.get('current_site')}")
                 _send_json_response(self, status)
         
         elif path_part == "/api/card-checker/sessions":
@@ -9299,7 +9081,21 @@ class _Handler(BaseHTTPRequestHandler):
             # Format: /api/card-checker/logs/read/{encoded_path}
             encoded_path = path_part.replace("/api/card-checker/logs/read/", "")
             filepath = unquote(encoded_path)
-            
+
+            # Path traversal guard: restrict to _BASE_DIR/data/
+            try:
+                _allowed_log_dir = (_BASE_DIR / "data").resolve()
+                _fp = Path(filepath)
+                _resolved_fp = _fp.resolve() if _fp.is_absolute() else (_BASE_DIR / filepath).resolve()
+                if not _resolved_fp.is_relative_to(_allowed_log_dir):
+                    _logger.warning(f"Path traversal attempt in card-checker/logs/read: {filepath!r}")
+                    _send_json_response(self, {"error": "Access denied"}, 403)
+                    return
+                filepath = str(_resolved_fp)
+            except (ValueError, OSError):
+                _send_json_response(self, {"error": "Invalid path"}, 400)
+                return
+
             managers = _get_card_checker_managers()
             if not managers or not managers.get("log_manager"):
                 _send_json_response(self, {"error": "Log manager not available"}, 503)
@@ -9676,7 +9472,8 @@ class _Handler(BaseHTTPRequestHandler):
                 _send_json_response(self, {"error": str(e)}, 500)
         
         elif path_part == "/api/proxy/list":
-            _send_json_response(self, _get_proxy_list())
+            _handle_get_proxy_list(self)
+            return
         elif path_part == "/api/captcha/stats":
             _send_json_response(self, _get_captcha_stats())
         elif path_part == "/api/services/api-keys":
@@ -9830,12 +9627,27 @@ class _Handler(BaseHTTPRequestHandler):
             else:
                 _send_json_response(self, {"session": None, "pending": True})
 
+        # ===== BROWSERS MANAGEMENT API (GET) =====
+        elif path_part == "/api/browsers/status":
+            _send_json_response(self, _get_browsers_status())
+
+        elif path_part == "/api/browsers/check-update/camoufox":
+            _send_json_response(self, _check_camoufox_update())
+
+        elif path_part == "/api/browsers/check-update/fingerprint-chromium":
+            _send_json_response(self, _check_fingerprint_chromium_update())
+
         else:
-            self.send_response(404)
-            self.end_headers()
+            _send_json_response(self, {"error": "Not found", "path": path_part}, 404)
 
     def do_DELETE(self):
         """Gérer les suppressions."""
+        if not _check_rate_limit(self.client_address[0]):
+            _send_json_response(self, {"error": "Rate limit exceeded"}, 429)
+            return
+        if not _check_csrf(self):
+            _send_json_response(self, {"error": "CSRF token invalid"}, 403)
+            return
         path_part, _ = _parse_query_params(self.path)
         
         if path_part.startswith("/api/config/"):
@@ -9867,28 +9679,12 @@ class _Handler(BaseHTTPRequestHandler):
                 _send_json_response(self, {"error": str(e)}, 500)
         
         elif path_part.startswith("/api/schedules/"):
-            schedule_id = unquote(path_part.split("/api/schedules/", 1)[1])
-            schedules = _load_schedules()
-            
-            for i, schedule in enumerate(schedules):
-                if schedule.get("id") == schedule_id:
-                    schedules.pop(i)
-                    if _save_schedules(schedules):
-                        _send_json_response(self, {"status": "deleted", "id": schedule_id})
-                    else:
-                        _send_json_response(self, {"error": "Cannot save"}, 500)
-                    return
-            
-            _send_json_response(self, {"error": "Schedule not found"}, 404)
-        
+            _handle_delete_schedule(self, path_part)
+
         # ===== PROXY API DELETE (Phase 7) =====
         elif path_part.startswith("/api/proxy/"):
             proxy_id = unquote(path_part.split("/api/proxy/", 1)[1])
-            result = _delete_proxy(proxy_id)
-            if result.get("success"):
-                _send_json_response(self, result)
-            else:
-                _send_json_response(self, result, 404)
+            _handle_delete_proxy(self, proxy_id)
             return
         
         # ===== SNIPER API DELETE =====
@@ -10370,12 +10166,23 @@ class _Handler(BaseHTTPRequestHandler):
             _send_json_response(self, {"error": "Rate limit exceeded"}, 429)
             return
 
+        _trace(f"do_POST called: {self.path}")
+
         # CSRF check (skip for health/status endpoints)
         if not _check_csrf(self):
+            _trace(f"CSRF REJECTED: {self.path} token={self.headers.get('X-CSRF-Token', 'MISSING')[:8]}…")
             _send_json_response(self, {"error": "CSRF token invalid"}, status=403)
             return
 
         path_part, _ = _parse_query_params(self.path)
+        _trace(f"POST {path_part}")
+
+        # Dispatch to AI Assistant routes
+        if path_part.startswith("/api/ai-assistant/"):
+            from .routes.ai_assistant import handle_ai_assistant_request
+            body = _read_request_body(self) or {}
+            if handle_ai_assistant_request(self, "POST", path_part, body):
+                return
 
         # Handle multipart/form-data requests BEFORE consuming body as JSON
         content_type = self.headers.get("Content-Type", "")
@@ -10491,28 +10298,15 @@ class _Handler(BaseHTTPRequestHandler):
             
             _send_json_response(self, {"results": results, "count": len(results)})
         
-        # ===== SCHEDULER API (POST) =====
+        # ===== SCHEDULER API (POST) — routes/scheduler.py =====
         elif path_part == "/api/scheduler/toggle":
-            active = body.get("active", True) if body else True
-            # Persist scheduler_enabled state
-            schedules_data = _load_schedules_data()
-            schedules_data["scheduler_enabled"] = active
-            _save_schedules_data(schedules_data)
-            _send_json_response(self, {"success": True, "active": active})
+            _handle_post_scheduler_toggle(self, body)
             return
-        
+
         elif path_part == "/api/scheduler/tasks":
-            # Créer une nouvelle tâche
-            task = body if body else {}
-            task["id"] = task.get("id", f"task_{int(time.time())}")
-            task["created_at"] = _dt.now().isoformat()
-            # Persist task
-            schedules_data = _load_schedules_data()
-            schedules_data["tasks"].append(task)
-            _save_schedules_data(schedules_data)
-            _send_json_response(self, {"success": True, "task": task})
+            _handle_post_scheduler_tasks(self, body)
             return
-        
+
         # ===== QUEUE API (POST) =====
         elif path_part == "/api/queue/reorder":
             order = body.get("order", []) if body else []
@@ -10628,35 +10422,19 @@ class _Handler(BaseHTTPRequestHandler):
             return
         
         elif path_part == "/api/proxy/add":
-            proxy_data = body if body else {}
-            result = _add_proxy(proxy_data)
-            if result.get("success"):
-                _send_json_response(self, result)
-            else:
-                _send_json_response(self, result, 400)
+            _handle_post_proxy_add(self, body)
             return
-        
         elif path_part == "/api/proxy/test":
-            proxy_data = body if body else {}
-            result = _test_proxy_connection(proxy_data)
-            _send_json_response(self, result)
+            _handle_post_proxy_test(self, body)
             return
-        
         elif path_part == "/api/proxy/test-bulk":
-            result = _test_all_proxies()
-            _send_json_response(self, result)
+            _handle_post_proxy_test_bulk(self)
             return
-        
         elif path_part == "/api/proxy/import":
-            proxies_text = body.get("proxies", "") if body else ""
-            format_type = body.get("format", "ip:port") if body else "ip:port"
-            result = _import_proxies(proxies_text, format_type)
-            _send_json_response(self, result)
+            _handle_post_proxy_import(self, body)
             return
-        
         elif path_part == "/api/proxy/remove-dead":
-            result = _remove_dead_proxies()
-            _send_json_response(self, result)
+            _handle_post_proxy_remove_dead(self)
             return
         
         elif path_part == "/api/auth/login":
@@ -10888,37 +10666,9 @@ class _Handler(BaseHTTPRequestHandler):
             _save_checkout_sessions(checkout_sessions)
             _send_json_response(self, {"checkout_id": checkout_id, "status": "started"})
         
-        elif path_part == "/api/config/validate":
-            content = body.get("content") if body else None
-            if not content:
-                _send_json_response(self, {"error": "No content"}, 400)
-                return
-            
-            valid, errors = _validate_config(content)
-            _send_json_response(self, {"valid": valid, "errors": errors})
-        
-        elif path_part == "/api/config/create":
-            # Create new config
-            name = body.get("name") if body else None
-            content = body.get("content") if body else {}
-            
-            if not name:
-                _send_json_response(self, {"error": "Name required"}, 400)
-                return
-            
-            _send_json_response(self, _create_config(name, content))
-        
-        elif path_part == "/api/config/duplicate":
-            # Duplicate config
-            source = body.get("source") if body else None
-            target = body.get("target") if body else None
-            
-            if not source or not target:
-                _send_json_response(self, {"error": "Source and target required"}, 400)
-                return
-            
-            _send_json_response(self, _duplicate_config(source, target))
-        
+        elif path_part.startswith("/api/config/") and path_part in ["/api/config/validate", "/api/config/create", "/api/config/duplicate", "/api/config/merge"]:
+            from .routes.config_routes import handle_config_request
+            if handle_config_request(self, "POST", path_part, None, body, getattr(self, "client_address", ["127.0.0.1"])[0]): return
         elif path_part == "/api/json/write":
             # JSON Editor: Write fichier
             import sys
@@ -11042,95 +10792,14 @@ class _Handler(BaseHTTPRequestHandler):
                 _send_json_response(self, {"error": "Cannot save URLs"}, 500)
         
         elif path_part == "/api/profiles/create":
-            if not body:
-                _send_json_response(self, {"error": "No data"}, 400)
-                return
-            
-            profile_name = body.get("name")
-            identity = body.get("identity", {})
-            
-            if not profile_name:
-                _send_json_response(self, {"error": "Profile name required"}, 400)
-                return
-            
-            # Créer le dossier profil
-            profile_path = _PROFILES_DIR / profile_name
-            if profile_path.exists():
-                _send_json_response(self, {"error": "Profile already exists"}, 400)
-                return
-            
-            try:
-                if identity:
-                    profile_path.mkdir(parents=True, exist_ok=True)
-                    _save_profile_identity(profile_name, identity)
-                else:
-                    # Auto-profil : générer un profil complet avec identité et fingerprint
-                    try:
-                        from profile_manager import create_unified_profile
-                        create_unified_profile(profile_name, {})
-                    except Exception:
-                        # Fallback : créer au moins un metadata.json minimal
-                        profile_path.mkdir(parents=True, exist_ok=True)
-                        metadata_file = profile_path / "metadata.json"
-                        _meta = {"identity": {}, "payment": {}}
-                        with open(metadata_file, "w", encoding="utf-8") as f:
-                            json.dump(_meta, f, ensure_ascii=False, indent=2)
-                _send_json_response(self, {"status": "created", "name": profile_name})
-            except Exception as e:
-                _send_json_response(self, {"error": str(e)}, 500)
-        
+            _handle_create_profile(self, body)
+
         elif path_part.startswith("/api/profile/") and "/duplicate" in path_part:
             profile_name = unquote(path_part.split("/api/profile/", 1)[1].replace("/duplicate", ""))
-            new_name = body.get("new_name") if body else None
-            
-            if not new_name:
-                _send_json_response(self, {"error": "new_name required"}, 400)
-                return
-            
-            source_path = _PROFILES_DIR / profile_name
-            dest_path = _PROFILES_DIR / new_name
-            
-            if not source_path.exists():
-                _send_json_response(self, {"error": "Source profile not found"}, 404)
-                return
-            if dest_path.exists():
-                _send_json_response(self, {"error": "Destination already exists"}, 400)
-                return
-            
-            try:
-                import shutil
-                shutil.copytree(source_path, dest_path)
-                _send_json_response(self, {"status": "duplicated", "name": new_name})
-            except Exception as e:
-                _send_json_response(self, {"error": str(e)}, 500)
+            _handle_duplicate_profile(self, profile_name, body)
         
         elif path_part == "/api/schedules/create":
-            if not body:
-                _send_json_response(self, {"error": "No data"}, 400)
-                return
-            
-            import uuid
-            from datetime import datetime as dt
-            
-            schedules = _load_schedules()
-            new_schedule = {
-                "id": str(uuid.uuid4()),
-                "name": body.get("name", "Nouveau schedule"),
-                "profile": body.get("profile"),
-                "url": body.get("url"),
-                "config": body.get("config"),
-                "schedule_type": body.get("schedule_type", "once"),
-                "schedule_time": body.get("schedule_time"),
-                "enabled": body.get("enabled", True),
-                "created_at": dt.now().isoformat(),
-                "last_run": None,
-            }
-            
-            schedules.append(new_schedule)
-            if _save_schedules(schedules):
-                _send_json_response(self, new_schedule)
-            else:
-                _send_json_response(self, {"error": "Cannot save schedule"}, 500)
+            _handle_post_schedules_create(self, body)
         
         elif path_part.startswith("/api/script/"):
             script = path_part.split("/api/script/", 1)[1]
@@ -11198,6 +10867,10 @@ class _Handler(BaseHTTPRequestHandler):
                     if not config:
                         _send_json_response(self, {"error": "config required"}, 400)
                         return
+                    import re as _re
+                    if not _re.match(r'^[\w\-\.]+$', config):
+                        _send_json_response(self, {"error": "Invalid config name"}, 400)
+                        return
                     script_path = _BASE_DIR / "scripts" / "lint_config.py"
                     if script_path.exists():
                         proc = subprocess.run([sys.executable, str(script_path), config],
@@ -11213,6 +10886,10 @@ class _Handler(BaseHTTPRequestHandler):
                     config = args.get("config")
                     if not config:
                         _send_json_response(self, {"error": "config required"}, 400)
+                        return
+                    import re as _re
+                    if not _re.match(r'^[\w\-\.]+$', config):
+                        _send_json_response(self, {"error": "Invalid config name"}, 400)
                         return
                     script_path = _BASE_DIR / "scripts" / "validate_selectors.py"
                     if script_path.exists():
@@ -11267,216 +10944,40 @@ class _Handler(BaseHTTPRequestHandler):
                 _send_json_response(self, {"error": str(e), "success": False})
         
         # === AI Assistant POST API ===
-        elif path_part == "/api/ai-assistant/chat":
+        elif path_part == "/api/browser-use/heal-config":
+            if not _check_csrf(self): return
             try:
-                ai_mod = _load_addon_module("addon-ai-assistant")
-                message = body.get("message", "") if body else ""
-                history = body.get("history", []) if body else []
-                context = body.get("context") if body else None
-                result = ai_mod.ai_chat(message=message, history=history, context=context)
-                _send_json_response(self, result)
-            except Exception as e:
-                _send_json_response(self, {"error": str(e)})
-
-        elif path_part == "/api/ai-assistant/config":
-            try:
-                ai_mod = _load_addon_module("addon-ai-assistant")
-                result = ai_mod.update_config(body or {})
-                _send_json_response(self, {"success": True, "config": result})
-            except Exception as e:
-                _send_json_response(self, {"error": str(e), "success": False})
-
-        elif path_part == "/api/ai-assistant/test-connection":
-            try:
-                ai_mod = _load_addon_module("addon-ai-assistant")
-                provider = body.get("provider") if body else None
-                result = ai_mod.ai_test_connection(provider)
-                _send_json_response(self, result)
-            except Exception as e:
-                _send_json_response(self, {"ok": False, "error": str(e)})
-
-        elif path_part == "/api/ai-assistant/analyze-session":
-            try:
-                ai_mod = _load_addon_module("addon-ai-assistant")
-                session_path = body.get("session_path", "") if body else ""
-                session_data = body.get("session_data") if body else None
-                if not session_data and session_path:
-                    from pathlib import Path as _Path
-                    sp = _Path(session_path).resolve()
-                    # Validate path is within project directory
-                    if str(sp).startswith(str(_BASE_DIR.resolve())) and sp.exists():
-                        with open(sp, "r", encoding="utf-8") as f:
-                            session_data = json.load(f)
-                if not session_data:
-                    # Try last recording
-                    last_rec_path = _DATA_DIR / "last_recorder.json"
-                    if last_rec_path.exists():
-                        with open(last_rec_path, "r", encoding="utf-8") as f:
-                            last_rec = json.load(f)
-                        rec_dir = last_rec.get("recording_dir", "")
-                        if rec_dir:
-                            sess_file = _Path(rec_dir) / "session.json"
-                            if sess_file.exists():
-                                with open(sess_file, "r", encoding="utf-8") as f:
-                                    session_data = json.load(f)
-                if session_data:
-                    result = ai_mod.ai_analyze_session(session_data)
-                    _send_json_response(self, result)
+                bu_mod = _load_addon_module("addon-browser-use")
+                body = _read_request_body(self)
+                selector = body.get("selector", "")
+                url = body.get("url", "")
+                step_description = body.get("step_description", "")
+                site_name = body.get("site", "")
+                if not selector or not url:
+                    _send_json_response(self, {"error": "selector and url are required"}, 400)
+                    return
+                result = bu_mod.browser_use_heal_selector(
+                    page_url=url,
+                    failed_selector=selector,
+                    step_description=step_description,
+                    site_name=site_name,
+                )
+                if result:
+                    _send_json_response(self, {"success": True, "result": result})
                 else:
-                    _send_json_response(self, {"error": "Aucune session trouvée"}, 400)
+                    _send_json_response(self, {"success": False, "error": "Heal returned no result"})
             except Exception as e:
-                _send_json_response(self, {"error": str(e)})
-
-        elif path_part == "/api/ai-assistant/review-config":
-            try:
-                ai_mod = _load_addon_module("addon-ai-assistant")
-                config_data = body.get("config") if body else None
-                config_name = body.get("config_name", "") if body else ""
-                if not config_data and config_name:
-                    cfg_path = _CONFIGS_DIR / config_name
-                    if cfg_path.exists():
-                        with open(cfg_path, "r", encoding="utf-8") as f:
-                            config_data = json.load(f)
-                if config_data:
-                    result = ai_mod.ai_review_config(config_data)
-                    _send_json_response(self, result)
-                else:
-                    _send_json_response(self, {"error": "Aucune config fournie"}, 400)
-            except Exception as e:
-                _send_json_response(self, {"error": str(e)})
-
-        elif path_part == "/api/ai-assistant/feedback":
-            try:
-                ai_mod = _load_addon_module("addon-ai-assistant")
-                task = body.get("task", "") if body else ""
-                context_hash = body.get("context_hash", "") if body else ""
-                suggestion = body.get("suggestion", {}) if body else {}
-                accepted = body.get("accepted", False) if body else False
-                ok = ai_mod.record_feedback(task, context_hash, suggestion, accepted)
-                _send_json_response(self, {"success": ok})
-            except Exception as e:
-                _send_json_response(self, {"error": str(e), "success": False})
-
-        elif path_part == "/api/ai-assistant/import":
-            try:
-                ai_mod = _load_addon_module("addon-ai-assistant")
-                result = ai_mod.import_config(body or {})
-                _send_json_response(self, result)
-            except Exception as e:
-                _send_json_response(self, {"error": str(e), "success": False})
-
-        elif path_part == "/api/ai-assistant/install-deps":
-            try:
-                from src.addons_loader import AddonsLoader
-                loader = AddonsLoader()
-                manifest = loader.load_manifest("ai-assistant")
-                if not manifest:
-                    _send_json_response(self, {"error": "Manifest non trouvé", "success": False})
-                else:
-                    results = loader.install_optional_dependencies(manifest)
-                    all_ok = any(results.values()) if results else False
-                    _send_json_response(self, {
-                        "success": all_ok,
-                        "results": results,
-                        "message": "Dépendances installées" if all_ok else "Aucune dépendance installée"
-                    })
-            except Exception as e:
-                _send_json_response(self, {"error": str(e), "success": False})
-
-        elif path_part == "/api/ai-assistant/analyze-page":
-            try:
-                ai_mod = _load_addon_module("addon-ai-assistant")
-                target_url = body.get("url", "") if body else ""
-                analysis_type = body.get("type", "all") if body else "all"
-                if not target_url:
-                    _send_json_response(self, {"error": "URL requise"}, 400)
-                else:
-                    # Use suggest_selector with URL context
-                    result = ai_mod.ai_suggest_selector({
-                        "url": target_url,
-                        "analysis_type": analysis_type,
-                        "source": "dashboard",
-                    })
-                    _send_json_response(self, result)
-            except Exception as e:
-                _send_json_response(self, {"error": str(e)})
+                _send_json_response(self, {"error": str(e), "success": False}, 500)
 
         # === Database POST API ===
-        elif path_part == "/api/database/init":
-            try:
-                import sys
-                sys.path.insert(0, str(_ADDONS_DIR / "addon-database"))
-                from __init__ import init_database
-                _send_json_response(self, init_database())
-            except Exception as e:
-                _send_json_response(self, {"error": str(e), "success": False})
+        elif path_part.startswith("/api/database"):
+            from .routes.database_routes import handle_database_request
+            parsed = urlparse(self.path)
+            params = parse_qs(parsed.query)
+            client_ip = self.client_address[0]
+            if handle_database_request(self, "POST", path_part, params, body, client_ip): return
         
-        elif path_part == "/api/database/backup":
-            try:
-                import sys
-                sys.path.insert(0, str(_ADDONS_DIR / "addon-database"))
-                from __init__ import create_backup
-                name = body.get("name") if body else None
-                _send_json_response(self, create_backup(name))
-            except Exception as e:
-                _send_json_response(self, {"error": str(e), "success": False})
-        
-        # === Testing POST API ===
-        elif path_part == "/api/testing/run":
-            try:
-                testing_module = _load_addon_module("addon-testing")
-                suite = body.get("suite", "all") if body else "all"
-                pattern = body.get("pattern", "test_*.py") if body else "test_*.py"
-                verbose = body.get("verbose", True) if body else True
-                coverage = body.get("coverage", False) if body else False
-                timeout = body.get("timeout", 300) if body else 300
-                _send_json_response(self, testing_module.run_tests(
-                    suite=suite, pattern=pattern, verbose=verbose, 
-                    coverage=coverage, timeout=timeout
-                ))
-            except Exception as e:
-                _send_json_response(self, {"error": str(e), "success": False})
-        
-        elif path_part == "/api/testing/run-single":
-            try:
-                testing_module = _load_addon_module("addon-testing")
-                test_path = body.get("test_path") if body else None
-                if not test_path:
-                    _send_json_response(self, {"error": "test_path required", "success": False}, 400)
-                    return
-                _send_json_response(self, testing_module.run_single_test(test_path))
-            except Exception as e:
-                _send_json_response(self, {"error": str(e), "success": False})
-        
-        elif path_part == "/api/testing/stop":
-            try:
-                testing_module = _load_addon_module("addon-testing")
-                _send_json_response(self, testing_module.stop_tests())
-            except Exception as e:
-                _send_json_response(self, {"error": str(e), "success": False})
-        
-        elif path_part == "/api/testing/benchmark":
-            try:
-                testing_module = _load_addon_module("addon-testing")
-                func_name = body.get("func_name") if body else None
-                iterations = body.get("iterations", 100) if body else 100
-                args = body.get("args", []) if body else []
-                kwargs = body.get("kwargs", {}) if body else {}
-                if not func_name:
-                    _send_json_response(self, {"error": "func_name required", "success": False}, 400)
-                    return
-                _send_json_response(self, testing_module.benchmark(func_name, args, kwargs, iterations))
-            except Exception as e:
-                _send_json_response(self, {"error": str(e), "success": False})
-        
-        elif path_part == "/api/testing/coverage-html":
-            try:
-                testing_module = _load_addon_module("addon-testing")
-                _send_json_response(self, testing_module.get_coverage_html())
-            except Exception as e:
-                _send_json_response(self, {"error": str(e), "success": False})
-        
-        # === DevOps POST API ===
+# === Testing POST API ===        elif path_part.startswith("/api/testing"):            from .routes.testing_routes import handle_testing_request            client_ip = getattr(self, "client_address", ["127.0.0.1"])[0]            if handle_testing_request(self, "POST", path_part, None, body, client_ip):                return        # === DevOps POST API ===
         elif path_part == "/api/devops/pipeline/run":
             try:
                 import sys
@@ -12528,17 +12029,22 @@ class _Handler(BaseHTTPRequestHandler):
                 _send_json_response(self, {"success": False, "status": "error", "error": str(e)})
 
         elif path_part == "/api/card-checker/tests/start":
+            _trace("━━━ /api/card-checker/tests/start ━━━")
+            _trace(f"  body keys: {list(body.keys()) if body else 'None'}")
             try:
                 managers = _get_card_checker_managers()
             except Exception as e:
                 import traceback
-                _logger.error(f"Card Checker managers init failed: {e}\n{traceback.format_exc()}")
+                _trace(f"  managers init FAILED: {e}")
                 managers = None
             if not managers:
+                _trace("  → managers=None → 503")
                 _send_json_response(self, {"error": "Card Checker not available"}, 503)
             else:
+                _trace(f"  managers keys: {list(managers.keys())}")
                 try:
                     if not body:
+                        _trace("  → no body → 400")
                         _send_json_response(self, {"error": "No data provided"}, 400)
                     else:
                         card_ids = body.get("card_ids", [])
@@ -12546,9 +12052,15 @@ class _Handler(BaseHTTPRequestHandler):
                         mode = body.get("mode", "sequential")
                         test_options = body.get("test_options", {})
 
+                        _trace(f"  card_ids ({len(card_ids)}): {card_ids}")
+                        _trace(f"  site_configs ({len(site_configs)}): {site_configs[:3]}...")
+                        _trace(f"  mode: {mode}, test_options: {test_options}")
+
                         if not card_ids:
+                            _trace("  → no card_ids → 400")
                             _send_json_response(self, {"error": "No cards specified"}, 400)
                         elif not site_configs:
+                            _trace("  → no site_configs → 400")
                             _send_json_response(self, {"error": "No sites specified"}, 400)
                         else:
                             # Apply test_options to card checker config
@@ -12556,16 +12068,22 @@ class _Handler(BaseHTTPRequestHandler):
                                 mgrs = _get_card_checker_managers()
                                 if mgrs:
                                     cc_config = mgrs.get("config", {})
+                                    _trace(f"  cc_config BEFORE: exec_mode={cc_config.get('execution_mode')}, "
+                                           f"browser={cc_config.get('browser_type')}, headless={cc_config.get('headless_mode')}")
                                     if test_options.get("execution_mode"):
                                         cc_config["execution_mode"] = test_options["execution_mode"]
                                     if "headless" in test_options:
                                         cc_config["headless_mode"] = test_options["headless"]
                                     if test_options.get("amount"):
                                         cc_config["test_amount"] = test_options["amount"]
+                                    _trace(f"  cc_config AFTER: exec_mode={cc_config.get('execution_mode')}, "
+                                           f"browser={cc_config.get('browser_type')}, headless={cc_config.get('headless_mode')}")
 
                             # Start session using TestSessionManager
                             session_manager = _get_test_session_manager()
+                            _trace(f"  → calling start_session(cards={len(card_ids)}, sites={len(site_configs)}, mode={mode})")
                             result = session_manager.start_session(card_ids, site_configs, mode)
+                            _trace(f"  → start_session result: success={result.get('success')}, session={result.get('session_id')}, queue={result.get('queue_size')}")
 
                             if result.get("success"):
                                 # Also persist to legacy session storage for compatibility
@@ -15175,6 +14693,14 @@ class _Handler(BaseHTTPRequestHandler):
             profile = body.get("profile", "") if body else ""
             browser = body.get("browser", "camoufox") if body else "camoufox"
             url = body.get("url", "") if body else ""
+            browser_use = bool(body.get("browser_use", False)) if body else False
+
+            # URL validation: only http/https allowed
+            import urllib.parse as _urlparse
+            _parsed_url = _urlparse.urlparse(url)
+            if url and _parsed_url.scheme not in ("http", "https"):
+                _send_json_response(self, {"success": False, "error": "URL must use http or https scheme"}, 400)
+                return
 
             try:
                 import subprocess
@@ -15189,6 +14715,8 @@ class _Handler(BaseHTTPRequestHandler):
                 args_list = ["--browser", browser, "--url", url]
                 if profile:
                     args_list.extend(["--profile", profile])
+                if browser_use:
+                    args_list.append("--auto-explore")
 
                 # Lancer dans un nouveau terminal
                 cmd = [sys.executable, str(recorder_path)] + args_list
@@ -15215,9 +14743,17 @@ class _Handler(BaseHTTPRequestHandler):
         elif path_part == "/api/recorder/hybrid/start":
             profile = body.get("profile", "") if body else ""
             url = body.get("url", "") if body else ""
+            browser_use = bool(body.get("browser_use", False)) if body else False
 
             if not url:
                 _send_json_response(self, {"success": False, "error": "URL requise"}, 400)
+                return
+
+            # URL validation: only http/https allowed
+            import urllib.parse as _urlparse
+            _parsed_url = _urlparse.urlparse(url)
+            if _parsed_url.scheme not in ("http", "https"):
+                _send_json_response(self, {"success": False, "error": "URL must use http or https scheme"}, 400)
                 return
 
             try:
@@ -15237,6 +14773,8 @@ class _Handler(BaseHTTPRequestHandler):
                 args_list = ["--url", url, "--new-session-id", session_id]
                 if profile:
                     args_list.extend(["--profile", profile])
+                if browser_use:
+                    args_list.append("--browser-use")
 
                 cmd = [sys.executable, str(hybrid_path)] + args_list
                 print(f"[Dashboard] Hybrid CMD: {' '.join(cmd)}")
@@ -15420,25 +14958,8 @@ class _Handler(BaseHTTPRequestHandler):
         
         # ===== CONFIG MERGE WIZARD (Phase 1) =====
         elif path_part == "/api/config/merge":
-            config1 = body.get("config1", {}) if body else {}
-            config2 = body.get("config2", {}) if body else {}
-            
-            if not config1 and not config2:
-                _send_json_response(self, {"error": "At least one config required"}, 400)
-            else:
-                try:
-                    merged = _merge_configs(config1, config2)
-                    _send_json_response(self, {
-                        "success": True,
-                        "merged_config": merged,
-                        "sources_used": {
-                            "config1_keys": list(config1.keys()),
-                            "config2_keys": list(config2.keys())
-                        }
-                    })
-                except Exception as e:
-                    _send_json_response(self, {"error": str(e)}, 500)
-        
+            from .routes.config_routes import handle_config_request
+            if handle_config_request(self, "POST", path_part, None, body, getattr(self, "client_address", ["127.0.0.1"])[0]): return
         # ===== RECORDER NOTES (Phase 1) =====
         elif path_part.startswith("/api/recorder/sessions/") and path_part.endswith("/notes"):
             # POST /api/recorder/sessions/{folder}/notes
@@ -15611,75 +15132,53 @@ class _Handler(BaseHTTPRequestHandler):
             except Exception:
                 _send_json_response(self, {"error": "Chat failed"}, 500)
 
+        # ===== BROWSERS MANAGEMENT API (POST) =====
+        elif path_part == "/api/browsers/update/camoufox":
+            if _browser_update_status.get("running"):
+                _send_json_response(self, {"error": "Une mise à jour est déjà en cours"}, 409)
+            else:
+                t = threading.Thread(target=_update_camoufox_browser, daemon=True)
+                t.start()
+                _active_threads.append(t)
+                _send_json_response(self, {"status": "started", "browser": "camoufox"})
+
+        elif path_part == "/api/browsers/update/fingerprint-chromium":
+            if _browser_update_status.get("running"):
+                _send_json_response(self, {"error": "Une mise à jour est déjà en cours"}, 409)
+            else:
+                t = threading.Thread(target=_update_fingerprint_chromium, daemon=True)
+                t.start()
+                _active_threads.append(t)
+                _send_json_response(self, {"status": "started", "browser": "fingerprint-chromium"})
+
         else:
             self.send_response(404)
             self.end_headers()
 
     def do_PUT(self):
+        if not _check_rate_limit(self.client_address[0]):
+            _send_json_response(self, {"error": "Rate limit exceeded"}, 429)
+            return
+        if not _check_csrf(self):
+            _send_json_response(self, {"error": "CSRF token invalid"}, 403)
+            return
         path_part, _ = _parse_query_params(self.path)
         body = _read_request_body(self)
-        
+
         # DEBUG: Log PUT requests to diagnose routing issues
         _logger.debug(f"[PUT DEBUG] path_part={repr(path_part)} full_path={repr(self.path)}")
         
         if path_part.startswith("/api/config/"):
-            config_name = unquote(path_part.split("/api/config/", 1)[1])
-            content = body.get("content") if body else None
-            
-            if not content:
-                _send_json_response(self, {"error": "No content"}, 400)
-                return
-            
-            if _save_config_content(config_name, content):
-                _send_json_response(self, {"status": "saved", "name": config_name})
-            else:
-                _send_json_response(self, {"error": "Cannot save config"}, 500)
+            from .routes.config_routes import handle_config_request
+            if handle_config_request(self, "PUT", path_part, None, body, getattr(self, "client_address", ["127.0.0.1"])[0]): return
         
         elif path_part.startswith("/api/profile/"):
             profile_name = unquote(path_part.split("/api/profile/", 1)[1])
-            identity = body.get("identity") if body else None
-            payment = body.get("payment") if body else None
-            
-            if not identity:
-                _send_json_response(self, {"error": "No identity data"}, 400)
-                return
-            
-            # Utiliser la sauvegarde complète dans metadata.json
-            if _save_profile_full(profile_name, identity, payment):
-                _send_json_response(self, {"status": "saved", "profile": profile_name})
-            else:
-                _send_json_response(self, {"error": "Cannot save profile"}, 500)
+            _handle_update_profile(self, profile_name, body)
         
         elif path_part.startswith("/api/schedules/"):
-            schedule_id = unquote(path_part.split("/api/schedules/", 1)[1])
-            schedules = _load_schedules()
-            
-            for i, schedule in enumerate(schedules):
-                if schedule.get("id") == schedule_id:
-                    if body:
-                        from datetime import datetime as dt
-                        schedule.update({
-                            "name": body.get("name", schedule.get("name")),
-                            "profile": body.get("profile", schedule.get("profile")),
-                            "url": body.get("url", schedule.get("url")),
-                            "config": body.get("config", schedule.get("config")),
-                            "schedule_type": body.get("schedule_type", schedule.get("schedule_type")),
-                            "schedule_time": body.get("schedule_time", schedule.get("schedule_time")),
-                            "enabled": body.get("enabled", schedule.get("enabled")),
-                            "updated_at": dt.now().isoformat(),
-                        })
-                        schedules[i] = schedule
-                        
-                        if _save_schedules(schedules):
-                            _send_json_response(self, schedule)
-                        else:
-                            _send_json_response(self, {"error": "Cannot save"}, 500)
-                    else:
-                        _send_json_response(self, {"error": "No data"}, 400)
-                    return
-            
-            _send_json_response(self, {"error": "Schedule not found"}, 404)
-        
+            _handle_put_schedule(self, path_part, body)
+
         elif path_part.startswith("/api/addon/"):
             addon_name = unquote(path_part.split("/api/addon/", 1)[1])
             enabled = body.get("enabled") if body else None
@@ -15728,46 +15227,8 @@ class _Handler(BaseHTTPRequestHandler):
 
         # ========== PROXY API - PUT ==========
         elif path_part.startswith("/api/proxy/") and path_part != "/api/proxy/add" and path_part != "/api/proxy/test" and path_part != "/api/proxy/test-bulk" and path_part != "/api/proxy/import" and path_part != "/api/proxy/remove-dead" and path_part != "/api/proxy/list":
-            # PUT /api/proxy/{id} - Update an existing proxy
             proxy_id = unquote(path_part.split("/api/proxy/", 1)[1])
-            try:
-                if not body:
-                    _send_json_response(self, {"error": "No data provided"}, 400)
-                    return
-                
-                config = _load_proxy_config()
-                proxies = config.get("proxies", [])
-                
-                proxy_found = False
-                for i, proxy in enumerate(proxies):
-                    if proxy.get("id") == proxy_id:
-                        # Update proxy fields
-                        proxy.update({
-                            "host": body.get("host", proxy.get("host")),
-                            "port": int(body.get("port", proxy.get("port", 8080))),
-                            "username": body.get("username", proxy.get("username", "")),
-                            "password": body.get("password", proxy.get("password", "")),
-                            "protocol": body.get("type", body.get("protocol", proxy.get("protocol", "http"))),
-                            "country": body.get("country", proxy.get("country", "XX")),
-                            "updated_at": time.strftime("%Y-%m-%dT%H:%M:%S")
-                        })
-                        # Rebuild URL
-                        auth = f"{proxy['username']}:{proxy['password']}@" if proxy.get("username") else ""
-                        proxy["url"] = f"{proxy['protocol']}://{auth}{proxy['host']}:{proxy['port']}"
-                        
-                        config["proxies"][i] = proxy
-                        proxy_found = True
-                        
-                        if _save_proxy_config(config):
-                            _send_json_response(self, {"success": True, "proxy": proxy})
-                        else:
-                            _send_json_response(self, {"success": False, "error": "Failed to save"}, 500)
-                        return
-                
-                if not proxy_found:
-                    _send_json_response(self, {"success": False, "error": "Proxy not found"}, 404)
-            except Exception as e:
-                _send_json_response(self, {"success": False, "error": str(e)}, 500)
+            _handle_put_proxy(self, proxy_id, body)
         
         # ========== SNIPER API - PUT ==========
         elif path_part.startswith("/api/sniper/products/") and path_part != "/api/sniper/products":
@@ -16869,11 +16330,53 @@ def _export_stats(format_type: str = "json", include: list = None) -> dict:
     }
 
 
-def run_dashboard_server(host: str = "127.0.0.1", port: int = 8766):
+class _ReuseAddrHTTPServer(HTTPServer):
+    """HTTPServer avec SO_REUSEADDR et threading pour éviter 'Address already in use' au restart."""
+    allow_reuse_address = True
+
+    def process_request(self, request, client_address):
+        """Handle each request in a new daemon thread (like ThreadingMixIn)."""
+        import threading as _thr
+        t = _thr.Thread(target=self.process_request_thread, args=(request, client_address), daemon=True)
+        t.start()
+
+    def process_request_thread(self, request, client_address):
+        try:
+            self.finish_request(request, client_address)
+        except Exception:
+            self.handle_error(request, client_address)
+        finally:
+            self.shutdown_request(request)
+
+
+# SSE connection limiter
+_SSE_CONNECTIONS = 0
+_SSE_MAX = 5
+_SSE_CONN_LOCK = __import__("threading").Lock()
+
+
+def run_dashboard_server(host: str = "127.0.0.1", port: int = 8766, _ready_event=None):
     """Lance le serveur dashboard amélioré."""
     global _server
     _atexit.register(stop_dashboard_server)
-    _server = HTTPServer((host, port), _Handler)
+    # Retry loop : si le port est encore occupé (ex: race condition au restart),
+    # on attend jusqu'à 5 secondes avant de lever l'exception.
+    last_err = None
+    for attempt in range(10):
+        try:
+            _server = _ReuseAddrHTTPServer((host, port), _Handler)
+            break
+        except OSError as e:
+            last_err = e
+            if attempt < 9:
+                print(f"[Dashboard] Port {port} occupé (tentative {attempt + 1}/10), nouvelle tentative dans 0.5s...", flush=True)
+                time.sleep(0.5)
+            else:
+                raise OSError(f"[Dashboard] Impossible de démarrer sur le port {port} après 10 tentatives : {last_err}") from last_err
+
+    if _ready_event is not None:
+        _ready_event.set()
+
     _server.serve_forever()
 
 
@@ -16918,29 +16421,37 @@ def _restart_server() -> None:
     import subprocess
     
     # Get the current script that was used to launch
-    script_path = _BASE_DIR.parent.parent / "scripts" / "run_dashboard.py"
+    script_path = _BASE_DIR / "scripts" / "run_dashboard.py"
     
     print(f"[Dashboard] Restarting server... Script: {script_path}")
     
     if script_path.exists():
         python_exe = sys.executable
-        
+        # Conserver les args de lancement (ex: --native) pour que la fenêtre pywebview réapparaisse
+        extra_args = [a for a in sys.argv[1:] if a not in ("--granian", "--fast")]
+        if not extra_args:
+            extra_args = ["--native"]  # défaut : mode fenêtre native
+
         # On Windows, use subprocess.Popen to start new process, then exit current
         if sys.platform == 'win32':
-            # Start new process detached
+            # IMPORTANT: arrêter le serveur AVANT de spawner le nouveau processus
+            # pour libérer le port 8766. Sans ça, le nouveau processus ne peut pas
+            # binder le port et son thread daemon crashe silencieusement.
+            stop_dashboard_server()
+            time.sleep(0.8)  # Laisser le temps à l'OS de libérer le port
+            # CREATE_NEW_CONSOLE seul — DETACHED_PROCESS est incompatible avec CREATE_NEW_CONSOLE
             subprocess.Popen(
-                [python_exe, str(script_path)],
-                creationflags=subprocess.CREATE_NEW_CONSOLE | subprocess.DETACHED_PROCESS,
-                close_fds=True
+                [python_exe, str(script_path)] + extra_args,
+                creationflags=subprocess.CREATE_NEW_CONSOLE,
             )
-            time.sleep(0.3)
+            time.sleep(0.2)
             # Exit current process
             os._exit(0)
         else:
             # Unix: use execv to replace current process
             stop_dashboard_server()
             time.sleep(0.3)
-            os.execv(python_exe, [python_exe, str(script_path)])
+            os.execv(python_exe, [python_exe, str(script_path)] + extra_args)
     else:
         # Fallback: just stop and let user restart manually
         print(f"[Dashboard] Script not found at {script_path}, stopping only.")
@@ -16968,6 +16479,7 @@ def register(register_hook):
     # Vérifier si Flask est disponible
     try:
         import flask
-        logger.debug(f"Addon-dashboard initialisé (Flask {flask.__version__})")
+        from importlib.metadata import version as _pkg_version
+        logger.debug(f"Addon-dashboard initialisé (Flask {_pkg_version('flask')})")
     except ImportError:
         logger.warning("Flask non installé - Dashboard non disponible")

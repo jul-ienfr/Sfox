@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="foxGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#f97316;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#ea580c;stop-opacity:1" />
+    </linearGradient>
+    <linearGradient id="speedGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" style="stop-color:#3b82f6;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#06b6d4;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+  
+  <!-- Background circle -->
+  <circle cx="32" cy="32" r="30" fill="#1a1a2e"/>
+  
+  <!-- Speed lines -->
+  <path d="M8 28 L20 28" stroke="url(#speedGrad)" stroke-width="3" stroke-linecap="round" opacity="0.8"/>
+  <path d="M5 36 L18 36" stroke="url(#speedGrad)" stroke-width="2" stroke-linecap="round" opacity="0.6"/>
+  <path d="M10 44 L22 44" stroke="url(#speedGrad)" stroke-width="2" stroke-linecap="round" opacity="0.4"/>
+  
+  <!-- Fox head simplified -->
+  <path d="M26 18 L32 12 L38 18 L44 14 L46 28 L44 42 L32 50 L20 42 L18 28 L20 14 Z" fill="url(#foxGrad)"/>
+  
+  <!-- Fox ears -->
+  <path d="M22 22 L26 18 L24 28 Z" fill="#fdba74"/>
+  <path d="M42 22 L38 18 L40 28 Z" fill="#fdba74"/>
+  
+  <!-- Fox face details -->
+  <ellipse cx="27" cy="32" rx="3" ry="4" fill="#1a1a2e"/>
+  <ellipse cx="37" cy="32" rx="3" ry="4" fill="#1a1a2e"/>
+  <circle cx="28" cy="31" r="1" fill="white"/>
+  <circle cx="38" cy="31" r="1" fill="white"/>
+  
+  <!-- Nose -->
+  <ellipse cx="32" cy="40" rx="4" ry="3" fill="#1a1a2e"/>
+  
+  <!-- Snout highlight -->
+  <path d="M28 36 Q32 38 36 36 Q34 42 32 44 Q30 42 28 36 Z" fill="#fed7aa"/>
+</svg>

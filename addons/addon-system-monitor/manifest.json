@@ -1,0 +1,8 @@
+{
+    "name": "addon-system-monitor",
+    "version": "1.0.0",
+    "description": "System monitoring, auto-healing, analytics and cost tracking",
+    "author": "Swiftfox Team",
+    "dependencies": [],
+    "optional_dependencies": ["psutil"]
+}

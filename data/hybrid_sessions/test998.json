@@ -1,0 +1,13 @@
+{
+  "session_id": "test998",
+  "domain": "example.com",
+  "start_url": "https://example.com",
+  "profile_name": "TestProfile",
+  "status": "abandoned",
+  "started_at": "2026-02-18T02:22:42.979598",
+  "last_update": "2026-02-18T02:22:43.064581",
+  "learned_items": [],
+  "steps_to_remove": [],
+  "healing_log": {},
+  "diagnostics": []
+}

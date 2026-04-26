@@ -1,0 +1,77 @@
+{
+  "default_provider": "custom",
+  "task_providers": {
+    "analyze_session": null,
+    "suggest_fix": null,
+    "review_config": null,
+    "chat": null
+  },
+  "providers": {
+    "anthropic": {
+      "api_key": "",
+      "setup_token": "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",
+      "model": "claude-sonnet-4-5-20250929",
+      "max_tokens": 4096
+    },
+    "openai": {
+      "api_key": "",
+      "model": "gpt-4o",
+      "max_tokens": 4096
+    },
+    "gemini": {
+      "api_key": "",
+      "model": "gemini-2.0-flash",
+      "max_tokens": 4096
+    },
+    "mistral": {
+      "api_key": "",
+      "model": "mistral-large-latest",
+      "max_tokens": 4096
+    },
+    "groq": {
+      "api_key": "",
+      "model": "llama-3.3-70b-versatile",
+      "max_tokens": 4096
+    },
+    "openrouter": {
+      "api_key": "",
+      "model": "auto",
+      "max_tokens": 4096
+    },
+    "ollama": {
+      "base_url": "http://localhost:11434",
+      "model": "llama3",
+      "max_tokens": 4096
+    },
+    "custom": {
+      "base_url": "http://127.0.0.1:8045",
+      "api_key": "sk-TEST-FROM-PYTHON",
+      "model": "claude-sonnet-4-6",
+      "max_tokens": 4096,
+      "auth_type": "anthropic",
+      "headers": {}
+    }
+  },
+  "temperature": 0.3,
+  "auto_analyze_sessions": true,
+  "auto_assist_hybrid": true,
+  "optimizations": {
+    "prompt_caching": true,
+    "response_cache_ttl_min": 60,
+    "streaming_chat": true,
+    "auto_downgrade_model": true,
+    "context_compression": true,
+    "vision_mode": "auto",
+    "feedback_loop": true,
+    "consensus_mode": false,
+    "consensus_providers": [],
+    "batch_api": true,
+    "rate_limit_buffer_pct": 20,
+    "retry_fallback_providers": []
+  },
+  "usage": {
+    "total_calls": 0,
+    "total_input_tokens": 0,
+    "total_output_tokens": 0
+  }
+}

@@ -10,3 +10,5 @@ exclude_lines =
     pragma: no cover
     def __repr__
     raise NotImplementedError
+    if sys.platform == "win32"
+    if __name__ == .__main__.

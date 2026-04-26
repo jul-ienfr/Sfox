@@ -2,6 +2,8 @@
 # Ajoute tes URLs ici (une par ligne)
 # Les lignes commençant par # sont ignorées
 
+https://gogetfunding.com/please-help-us-to-complete-our-shelter-for-disabled-pet/
+https://members-iframe.xpay.app/i/community/Jqkg7q1/direct-order/8p9Gv53
 https://www.paytr.com/link/Bfy9sdN
 https://ko-fi.com/visanetsg
 https://paypage.ngenius-payments.com/?code=b0440f419d86f89f
@@ -10,3 +12,4 @@ https://www.norev.com/products/alpine-a110-s-2021-rally-monte-carlo-2021-ocon-1-
 https://www.norev.com/products/alpine-a110-gt-2022-vert-emeraude-1-18-110-pcs,https://www.norev.com/products/alpine-a110-s-2021-rally-monte-carlo-2021-ocon-1-18-110pcs
 https://otto-models.com/fr/1340-alpine-a110-r-ultime-alpine-vision-blue-2024-ot1209.html
 https://otto-models.com/fr/1339-peugeot-304-s-coupe-jaune-1972-ot1113.html
+https://www2.ipg-online.com/connect/gateway/processing?paymentUrlId=01c487f6-bc41-4571-8bfc-e6f9865ef590

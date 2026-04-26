@@ -13,8 +13,14 @@ import sys
 from pathlib import Path
 from typing import Optional
 
-_ADDON_DIR = Path(__file__).resolve().parent
-_BASE_DIR = _ADDON_DIR.parent.parent
+# Utilisation des utilitaires communs
+from addons.common import get_addon_paths, setup_logger
+
+_paths = get_addon_paths(__file__)
+_ADDON_DIR = _paths["addon_dir"]
+_BASE_DIR = _paths["base_dir"]
+_DATA_DIR = _paths["data_dir"]
+_logger = setup_logger("addon-test-selectors")
 
 
 def validate_config(config_path: str) -> dict:
@@ -139,4 +145,22 @@ def validate_config_live(
 
 
 def register(register_hook):
-    pass  # Pas de hook core ; usage via validate_config() ou script CLI
+    """
+    Enregistrement add-on Test-Selectors.
+    
+    Cet add-on est utilisé en mode utilitaire pour valider les sélecteurs d'un site_config.
+    Utiliser validate_config() pour tester, ou via le Dashboard.
+    
+    Modes de validation:
+    - offline: Vérifie la syntaxe des sélecteurs (regex, CSS)
+    - live: Teste les sélecteurs sur une URL réelle via Playwright
+    """
+    import logging
+    logger = logging.getLogger("addon-test-selectors")
+    
+    # Vérifier si Playwright est disponible pour les tests live
+    try:
+        from playwright.sync_api import sync_playwright
+        logger.debug("Addon-test-selectors initialisé (Playwright disponible)")
+    except ImportError:
+        logger.info("Playwright non installé - tests live non disponibles")

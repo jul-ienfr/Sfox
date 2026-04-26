@@ -1,0 +1,8 @@
+{
+    "name": "addon-task-orchestrator",
+    "version": "1.0.0",
+    "description": "Priority-based task orchestration with parallel execution and auto-scaling worker pools",
+    "author": "Swiftfox Team",
+    "dependencies": [],
+    "optional_dependencies": []
+}

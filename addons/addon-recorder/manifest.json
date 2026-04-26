@@ -1,0 +1,19 @@
+{
+  "name": "addon-recorder",
+  "version": "1.0.0",
+  "description": "Site Recorder : enregistrement sessions, conversion en config, galerie",
+  "author": "Camoufox Team",
+  "category": "tools",
+  "priority": 80,
+  "enabled": true,
+  "dependencies": [],
+  "hooks": [],
+  "api_routes": [
+    "/api/recorder/*"
+  ],
+  "settings": {
+    "recordings_dir": "recordings",
+    "auto_cleanup_days": 30,
+    "max_sessions": 100
+  }
+}

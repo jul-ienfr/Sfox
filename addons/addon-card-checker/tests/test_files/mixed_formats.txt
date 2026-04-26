@@ -1,0 +1,23 @@
+# Fichier de test - Formats différents mélangés (cas d'usage réel)
+# Ce fichier simule un export réel où les formats peuvent varier
+
+# Format 1: Standard pipe
+4111111111111111|12|25|123|Jean Dupont
+
+# Format 2: Avec espaces supplémentaires
+5500000000000004 | 06 | 24 | 987 | Marie Martin
+
+# Format 3: Double pipe comme séparateur
+378282246310005||09||26||1234||Pierre Bernard
+
+# Format 4: Sans séparateur explicite (position fixe)
+60111111111111170325789Sophie Petit
+
+# Format 5: CSV avec guillemets
+"4242424242424242","01","26","111","Claire Roux"
+
+# Format 6: Avec tirets dans le numéro
+5555-5555-5555-4444|08|25|222|Marc Lefevre
+
+# Format 7: Avec espaces dans le numéro
+3714 4963 5398 431|12|27|3333|Isabelle Morel

@@ -1,0 +1,22 @@
+{
+  "name": "addon-fingerprint",
+  "version": "1.0.0",
+  "description": "Gestion fingerprints : génération, rotation, tests anti-détection, comparaison",
+  "author": "Camoufox Team",
+  "category": "stealth",
+  "priority": 95,
+  "enabled": true,
+  "dependencies": [],
+  "hooks": [
+    "before_checkout",
+    "on_profile_create"
+  ],
+  "api_routes": [
+    "/api/fingerprint/*"
+  ],
+  "settings": {
+    "rotation_mode": "session",
+    "auto_generate": true,
+    "test_on_generate": false
+  }
+}

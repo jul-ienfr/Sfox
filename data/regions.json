@@ -1,0 +1,181 @@
+{
+  "regions": [
+    {
+      "id": "US",
+      "name": "United States",
+      "display_name": "United States of America",
+      "code": "US",
+      "currency": "USD",
+      "currency_symbol": "$",
+      "timezone": "America/New_York",
+      "languages": ["en"],
+      "psp_preferences": ["stripe", "braintree", "authorize_net", "square", "paypal"],
+      "popular_payment_methods": ["credit_card", "debit_card", "paypal", "apple_pay", "google_pay", "affirm", "afterpay"],
+      "3ds_requirement": "optional",
+      "avg_success_rate": 92.5,
+      "total_sites": 156,
+      "total_tests": 12450,
+      "fraud_risk_level": "medium",
+      "regulatory_framework": "PCI-DSS",
+      "tax_behavior": "exclusive",
+      "countries": ["US"],
+      "active": true
+    },
+    {
+      "id": "EU",
+      "name": "European Union",
+      "display_name": "European Union (EEA)",
+      "code": "EU",
+      "currency": "EUR",
+      "currency_symbol": "€",
+      "timezone": "Europe/Paris",
+      "languages": ["en", "de", "fr", "it", "es", "nl", "pl"],
+      "psp_preferences": ["adyen", "stripe", "mollie", "checkout_com", "klarna"],
+      "popular_payment_methods": ["credit_card", "debit_card", "ideal", "sofort", "giropay", "bancontact", "klarna", "sepa"],
+      "3ds_requirement": "mandatory",
+      "avg_success_rate": 91.8,
+      "total_sites": 234,
+      "total_tests": 18920,
+      "fraud_risk_level": "low",
+      "regulatory_framework": "PSD2/SCA",
+      "tax_behavior": "inclusive",
+      "countries": ["DE", "FR", "IT", "ES", "NL", "BE", "AT", "PT", "IE", "FI", "SE", "DK", "PL", "CZ", "GR"],
+      "sca_exemptions": {
+        "low_value_threshold": 30,
+        "tra_enabled": true,
+        "trusted_beneficiary": true,
+        "recurring_exempt": true
+      },
+      "active": true
+    },
+    {
+      "id": "UK",
+      "name": "United Kingdom",
+      "display_name": "United Kingdom",
+      "code": "UK",
+      "currency": "GBP",
+      "currency_symbol": "£",
+      "timezone": "Europe/London",
+      "languages": ["en"],
+      "psp_preferences": ["worldpay", "adyen", "stripe", "checkout_com", "braintree"],
+      "popular_payment_methods": ["credit_card", "debit_card", "apple_pay", "google_pay", "klarna", "clearpay"],
+      "3ds_requirement": "mandatory",
+      "avg_success_rate": 90.5,
+      "total_sites": 89,
+      "total_tests": 7840,
+      "fraud_risk_level": "medium",
+      "regulatory_framework": "UK-SCA",
+      "tax_behavior": "inclusive",
+      "countries": ["GB"],
+      "sca_exemptions": {
+        "low_value_threshold": 25,
+        "tra_enabled": true,
+        "trusted_beneficiary": true,
+        "recurring_exempt": true
+      },
+      "active": true
+    },
+    {
+      "id": "APAC",
+      "name": "Asia Pacific",
+      "display_name": "Asia Pacific Region",
+      "code": "APAC",
+      "currency": "USD",
+      "currency_symbol": "$",
+      "timezone": "Asia/Singapore",
+      "languages": ["en", "zh", "ja", "ko"],
+      "psp_preferences": ["adyen", "stripe", "worldpay", "square", "paypal"],
+      "popular_payment_methods": ["credit_card", "alipay", "wechat_pay", "grabpay", "paynow", "apple_pay", "google_pay"],
+      "3ds_requirement": "varies",
+      "avg_success_rate": 89.2,
+      "total_sites": 67,
+      "total_tests": 5230,
+      "fraud_risk_level": "medium",
+      "regulatory_framework": "varies",
+      "tax_behavior": "varies",
+      "countries": ["AU", "NZ", "SG", "HK", "JP", "KR", "MY", "TH", "ID", "PH", "VN"],
+      "sub_regions": {
+        "ANZ": {
+          "countries": ["AU", "NZ"],
+          "currency": "AUD",
+          "3ds_requirement": "optional"
+        },
+        "SEA": {
+          "countries": ["SG", "MY", "TH", "ID", "PH", "VN"],
+          "currency": "SGD",
+          "3ds_requirement": "varies"
+        },
+        "NEA": {
+          "countries": ["JP", "KR", "HK"],
+          "currency": "JPY",
+          "3ds_requirement": "optional"
+        }
+      },
+      "active": true
+    },
+    {
+      "id": "CA",
+      "name": "Canada",
+      "display_name": "Canada",
+      "code": "CA",
+      "currency": "CAD",
+      "currency_symbol": "CA$",
+      "timezone": "America/Toronto",
+      "languages": ["en", "fr"],
+      "psp_preferences": ["stripe", "braintree", "adyen", "square", "paypal"],
+      "popular_payment_methods": ["credit_card", "debit_card", "interac", "apple_pay", "google_pay", "paypal"],
+      "3ds_requirement": "optional",
+      "avg_success_rate": 91.2,
+      "total_sites": 45,
+      "total_tests": 3560,
+      "fraud_risk_level": "low",
+      "regulatory_framework": "PIPEDA",
+      "tax_behavior": "exclusive",
+      "countries": ["CA"],
+      "provinces": {
+        "tax_rates": {
+          "ON": 13,
+          "QC": 14.975,
+          "BC": 12,
+          "AB": 5,
+          "SK": 11,
+          "MB": 12,
+          "NS": 15,
+          "NB": 15,
+          "NL": 15,
+          "PE": 15,
+          "NT": 5,
+          "NU": 5,
+          "YT": 5
+        }
+      },
+      "active": true
+    }
+  ],
+  "global_stats": {
+    "total_regions": 5,
+    "total_countries": 45,
+    "total_sites": 591,
+    "total_tests": 48000,
+    "avg_global_success_rate": 91.2,
+    "most_active_region": "EU",
+    "highest_success_region": "US",
+    "last_updated": "2026-02-06T10:00:00Z"
+  },
+  "currency_conversion": {
+    "base": "USD",
+    "rates": {
+      "EUR": 0.92,
+      "GBP": 0.79,
+      "CAD": 1.36,
+      "AUD": 1.53,
+      "JPY": 149.50,
+      "SGD": 1.34,
+      "CHF": 0.88,
+      "SEK": 10.45,
+      "NOK": 10.62,
+      "DKK": 6.88
+    },
+    "last_updated": "2026-02-06T00:00:00Z"
+  }
+}

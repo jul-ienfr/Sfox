@@ -1,0 +1,22 @@
+{
+  "session_id": "16b4e268",
+  "domain": "silent.com",
+  "start_url": "",
+  "profile_name": "",
+  "status": "in_progress",
+  "started_at": "2026-02-23T12:43:55.128719",
+  "last_update": "2026-02-23T12:43:55.131169",
+  "learned_items": [],
+  "steps_to_remove": [],
+  "healing_log": {},
+  "diagnostics": [
+    {
+      "step_name": "failing_step",
+      "phase": "phase_1",
+      "cause": "silent_skip",
+      "detail": "Auto-skip en mode silencieux",
+      "auto_resolved": false,
+      "timestamp": 1771847035129
+    }
+  ]
+}

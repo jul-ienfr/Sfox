@@ -1,0 +1,335 @@
+{
+  "config_version": "1.0",
+  "domains": [
+    "ipg-online.com",
+    "www.ipg-online.com",
+    "www2.ipg-online.com",
+    "test.ipg-online.com"
+  ],
+  "speed_profile": "moyen",
+  "_speed_profile_comment": "Profils disponibles: rapide (geek), moyen (lambda), lent (debutant). IPG Online utilise moyen car gateway bancaire avec controles anti-fraude stricts.",
+  "human_behavior": {
+    "_comment": "Comportement humain simule - gateway bancaire, interactions prudentes",
+    "mouse_steps": 5,
+    "click_duration": 0.15,
+    "typo_rate": 0,
+    "typing_delay": [35, 95],
+    "after_step_delay": [0.3, 0.7],
+    "scroll_before_click": true
+  },
+  "retry": {
+    "_comment": "Nombre de tentatives avant echec",
+    "navigation_max_attempts": 3,
+    "phase_max_attempts": 3,
+    "field_max_attempts": 3,
+    "delay_between_attempts_sec": 3
+  },
+  "execution_settings": {
+    "max_retries": 3,
+    "max_field_retries": 3,
+    "wait_between_phases": 2.0,
+    "wait_after_verify": 1.5,
+    "phase_ready_timeout_ms": 10000,
+    "_phase_ready_comment": "IPG Online est un gateway Java (jsessionid), les pages sont plus lentes a charger",
+    "log_mode": "ALL",
+    "check_errors_per_field": false,
+    "check_errors_after_verify": true,
+    "digit_keywords": [
+      "card",
+      "cvv",
+      "cvm",
+      "expiry",
+      "cardNumber"
+    ],
+    "final_phase_wait": {
+      "enabled": true,
+      "wait_seconds": 12,
+      "network_idle_timeout_ms": 20000,
+      "confirmation_timeout_ms": 15000,
+      "_comment": "Attente longue car 3DS peut prendre du temps sur IPG",
+      "confirmation_selectors": [
+        "[class*='confirmation']",
+        "[class*='success']",
+        "[class*='approved']",
+        "[class*='resultado']",
+        "[class*='result']",
+        "[class*='receipt']",
+        "td:has-text('Aprobada')",
+        "td:has-text('Approved')"
+      ]
+    },
+    "start_condition": {
+      "selector": "input[name='paymentBrand'], input[type='radio'][name*='payment'], img[src*='brands']",
+      "wait_after_visible": 2
+    },
+    "error_handlers": [
+      {
+        "trigger_text": "Transacción rechazada",
+        "target_field": null,
+        "fatal_if_match": true,
+        "check_timing": "after_verify"
+      },
+      {
+        "trigger_text": "Transaction declined",
+        "target_field": null,
+        "fatal_if_match": true,
+        "check_timing": "after_verify"
+      },
+      {
+        "trigger_text": "Declined",
+        "target_field": null,
+        "fatal_if_match": true,
+        "check_timing": "after_verify"
+      },
+      {
+        "trigger_text": "Rechazada",
+        "target_field": null,
+        "fatal_if_match": true,
+        "check_timing": "after_verify"
+      },
+      {
+        "trigger_text": "Invalid card",
+        "target_field": "card_number",
+        "fatal_if_match": true,
+        "check_timing": "after_verify"
+      },
+      {
+        "trigger_text": "Tarjeta inválida",
+        "target_field": "card_number",
+        "fatal_if_match": true,
+        "check_timing": "after_verify"
+      },
+      {
+        "trigger_text": "no válido",
+        "target_field": null,
+        "fatal_if_match": true,
+        "check_timing": "after_verify"
+      },
+      {
+        "trigger_text": "error",
+        "target_field": null,
+        "fatal_if_match": true,
+        "check_timing": "after_verify"
+      },
+      {
+        "trigger_text": "Session expired",
+        "target_field": null,
+        "fatal_if_match": true,
+        "check_timing": "before_phase"
+      },
+      {
+        "trigger_text": "sesión ha expirado",
+        "target_field": null,
+        "fatal_if_match": true,
+        "check_timing": "before_phase"
+      }
+    ]
+  },
+  "settings": {
+    "_comment": "IPG Online est un gateway pur (pas de panier/livraison), seulement paiement",
+    "use_full_country_name": false
+  },
+  "phases_order": [
+    "phase_1_payment_selection",
+    "phase_2_card_details",
+    "phase_3_confirmation"
+  ],
+  "injection_phases": {
+    "phase_1_payment_selection": [
+      "select_card_brand",
+      "screenshot_after_phase_1",
+      "continue_button"
+    ],
+    "phase_2_card_details": [
+      "cardholder_name",
+      "card_number",
+      "expiry_month",
+      "expiry_year",
+      "cvv",
+      "screenshot_after_phase_2",
+      "submit_payment"
+    ],
+    "phase_3_confirmation": [
+      "screenshot_after_phase_3",
+      "screenshot_after_phase_3_result"
+    ]
+  },
+  "selectors": {
+    "select_card_brand": {
+      "_comment": "Selection de la marque de carte (Visa, MC, Amex, Diners, Discover). Radio buttons sur la page paymentSelection.",
+      "selector": "input[type='radio'][name='paymentBrand'][value='VISA']",
+      "selector_alt": [
+        "input[type='radio'][name='paymentBrand'][value='MASTERCARD']",
+        "input[name='paymentBrand']",
+        "input[type='radio'][value='VISA']",
+        "input[type='radio'][value='V']",
+        "td img[alt='VISA'] ~ input[type='radio']",
+        "label:has(img[src*='VISA']) input[type='radio']",
+        "a:has(img[src*='VISA'])",
+        "img[src*='VISA']"
+      ],
+      "interaction": "button",
+      "wait_before": 1.5,
+      "wait_after": 1.0,
+      "skip_if_not_found": false
+    },
+    "continue_button": {
+      "_comment": "Bouton 'Continuar' sur la page de selection de paiement",
+      "selector": "input[type='submit'][value='Continuar']",
+      "selector_alt": [
+        "button:has-text('Continuar')",
+        "input[type='submit'][value='Continue']",
+        "button:has-text('Continue')",
+        "a:has-text('Continuar')",
+        "input[type='button'][value='Continuar']",
+        "#continueButton",
+        "input.btn[value='Continuar']",
+        "form input[type='submit']"
+      ],
+      "interaction": "button",
+      "execute_in_order": true,
+      "wait_after": 5,
+      "_wait_after_comment": "Navigation vers la page de saisie carte, attente chargement page Java"
+    },
+    "cardholder_name": {
+      "_comment": "Nom/prenom du titulaire - souvent pre-rempli par le gateway IPG. Injecter seulement si le champ est vide.",
+      "selector": "input[name='bname']",
+      "selector_alt": [
+        "input[name='cardholderName']",
+        "input[id='bname']",
+        "input[id='cardholderName']",
+        "input[name='ccname']",
+        "input[autocomplete='cc-name']",
+        "input[placeholder*='ardholder']",
+        "input[placeholder*='itular']"
+      ],
+      "interaction": "type",
+      "skip_if_prefilled": true,
+      "wait_before": 2.0,
+      "wait_after": 0.5,
+      "verify_as": "text"
+    },
+    "card_number": {
+      "_comment": "Numero de carte bancaire",
+      "selector": "input[name='cardNumber']",
+      "selector_alt": [
+        "input[id='cardNumber']",
+        "input[name='cardnumber']",
+        "input[name='pan']",
+        "input[autocomplete='cc-number']",
+        "input[placeholder*='Card number']",
+        "input[placeholder*='Número de tarjeta']",
+        "input[type='tel'][name*='card']"
+      ],
+      "interaction": "type",
+      "verify_as": "digits_only",
+      "wait_after": 0.5
+    },
+    "expiry_month": {
+      "_comment": "Mois d'expiration - dropdown select sur IPG",
+      "selector": "select[name='expMonth']",
+      "selector_alt": [
+        "select[name='expiryMonth']",
+        "select[id='expMonth']",
+        "select[id='expiryMonth']",
+        "select[name='ccMonth']",
+        "select[autocomplete='cc-exp-month']",
+        "select[name*='month']"
+      ],
+      "interaction": "dropdown",
+      "wait_after": 0.5
+    },
+    "expiry_year": {
+      "_comment": "Annee d'expiration - dropdown select sur IPG",
+      "selector": "select[name='expYear']",
+      "selector_alt": [
+        "select[name='expiryYear']",
+        "select[id='expYear']",
+        "select[id='expiryYear']",
+        "select[name='ccYear']",
+        "select[autocomplete='cc-exp-year']",
+        "select[name*='year']"
+      ],
+      "interaction": "dropdown",
+      "wait_after": 0.5
+    },
+    "cvv": {
+      "_comment": "Code de verification (CVM dans IPG = Card Verification Method)",
+      "selector": "input[name='cvm']",
+      "selector_alt": [
+        "input[name='cvv']",
+        "input[name='cvc']",
+        "input[name='cvv2']",
+        "input[id='cvm']",
+        "input[id='cvv']",
+        "input[autocomplete='cc-csc']",
+        "input[placeholder*='CVV']",
+        "input[placeholder*='CVC']",
+        "input[placeholder*='CVM']",
+        "input[type='password'][name*='cv']"
+      ],
+      "interaction": "type",
+      "verify_as": "digits_only",
+      "wait_after": 0.5
+    },
+    "submit_payment": {
+      "_comment": "Bouton de soumission du paiement sur la page card details",
+      "selector": "input[type='submit'][value='Pagar']",
+      "selector_alt": [
+        "input[type='submit'][value='Submit']",
+        "input[type='submit'][value='Pay']",
+        "button:has-text('Pagar')",
+        "button:has-text('Submit')",
+        "button:has-text('Pay')",
+        "input[type='submit'][value='Enviar']",
+        "input.btn[type='submit']",
+        "#submitButton",
+        "form input[type='submit']"
+      ],
+      "interaction": "button",
+      "execute_in_order": true,
+      "wait_after": 10,
+      "_wait_after_comment": "Attente longue apres soumission: traitement bancaire + possible redirection 3DS"
+    },
+    "screenshot_after_phase_1": {
+      "interaction": "screenshot",
+      "wait": 2,
+      "filename_suffix": "phase_1_payment_selection"
+    },
+    "screenshot_after_phase_2": {
+      "interaction": "screenshot",
+      "wait": 3,
+      "filename_suffix": "phase_2_card_details"
+    },
+    "screenshot_after_phase_3": {
+      "interaction": "screenshot",
+      "wait": 8,
+      "_comment": "Attente longue pour le resultat du paiement (3DS, traitement bancaire)",
+      "filename_suffix": "phase_3_result"
+    },
+    "screenshot_after_phase_3_result": {
+      "interaction": "screenshot",
+      "wait": 10,
+      "filename_suffix": "phase_3_final_result"
+    }
+  },
+  "payment_methods": {
+    "_comment": "Methodes de paiement supportees par ce gateway IPG Online",
+    "credit_card": {
+      "type": "credit_card",
+      "brands": ["visa", "mastercard", "amex", "diners", "discover"],
+      "3ds_required": true
+    }
+  },
+  "field_transforms": {
+    "_comment": "IPG utilise des dropdowns pour expiry (MM et YYYY), pas un champ texte combine",
+    "expiry_month": {
+      "format": "MM",
+      "source": "expiry_month"
+    },
+    "expiry_year": {
+      "format": "YYYY",
+      "source": "expiry_year"
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "name": "addon-analytics",
+  "version": "1.0.0",
+  "description": "Analytics avancé : stats, KPIs, graphiques, heatmaps, tendances",
+  "author": "Camoufox Team",
+  "category": "analytics",
+  "priority": 100,
+  "enabled": true,
+  "dependencies": ["addon-monitoring"],
+  "hooks": [
+    "on_checkout_complete",
+    "on_checkout_failed"
+  ],
+  "api_routes": [
+    "/api/analytics/*"
+  ],
+  "settings": {
+    "retention_days": 90,
+    "auto_refresh_interval": 30,
+    "default_period": "7d"
+  }
+}

@@ -1,0 +1,224 @@
+{% extends "base.html" %}
+{% block title %}Card Checker{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='addons/card-checker/css/card-checker.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="cc-section">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="cc-section-title">
+            <i class="fas fa-credit-card"></i>
+            Card Checker
+        </h2>
+        <div class="btn-group">
+            <button id="cc-import-btn" class="cc-btn cc-btn-primary">
+                <i class="fas fa-upload"></i> Import Cards
+            </button>
+            <button id="cc-start-test-btn" class="cc-btn cc-btn-success">
+                <i class="fas fa-play"></i> Start Test
+            </button>
+            <button class="cc-btn cc-btn-info" onclick="CardChecker.showExportDialog()">
+                <i class="fas fa-download"></i> Export
+            </button>
+            <button class="cc-btn cc-btn-warning" onclick="CardChecker.showAdvancedPanel()">
+                <i class="fas fa-cogs"></i> Advanced
+            </button>
+            <button id="cc-refresh-btn" class="cc-btn cc-btn-outline">
+                <i class="fas fa-sync"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="cc-stats-grid">
+        <div class="cc-stat-card">
+            <div class="stat-icon primary">
+                <i class="fas fa-vial"></i>
+            </div>
+            <div class="stat-value" id="cc-stat-total">0</div>
+            <div class="stat-label">Total Tests</div>
+        </div>
+        <div class="cc-stat-card">
+            <div class="stat-icon success">
+                <i class="fas fa-check-circle"></i>
+            </div>
+            <div class="stat-value" id="cc-stat-success">0</div>
+            <div class="stat-label">Successful</div>
+        </div>
+        <div class="cc-stat-card">
+            <div class="stat-icon danger">
+                <i class="fas fa-times-circle"></i>
+            </div>
+            <div class="stat-value" id="cc-stat-failed">0</div>
+            <div class="stat-label">Failed</div>
+        </div>
+        <div class="cc-stat-card">
+            <div class="stat-icon warning">
+                <i class="fas fa-percentage"></i>
+            </div>
+            <div class="stat-value" id="cc-stat-rate">0%</div>
+            <div class="stat-label">Success Rate</div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Left Column: Cards Table -->
+        <div class="col-lg-8">
+            <div class="cc-cards-table">
+                <div class="table-header">
+                    <h5 class="table-title">
+                        <i class="fas fa-database"></i> Cards
+                        <span class="badge badge-secondary ml-2">
+                            <span id="cc-selected-count">0</span> selected
+                        </span>
+                    </h5>
+                    <div class="cc-filters">
+                        <div class="filter-group">
+                            <label>Status:</label>
+                            <select class="cc-filter" name="status">
+                                <option value="">All</option>
+                                <option value="pending">Pending</option>
+                                <option value="success">Success</option>
+                                <option value="failed">Failed</option>
+                                <option value="blocked">Blocked</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label>Type:</label>
+                            <select class="cc-filter" name="type">
+                                <option value="">All</option>
+                                <option value="visa">Visa</option>
+                                <option value="mastercard">Mastercard</option>
+                                <option value="amex">Amex</option>
+                                <option value="discover">Discover</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label>BIN:</label>
+                            <input type="text" class="cc-filter" name="bin" placeholder="Filter by BIN" style="width: 100px;">
+                        </div>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th style="width: 40px;">
+                                    <input type="checkbox" id="cc-select-all">
+                                </th>
+                                <th>Card Number</th>
+                                <th>Expiry</th>
+                                <th>Type</th>
+                                <th>BIN</th>
+                                <th>Status</th>
+                                <th>Tests/Success</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="cc-cards-tbody">
+                            <tr>
+                                <td colspan="8" class="text-center py-4 text-muted">
+                                    <i class="fas fa-spinner fa-spin"></i> Loading...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Recent Results -->
+            <div class="cc-cards-table mt-4">
+                <div class="table-header">
+                    <h5 class="table-title">
+                        <i class="fas fa-history"></i> Recent Results
+                    </h5>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm mb-0">
+                        <thead>
+                            <tr>
+                                <th>Card</th>
+                                <th>Site</th>
+                                <th>Status</th>
+                                <th>Error</th>
+                                <th>Duration</th>
+                            </tr>
+                        </thead>
+                        <tbody id="cc-results-tbody">
+                            <tr>
+                                <td colspan="5" class="text-center py-3 text-muted">
+                                    No results yet
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Column: Session & Charts -->
+        <div class="col-lg-4">
+            <!-- Current Session -->
+            <div class="cc-session-card mb-4">
+                <h5 class="card-title">
+                    <i class="fas fa-tasks"></i> Current Session
+                </h5>
+                <div id="cc-session-status">
+                    <div class="text-center py-4 text-muted">
+                        <i class="fas fa-pause-circle fa-3x mb-3"></i>
+                        <p>No active session</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Timeline Chart -->
+            <div class="cc-chart-card">
+                <h6 class="chart-title">
+                    <i class="fas fa-chart-line"></i> Test Timeline (7 days)
+                </h6>
+                <div class="cc-chart-container">
+                    <canvas id="cc-timeline-chart"></canvas>
+                </div>
+            </div>
+
+            <!-- Error Distribution -->
+            <div class="cc-chart-card">
+                <h6 class="chart-title">
+                    <i class="fas fa-chart-pie"></i> Error Distribution
+                </h6>
+                <div class="cc-chart-container">
+                    <canvas id="cc-error-chart"></canvas>
+                </div>
+            </div>
+
+            <!-- Live Logs -->
+            <div class="cc-chart-card">
+                <h6 class="chart-title d-flex justify-content-between align-items-center">
+                    <span><i class="fas fa-terminal"></i> Live Logs</span>
+                    <div>
+                        <button class="btn btn-sm btn-outline-success" onclick="CardChecker.startLiveLogs()" title="Start">
+                            <i class="fas fa-play"></i>
+                        </button>
+                        <button class="btn btn-sm btn-outline-danger" onclick="CardChecker.stopLiveLogs()" title="Stop">
+                            <i class="fas fa-stop"></i>
+                        </button>
+                    </div>
+                </h6>
+                <div id="cc-live-logs" class="cc-live-logs">
+                    <div class="text-center text-muted py-3">
+                        <i class="fas fa-terminal"></i> Click play to start live logs
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+<script src="{{ url_for('static', filename='addons/card-checker/js/card-checker.js') }}"></script>
+{% endblock %}

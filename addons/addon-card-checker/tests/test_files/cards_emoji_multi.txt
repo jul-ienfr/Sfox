@@ -1,0 +1,40 @@
+# Fichier de test - Format Emoji KV avec multi-blocs
+
+# Bloc 1 - Carte Visa
+💳|4111111111111111
+📅|12/25
+📅|2025
+🔒|123
+👤|Jean Dupont
+🏠|123 Rue de la Paix
+🏙️|Paris
+📮|75001
+🌍|France
+📞|+33123456789
+📧|jean.dupont@example.com
+
+# Bloc 2 - Carte Mastercard
+💳|5500000000000004
+📅|06/24
+📅|2024
+🔒|987
+👤|Marie Martin
+🏠|45 Avenue des Champs
+🏙️|Paris
+📮|75008
+🌍|France
+📞|+33612345678
+📧|marie.martin@example.com
+
+# Bloc 3 - Carte American Express
+💳|378282246310005
+📅|09/26
+📅|2026
+🔒|1234
+👤|Pierre Bernard
+🏠|78 Boulevard Haussmann
+🏙️|Paris
+📮|75009
+🌍|France
+📞|+33787654321
+📧|pierre.bernard@example.com

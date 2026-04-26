@@ -9,8 +9,14 @@ import json
 from pathlib import Path
 from typing import Dict, List, Tuple
 
-_ADDON_DIR = Path(__file__).resolve().parent
-_BASE_DIR = _ADDON_DIR.parent.parent
+# Utilisation des utilitaires communs
+from addons.common import get_addon_paths, setup_logger
+
+_paths = get_addon_paths(__file__)
+_ADDON_DIR = _paths["addon_dir"]
+_BASE_DIR = _paths["base_dir"]
+_DATA_DIR = _paths["data_dir"]
+_logger = setup_logger("addon-lint")
 
 
 def lint_config(config_path: str) -> Tuple[bool, List[str]]:
@@ -48,5 +54,33 @@ def lint_config(config_path: str) -> Tuple[bool, List[str]]:
     return ok, messages
 
 
+def lint_all_configs() -> Dict[str, Tuple[bool, List[str]]]:
+    """Lint tous les site_config dans le dossier site_configs/."""
+    results = {}
+    configs_dir = _BASE_DIR / "site_configs"
+    
+    if not configs_dir.exists():
+        return {"error": (False, [f"Dossier {configs_dir} introuvable"])}
+    
+    for config_path in configs_dir.glob("*.json"):
+        if config_path.name.startswith("_"):
+            continue  # Ignorer les fichiers temporaires
+        ok, messages = lint_config(str(config_path))
+        results[config_path.name] = (ok, messages)
+    
+    return results
+
+
 def register(register_hook):
-    pass
+    """
+    Enregistrement add-on Lint.
+    
+    Cet add-on est utilisé en mode utilitaire via lint_config() ou lint_all_configs().
+    Peut être invoqué automatiquement par le dashboard ou en CLI.
+    """
+    import logging
+    logger = logging.getLogger("addon-lint")
+    
+    # Optionnel: lint automatique au chargement si configuré
+    # (désactivé par défaut pour performance)
+    logger.debug("Addon-lint initialisé (mode utilitaire)")

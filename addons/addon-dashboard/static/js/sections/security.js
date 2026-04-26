@@ -1,24 +1,70 @@
 /**
  * Security Dashboard Section - Dashboard Integration
- * Gestion de la sécurité: détection de menaces, authentification, permissions
+ * Gestion de la sécurité: authentification JWT, rôles, permissions, audit log
+ * 
+ * Hérite de SectionBase pour les fonctionnalités communes
  */
 
-export class SecuritySection {
+class SecuritySection extends SectionBase {
     constructor(container) {
-        this.container = container;
+        super(container, 'security', {
+            autoRefresh: true,
+            refreshInterval: 30000
+        });
         this.config = {};
         this.threats = [];
         this.auditLogs = [];
-        this.refreshInterval = null;
+        this.users = [];
+        this.currentUser = null;
     }
 
     async init() {
+        await this.checkAuth();
         await this.render();
+        await this.loadData();
+        this.setupEventListeners();
+        
+        if (this.options.autoRefresh) {
+            this.startAutoRefresh();
+        }
+    }
+
+    /**
+     * Charge toutes les données
+     */
+    async loadData() {
         await this.loadConfig();
         await this.loadSecurityStatus();
         await this.loadThreats();
-        this.setupEventListeners();
-        this.startAutoRefresh();
+    }
+
+    /**
+     * Vérifie si l'utilisateur est authentifié
+     */
+    async checkAuth() {
+        const token = localStorage.getItem('auth_token');
+        if (!token) {
+            this.currentUser = null;
+            return;
+        }
+
+        try {
+            const response = await fetch('/api/auth/me', {
+                headers: {
+                    'Authorization': `Bearer ${token}`
+                }
+            });
+            const data = await response.json();
+            if (data.authenticated) {
+                this.currentUser = data.user;
+            } else {
+                localStorage.removeItem('auth_token');
+                this.currentUser = null;
+            }
+        } catch (error) {
+            console.error('Auth check error:', error);
+            this.currentUser = null;
+        }
     }
 
     async render() {
@@ -34,6 +80,13 @@ export class SecuritySection {
                             <button class="btn-primary" id="toggle-security">
                                 <i class="icon-power"></i> <span id="security-status">Désactivé</span>
                             </button>
+                        </div>
+                    </div>
+
+                    <!-- Auth Status Panel -->
+                    <div class="auth-status-panel">
+                        <div id="auth-content">
+                            ${this.currentUser ? this.renderUserInfo() : this.renderLoginForm()}
                         </div>
                     </div>
 
@@ -147,6 +200,9 @@ export class SecuritySection {
                         <button class="btn-primary" id="save-security-features">💾 Sauvegarder les Paramètres</button>
                     </div>
 
+                    <!-- User Management (Admin only) -->
+                    ${this.currentUser?.role === 'admin' ? this.renderUserManagement() : ''}
+
                     <!-- Threats Detection -->
                     <div class="threats-panel">
                         <div class="subsection-header">
@@ -238,6 +294,143 @@ export class SecuritySection {
                             </form>
                         </div>
                     </div>
+
+                    <!-- User Modal (for create/edit) -->
+                    <div id="user-modal" class="modal hidden">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h4 id="user-modal-title">Créer un utilisateur</h4>
+                                <button class="modal-close" id="close-user-modal">&times;</button>
+                            </div>
+                            <form id="user-form">
+                                <input type="hidden" name="user_id" id="edit-user-id">
+                                <div class="form-group">
+                                    <label>Nom d'utilisateur</label>
+                                    <input type="text" name="username" id="user-username" required placeholder="username" minlength="3">
+                                </div>
+                                <div class="form-group">
+                                    <label>Mot de passe <span id="password-hint">(min 4 caractères)</span></label>
+                                    <input type="password" name="password" id="user-password" placeholder="••••••••" minlength="4">
+                                </div>
+                                <div class="form-group">
+                                    <label>Email (optionnel)</label>
+                                    <input type="email" name="email" id="user-email" placeholder="email@example.com">
+                                </div>
+                                <div class="form-group">
+                                    <label>Rôle</label>
+                                    <select name="role" id="user-role" required>
+                                        <option value="viewer">Lecteur (lecture seule)</option>
+                                        <option value="operator">Opérateur (peut lancer des checkouts)</option>
+                                        <option value="admin">Administrateur (accès complet)</option>
+                                    </select>
+                                </div>
+                                <div class="modal-actions">
+                                    <button type="button" class="btn-secondary" id="cancel-user">Annuler</button>
+                                    <button type="submit" class="btn-primary">💾 Enregistrer</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Change Password Modal -->
+                    <div id="password-modal" class="modal hidden">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h4>Changer le mot de passe</h4>
+                                <button class="modal-close" id="close-password-modal">&times;</button>
+                            </div>
+                            <form id="password-form">
+                                <div class="form-group">
+                                    <label>Mot de passe actuel</label>
+                                    <input type="password" name="current_password" id="current-password" required>
+                                </div>
+                                <div class="form-group">
+                                    <label>Nouveau mot de passe</label>
+                                    <input type="password" name="new_password" id="new-password" required minlength="4">
+                                </div>
+                                <div class="form-group">
+                                    <label>Confirmer le nouveau mot de passe</label>
+                                    <input type="password" name="confirm_password" id="confirm-password" required minlength="4">
+                                </div>
+                                <div class="modal-actions">
+                                    <button type="button" class="btn-secondary" id="cancel-password">Annuler</button>
+                                    <button type="submit" class="btn-primary">💾 Changer</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    /**
+     * Render login form
+     */
+    renderLoginForm() {
+        return `
+            <div class="login-panel">
+                <div class="login-header">
+                    <h4>🔐 Connexion</h4>
+                </div>
+                <form id="login-form">
+                    <div class="form-group">
+                        <label>Nom d'utilisateur</label>
+                        <input type="text" name="username" id="login-username" required placeholder="admin" autocomplete="username">
+                    </div>
+                    <div class="form-group">
+                        <label>Mot de passe</label>
+                        <input type="password" name="password" id="login-password" required placeholder="••••••••" autocomplete="current-password">
+                    </div>
+                    <div id="login-error" class="error-message hidden"></div>
+                    <button type="submit" class="btn-primary btn-full">🔑 Se Connecter</button>
+                </form>
+                <div class="login-hint">
+                    <small>Par défaut: admin / admin</small>
+                </div>
+            </div>
+        `;
+    }
+
+    /**
+     * Render user info when logged in
+     */
+    renderUserInfo() {
+        const roleLabels = {
+            'admin': '👑 Administrateur',
+            'operator': '⚙️ Opérateur',
+            'viewer': '👁️ Lecteur'
+        };
+        
+        return `
+            <div class="user-info-panel">
+                <div class="user-avatar">
+                    <span class="avatar-icon">👤</span>
+                </div>
+                <div class="user-details">
+                    <div class="user-name">${this.escapeHtml(this.currentUser.username)}</div>
+                    <div class="user-role">${roleLabels[this.currentUser.role] || this.currentUser.role}</div>
+                </div>
+                <div class="user-actions">
+                    <button class="btn-secondary btn-sm" id="change-password-btn">🔑 Mot de passe</button>
+                    <button class="btn-danger btn-sm" id="logout-btn">🚪 Déconnexion</button>
+                </div>
+            </div>
+        `;
+    }
+
+    /**
+     * Render user management panel (admin only)
+     */
+    renderUserManagement() {
+        return `
+            <div class="user-management-panel">
+                <div class="subsection-header">
+                    <h4>👥 Gestion des Utilisateurs</h4>
+                    <button class="btn-primary" id="add-user-btn">➕ Nouvel Utilisateur</button>
+                </div>
+                <div class="users-list" id="users-list">
+                    <div class="loading">Chargement...</div>
                 </div>
             </div>
         `;
@@ -245,8 +438,7 @@ export class SecuritySection {
 
     async loadConfig() {
         try {
-            const response = await fetch('/api/security/config');
-            const data = await response.json();
+            const data = await this.apiGet('/api/security/config');
             this.config = data.config || {};
             this.updateSecurityStatus();
             this.populateFeatures();
@@ -257,7 +449,7 @@ export class SecuritySection {
 
     populateFeatures() {
         Object.keys(this.config).forEach(key => {
-            const checkbox = document.getElementById(key);
+            const checkbox = this.$(`#${key}`);
             if (checkbox && checkbox.type === 'checkbox') {
                 checkbox.checked = this.config[key];
             }
@@ -265,7 +457,7 @@ export class SecuritySection {
     }
 
     updateSecurityStatus() {
-        const status = document.getElementById('security-status');
+        const status = this.$('#security-status');
         if (status) {
             status.textContent = this.config.active ? 'Activé' : 'Désactivé';
         }
@@ -273,8 +465,7 @@ export class SecuritySection {
 
     async loadSecurityStatus() {
         try {
-            const response = await fetch('/api/security/status');
-            const data = await response.json();
+            const data = await this.apiGet('/api/security/status');
             this.updateSecurityLevel(data);
             this.updateStats(data);
         } catch (error) {
@@ -286,10 +477,16 @@ export class SecuritySection {
         const score = data.security_score || 0;
         const level = this.getSecurityLevel(score);
         
-        document.getElementById('security-level-value').textContent = level.label;
-        document.getElementById('security-score').textContent = score + '/100';
-        document.getElementById('security-level-bar').style.width = score + '%';
-        document.getElementById('security-level-bar').className = 'level-fill ' + level.class;
+        const levelValue = this.$('#security-level-value');
+        const scoreElem = this.$('#security-score');
+        const levelBar = this.$('#security-level-bar');
+        
+        if (levelValue) levelValue.textContent = level.label;
+        if (scoreElem) scoreElem.textContent = score + '/100';
+        if (levelBar) {
+            levelBar.style.width = score + '%';
+            levelBar.className = 'level-fill ' + level.class;
+        }
     }
 
     getSecurityLevel(score) {
@@ -301,16 +498,20 @@ export class SecuritySection {
     }
 
     updateStats(data) {
-        document.getElementById('threats-blocked').textContent = data.threats_blocked || 0;
-        document.getElementById('access-attempts').textContent = data.access_attempts || 0;
-        document.getElementById('active-connections').textContent = data.active_connections || 0;
-        document.getElementById('vulnerabilities').textContent = data.vulnerabilities || 0;
+        const threatsBlocked = this.$('#threats-blocked');
+        const accessAttempts = this.$('#access-attempts');
+        const activeConnections = this.$('#active-connections');
+        const vulnerabilities = this.$('#vulnerabilities');
+        
+        if (threatsBlocked) threatsBlocked.textContent = data.threats_blocked || 0;
+        if (accessAttempts) accessAttempts.textContent = data.access_attempts || 0;
+        if (activeConnections) activeConnections.textContent = data.active_connections || 0;
+        if (vulnerabilities) vulnerabilities.textContent = data.vulnerabilities || 0;
     }
 
     async loadThreats() {
         try {
-            const response = await fetch('/api/security/threats');
-            const data = await response.json();
+            const data = await this.apiGet('/api/security/threats');
             this.threats = data.threats || [];
             this.renderThreats();
         } catch (error) {
@@ -319,8 +520,10 @@ export class SecuritySection {
     }
 
     renderThreats() {
-        const list = document.getElementById('threats-list');
-        const filter = document.getElementById('threats-filter')?.value || 'all';
+        const list = this.$('#threats-list');
+        if (!list) return;
+        
+        const filter = this.$('#threats-filter')?.value || 'all';
 
         let filtered = this.threats;
         if (filter !== 'all') {
@@ -338,11 +541,11 @@ export class SecuritySection {
                     ${this.getThreatIcon(threat.severity)}
                 </div>
                 <div class="threat-content">
-                    <div class="threat-title">${threat.title}</div>
-                    <div class="threat-description">${threat.description}</div>
+                    <div class="threat-title">${this.escapeHtml(threat.title)}</div>
+                    <div class="threat-description">${this.escapeHtml(threat.description)}</div>
                     <div class="threat-meta">
-                        <span class="threat-source">Source: ${threat.source || 'N/A'}</span>
-                        <span class="threat-time">${new Date(threat.detected_at).toLocaleString('fr-FR')}</span>
+                        <span class="threat-source">Source: ${this.escapeHtml(threat.source || 'N/A')}</span>
+                        <span class="threat-time">${this.formatDate(threat.detected_at)}</span>
                     </div>
                 </div>
                 <div class="threat-actions">
@@ -369,8 +572,7 @@ export class SecuritySection {
 
     async loadAuthLogs() {
         try {
-            const response = await fetch('/api/security/auth-logs?limit=20');
-            const data = await response.json();
+            const data = await this.apiGet('/api/security/auth-logs?limit=20');
             this.renderAuthLogs(data.logs || []);
         } catch (error) {
             console.error('Erreur chargement logs auth:', error);
@@ -378,7 +580,8 @@ export class SecuritySection {
     }
 
     renderAuthLogs(logs) {
-        const list = document.getElementById('auth-logs-list');
+        const list = this.$('#auth-logs-list');
+        if (!list) return;
 
         if (logs.length === 0) {
             list.innerHTML = '<div class="empty-state">Aucun log d\'authentification</div>';
@@ -389,9 +592,9 @@ export class SecuritySection {
             <div class="auth-log-item ${log.success ? 'success' : 'failed'}">
                 <div class="log-icon">${log.success ? '✅' : '❌'}</div>
                 <div class="log-content">
-                    <div class="log-user">${log.username || 'Inconnu'}</div>
-                    <div class="log-ip">IP: ${log.ip_address}</div>
-                    <div class="log-time">${new Date(log.timestamp).toLocaleString('fr-FR')}</div>
+                    <div class="log-user">${this.escapeHtml(log.username || 'Inconnu')}</div>
+                    <div class="log-ip">IP: ${this.escapeHtml(log.ip_address || 'N/A')}</div>
+                    <div class="log-time">${this.formatDate(log.timestamp)}</div>
                 </div>
                 <div class="log-status">
                     <span class="status-badge ${log.success ? 'success' : 'failed'}">
@@ -402,10 +605,67 @@ export class SecuritySection {
         `).join('');
     }
 
+    async loadUsers() {
+        if (this.currentUser?.role !== 'admin') return;
+        
+        const token = localStorage.getItem('auth_token');
+        try {
+            const response = await fetch('/api/security/users', {
+                headers: {
+                    'Authorization': `Bearer ${token}`
+                }
+            });
+            const data = await response.json();
+            this.users = data.users || [];
+            this.renderUsers();
+        } catch (error) {
+            console.error('Erreur chargement utilisateurs:', error);
+        }
+    }
+
+    renderUsers() {
+        const list = this.$('#users-list');
+        if (!list) return;
+
+        if (this.users.length === 0) {
+            list.innerHTML = '<div class="empty-state">Aucun utilisateur</div>';
+            return;
+        }
+
+        const roleLabels = {
+            'admin': '👑 Admin',
+            'operator': '⚙️ Opérateur',
+            'viewer': '👁️ Lecteur'
+        };
+
+        list.innerHTML = this.users.map(user => `
+            <div class="user-item ${user.active ? '' : 'inactive'}">
+                <div class="user-avatar-small">👤</div>
+                <div class="user-info">
+                    <div class="user-name">${this.escapeHtml(user.username)}</div>
+                    <div class="user-meta">
+                        <span class="user-role-badge ${user.role}">${roleLabels[user.role] || user.role}</span>
+                        ${user.email ? `<span class="user-email">${this.escapeHtml(user.email)}</span>` : ''}
+                        ${user.last_login ? `<span class="user-last-login">Dernière connexion: ${this.formatDate(user.last_login, { hour: undefined, minute: undefined })}</span>` : ''}
+                    </div>
+                </div>
+                <div class="user-actions">
+                    <button class="btn-secondary btn-sm" data-action="edit-user" data-user-id="${user.id}">
+                        ✏️ Modifier
+                    </button>
+                    ${user.username !== this.currentUser?.username ? `
+                        <button class="btn-danger btn-sm" data-action="delete-user" data-user-id="${user.id}">
+                            🗑️ Supprimer
+                        </button>
+                    ` : ''}
+                </div>
+            </div>
+        `).join('');
+    }
+
     async loadIPLists() {
         try {
-            const response = await fetch('/api/security/ip-lists');
-            const data = await response.json();
+            const data = await this.apiGet('/api/security/ip-lists');
             this.renderIPList('whitelist', data.whitelist || []);
             this.renderIPList('blacklist', data.blacklist || []);
         } catch (error) {
@@ -414,7 +674,8 @@ export class SecuritySection {
     }
 
     renderIPList(listType, ips) {
-        const list = document.getElementById(listType);
+        const list = this.$(`#${listType}`);
+        if (!list) return;
 
         if (ips.length === 0) {
             list.innerHTML = `<div class="empty-state">Aucune IP en ${listType === 'whitelist' ? 'liste blanche' : 'liste noire'}</div>`;
@@ -423,9 +684,9 @@ export class SecuritySection {
 
         list.innerHTML = ips.map(entry => `
             <div class="ip-item">
-                <div class="ip-address">${entry.ip}</div>
-                <div class="ip-reason">${entry.reason || 'Aucune raison'}</div>
-                <div class="ip-date">Ajoutée: ${new Date(entry.added_at).toLocaleDateString('fr-FR')}</div>
+                <div class="ip-address">${this.escapeHtml(entry.ip)}</div>
+                <div class="ip-reason">${this.escapeHtml(entry.reason || 'Aucune raison')}</div>
+                <div class="ip-date">Ajoutée: ${this.formatDate(entry.added_at, { hour: undefined, minute: undefined })}</div>
                 <button class="btn-danger btn-sm" data-action="remove-ip" data-ip="${entry.ip}" data-list="${listType}">
                     🗑️
                 </button>
@@ -435,8 +696,7 @@ export class SecuritySection {
 
     async loadRecommendations() {
         try {
-            const response = await fetch('/api/security/recommendations');
-            const data = await response.json();
+            const data = await this.apiGet('/api/security/recommendations');
             this.renderRecommendations(data.recommendations || []);
         } catch (error) {
             console.error('Erreur chargement recommandations:', error);
@@ -444,7 +704,8 @@ export class SecuritySection {
     }
 
     renderRecommendations(recommendations) {
-        const list = document.getElementById('recommendations-list');
+        const list = this.$('#recommendations-list');
+        if (!list) return;
 
         if (recommendations.length === 0) {
             list.innerHTML = '<div class="empty-state">✅ Tout est conforme</div>';
@@ -455,8 +716,8 @@ export class SecuritySection {
             <div class="recommendation-item ${rec.priority}">
                 <div class="rec-icon">💡</div>
                 <div class="rec-content">
-                    <div class="rec-title">${rec.title}</div>
-                    <div class="rec-description">${rec.description}</div>
+                    <div class="rec-title">${this.escapeHtml(rec.title)}</div>
+                    <div class="rec-description">${this.escapeHtml(rec.description)}</div>
                 </div>
                 <div class="rec-priority">
                     <span class="priority-badge ${rec.priority}">${rec.priority}</span>
@@ -466,73 +727,121 @@ export class SecuritySection {
     }
 
     setupEventListeners() {
+        // Login form
+        this.$('#login-form')?.addEventListener('submit', (e) => {
+            e.preventDefault();
+            this.handleLogin();
+        });
+
+        // Logout button
+        this.$('#logout-btn')?.addEventListener('click', () => {
+            this.handleLogout();
+        });
+
+        // Change password button
+        this.$('#change-password-btn')?.addEventListener('click', () => {
+            this.showPasswordModal();
+        });
+
+        // Password form
+        this.$('#password-form')?.addEventListener('submit', (e) => {
+            e.preventDefault();
+            this.handleChangePassword();
+        });
+
+        // Close password modal
+        this.$('#close-password-modal')?.addEventListener('click', () => {
+            this.hidePasswordModal();
+        });
+        this.$('#cancel-password')?.addEventListener('click', () => {
+            this.hidePasswordModal();
+        });
+
         // Toggle security
-        document.getElementById('toggle-security')?.addEventListener('click', () => {
+        this.$('#toggle-security')?.addEventListener('click', () => {
             this.toggleSecurity();
         });
 
         // Security scan
-        document.getElementById('security-scan')?.addEventListener('click', () => {
+        this.$('#security-scan')?.addEventListener('click', () => {
             this.runSecurityScan();
         });
 
         // Save features
-        document.getElementById('save-security-features')?.addEventListener('click', () => {
+        this.$('#save-security-features')?.addEventListener('click', () => {
             this.saveFeatures();
         });
 
         // Refresh threats
-        document.getElementById('refresh-threats')?.addEventListener('click', () => {
+        this.$('#refresh-threats')?.addEventListener('click', () => {
             this.loadThreats();
         });
 
         // Refresh auth logs
-        document.getElementById('refresh-auth-logs')?.addEventListener('click', () => {
+        this.$('#refresh-auth-logs')?.addEventListener('click', () => {
             this.loadAuthLogs();
         });
 
         // Threats filter
-        document.getElementById('threats-filter')?.addEventListener('change', () => {
+        this.$('#threats-filter')?.addEventListener('change', () => {
             this.renderThreats();
         });
 
         // IP tabs
-        this.container.querySelectorAll('.ip-tab').forEach(tab => {
+        this.$$('.ip-tab').forEach(tab => {
             tab.addEventListener('click', (e) => {
                 this.switchIPTab(e.target.dataset.tab);
             });
         });
 
         // Add IP
-        document.getElementById('add-ip-btn')?.addEventListener('click', () => {
+        this.$('#add-ip-btn')?.addEventListener('click', () => {
             this.showIPModal();
         });
 
         // Close IP modal
-        document.getElementById('close-ip-modal')?.addEventListener('click', () => {
+        this.$('#close-ip-modal')?.addEventListener('click', () => {
             this.hideIPModal();
         });
 
-        document.getElementById('cancel-ip')?.addEventListener('click', () => {
+        this.$('#cancel-ip')?.addEventListener('click', () => {
             this.hideIPModal();
         });
 
         // IP form
-        document.getElementById('ip-form')?.addEventListener('submit', (e) => {
+        this.$('#ip-form')?.addEventListener('submit', (e) => {
             e.preventDefault();
             this.addIP();
         });
 
-        // Threat actions
-        this.container.addEventListener('click', (e) => {
-            const action = e.target.closest('[data-action]');
-            if (!action) return;
+        // Add user button
+        this.$('#add-user-btn')?.addEventListener('click', () => {
+            this.showUserModal();
+        });
 
-            const threatId = action.dataset.threatId;
-            const ip = action.dataset.ip;
-            const listType = action.dataset.list;
+        // Close user modal
+        this.$('#close-user-modal')?.addEventListener('click', () => {
+            this.hideUserModal();
+        });
+        this.$('#cancel-user')?.addEventListener('click', () => {
+            this.hideUserModal();
+        });
 
-            switch (action.dataset.action) {
+        // User form
+        this.$('#user-form')?.addEventListener('submit', (e) => {
+            e.preventDefault();
+            this.handleUserSubmit();
+        });
+
+        // Action delegation using inherited delegate method
+        this.delegate('click', '[data-action]', (e, target) => {
+            const action = target.dataset.action;
+            const threatId = target.dataset.threatId;
+            const ip = target.dataset.ip;
+            const listType = target.dataset.list;
+            const userId = target.dataset.userId;
+
+            switch (action) {
                 case 'block':
                     this.blockThreat(threatId);
                     break;
@@ -542,6 +851,12 @@ export class SecuritySection {
                 case 'remove-ip':
                     this.removeIP(ip, listType);
                     break;
+                case 'edit-user':
+                    this.editUser(userId);
+                    break;
+                case 'delete-user':
+                    this.deleteUser(userId);
+                    break;
             }
         });
 
@@ -549,45 +864,271 @@ export class SecuritySection {
         this.loadAuthLogs();
         this.loadIPLists();
         this.loadRecommendations();
+        if (this.currentUser?.role === 'admin') {
+            this.loadUsers();
+        }
     }
 
-    switchIPTab(tabName) {
-        this.container.querySelectorAll('.ip-tab').forEach(t => t.classList.remove('active'));
-        this.container.querySelector(`[data-tab="${tabName}"]`)?.classList.add('active');
+    // ==================== Authentication ====================
 
-        this.container.querySelectorAll('.ip-list').forEach(l => l.classList.remove('active'));
-        document.getElementById(tabName)?.classList.add('active');
+    async handleLogin() {
+        const username = this.$('#login-username').value;
+        const password = this.$('#login-password').value;
+        const errorDiv = this.$('#login-error');
+
+        try {
+            const data = await this.apiPost('/api/auth/login', { username, password });
+
+            if (data.authenticated) {
+                localStorage.setItem('auth_token', data.token);
+                this.currentUser = data.user;
+                this.showSuccess('Connexion réussie');
+                // Re-render the page to show user info and admin features
+                await this.render();
+                this.setupEventListeners();
+                await this.loadSecurityStatus();
+            } else {
+                if (errorDiv) {
+                    errorDiv.textContent = data.error || 'Identifiants invalides';
+                    errorDiv.classList.remove('hidden');
+                }
+            }
+        } catch (error) {
+            console.error('Erreur login:', error);
+            if (errorDiv) {
+                errorDiv.textContent = 'Erreur de connexion au serveur';
+                errorDiv.classList.remove('hidden');
+            }
+        }
+    }
+
+    async handleLogout() {
+        const token = localStorage.getItem('auth_token');
+        
+        try {
+            await fetch('/api/auth/logout', {
+                method: 'POST',
+                headers: { 
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`
+                },
+                body: JSON.stringify({})
+            });
+        } catch (error) {
+            console.error('Erreur logout:', error);
+        }
+
+        localStorage.removeItem('auth_token');
+        this.currentUser = null;
+        this.showInfo('Déconnexion réussie');
+        
+        // Re-render to show login form
+        await this.render();
+        this.setupEventListeners();
+    }
+
+    showPasswordModal() {
+        this.$('#password-modal')?.classList.remove('hidden');
+        this.$('#password-form')?.reset();
+    }
+
+    hidePasswordModal() {
+        this.$('#password-modal')?.classList.add('hidden');
+    }
+
+    async handleChangePassword() {
+        const currentPassword = this.$('#current-password').value;
+        const newPassword = this.$('#new-password').value;
+        const confirmPassword = this.$('#confirm-password').value;
+        const token = localStorage.getItem('auth_token');
+
+        if (newPassword !== confirmPassword) {
+            this.showToastError('Les mots de passe ne correspondent pas');
+            return;
+        }
+
+        try {
+            const response = await fetch('/api/auth/change-password', {
+                method: 'POST',
+                headers: { 
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`
+                },
+                body: JSON.stringify({
+                    current_password: currentPassword,
+                    new_password: newPassword
+                })
+            });
+
+            const data = await response.json();
+
+            if (data.success) {
+                this.hidePasswordModal();
+                this.showSuccess('Mot de passe modifié');
+            } else {
+                this.showToastError(data.error || 'Erreur');
+            }
+        } catch (error) {
+            console.error('Erreur changement mot de passe:', error);
+            this.showToastError('Erreur serveur');
+        }
+    }
+
+    // ==================== User Management ====================
+
+    showUserModal(user = null) {
+        const modal = this.$('#user-modal');
+        const title = this.$('#user-modal-title');
+        const form = this.$('#user-form');
+        const passwordInput = this.$('#user-password');
+        const passwordHint = this.$('#password-hint');
+        
+        form?.reset();
+        
+        if (user) {
+            // Edit mode
+            title.textContent = 'Modifier l\'utilisateur';
+            this.$('#edit-user-id').value = user.id;
+            this.$('#user-username').value = user.username;
+            this.$('#user-username').disabled = true;
+            this.$('#user-email').value = user.email || '';
+            this.$('#user-role').value = user.role;
+            passwordInput.required = false;
+            passwordHint.textContent = '(laisser vide pour ne pas changer)';
+        } else {
+            // Create mode
+            title.textContent = 'Créer un utilisateur';
+            this.$('#edit-user-id').value = '';
+            this.$('#user-username').disabled = false;
+            passwordInput.required = true;
+            passwordHint.textContent = '(min 4 caractères)';
+        }
+        
+        modal?.classList.remove('hidden');
+    }
+
+    hideUserModal() {
+        this.$('#user-modal')?.classList.add('hidden');
+        this.$('#user-username').disabled = false;
+    }
+
+    async handleUserSubmit() {
+        const userId = this.$('#edit-user-id').value;
+        const username = this.$('#user-username').value;
+        const password = this.$('#user-password').value;
+        const email = this.$('#user-email').value;
+        const role = this.$('#user-role').value;
+        const token = localStorage.getItem('auth_token');
+
+        try {
+            let response;
+            
+            if (userId) {
+                // Update existing user
+                const updateData = { role, email };
+                if (password) updateData.password = password;
+                
+                response = await fetch(`/api/security/users/${userId}/update`, {
+                    method: 'POST',
+                    headers: { 
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify(updateData)
+                });
+            } else {
+                // Create new user
+                response = await fetch('/api/auth/register', {
+                    method: 'POST',
+                    headers: { 
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({ username, password, role, email })
+                });
+            }
+
+            const data = await response.json();
+
+            if (data.success) {
+                this.hideUserModal();
+                await this.loadUsers();
+                this.showSuccess(userId ? 'Utilisateur modifié' : 'Utilisateur créé');
+            } else {
+                this.showToastError(data.error || 'Erreur');
+            }
+        } catch (error) {
+            console.error('Erreur gestion utilisateur:', error);
+            this.showToastError('Erreur serveur');
+        }
+    }
+
+    editUser(userId) {
+        const user = this.users.find(u => u.id == userId);
+        if (user) {
+            this.showUserModal(user);
+        }
+    }
+
+    async deleteUser(userId) {
+        if (!confirm('Supprimer cet utilisateur ?')) return;
+        
+        const token = localStorage.getItem('auth_token');
+        
+        try {
+            const response = await fetch(`/api/security/users/${userId}/delete`, {
+                method: 'POST',
+                headers: { 
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`
+                }
+            });
+
+            const data = await response.json();
+
+            if (data.success) {
+                await this.loadUsers();
+                this.showSuccess('Utilisateur supprimé');
+            } else {
+                this.showToastError(data.error || 'Erreur');
+            }
+        } catch (error) {
+            console.error('Erreur suppression utilisateur:', error);
+            this.showToastError('Erreur serveur');
+        }
+    }
+
+    // ==================== IP & Threats ====================
+
+    switchIPTab(tabName) {
+        this.$$('.ip-tab').forEach(t => t.classList.remove('active'));
+        this.$(`[data-tab="${tabName}"]`)?.classList.add('active');
+
+        this.$$('.ip-list').forEach(l => l.classList.remove('active'));
+        this.$(`#${tabName}`)?.classList.add('active');
     }
 
     showIPModal() {
-        document.getElementById('ip-modal').classList.remove('hidden');
+        this.$('#ip-modal')?.classList.remove('hidden');
     }
 
     hideIPModal() {
-        document.getElementById('ip-modal').classList.add('hidden');
-        document.getElementById('ip-form').reset();
+        this.$('#ip-modal')?.classList.add('hidden');
+        this.$('#ip-form')?.reset();
     }
 
     async addIP() {
-        const form = document.getElementById('ip-form');
-        const formData = new FormData(form);
-        const data = Object.fromEntries(formData);
+        const form = this.$('#ip-form');
+        const data = this.getFormData(form);
 
         try {
-            const response = await fetch('/api/security/ip-lists', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(data)
-            });
-
-            if (response.ok) {
-                this.hideIPModal();
-                await this.loadIPLists();
-                this.showToast('IP ajoutée', 'success');
-            }
+            await this.apiPost('/api/security/ip-lists', data);
+            this.hideIPModal();
+            await this.loadIPLists();
+            this.showSuccess('IP ajoutée');
         } catch (error) {
             console.error('Erreur ajout IP:', error);
-            this.showToast('Erreur ajout IP', 'error');
+            this.showToastError('Erreur ajout IP');
         }
     }
 
@@ -595,14 +1136,9 @@ export class SecuritySection {
         if (!confirm(`Retirer ${ip} de la ${listType === 'whitelist' ? 'liste blanche' : 'liste noire'} ?`)) return;
 
         try {
-            const response = await fetch(`/api/security/ip-lists/${listType}/${ip}`, {
-                method: 'DELETE'
-            });
-
-            if (response.ok) {
-                await this.loadIPLists();
-                this.showToast('IP retirée', 'success');
-            }
+            await this.apiDelete(`/api/security/ip-lists/${listType}/${ip}`);
+            await this.loadIPLists();
+            this.showSuccess('IP retirée');
         } catch (error) {
             console.error('Erreur suppression IP:', error);
         }
@@ -612,38 +1148,31 @@ export class SecuritySection {
         const isActive = this.config.active;
 
         try {
-            const response = await fetch('/api/security/toggle', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ active: !isActive })
-            });
-
-            if (response.ok) {
-                this.config.active = !isActive;
-                this.updateSecurityStatus();
-                this.showToast(`Sécurité ${isActive ? 'désactivée' : 'activée'}`, 'success');
-            }
+            await this.apiPost('/api/security/toggle', { active: !isActive });
+            this.config.active = !isActive;
+            this.updateSecurityStatus();
+            this.showSuccess(`Sécurité ${isActive ? 'désactivée' : 'activée'}`);
         } catch (error) {
             console.error('Erreur toggle security:', error);
         }
     }
 
     async runSecurityScan() {
-        const btn = document.getElementById('security-scan');
+        const btn = this.$('#security-scan');
+        if (!btn) return;
+        
         btn.disabled = true;
         btn.innerHTML = '<i class="icon-spinner"></i> Scan en cours...';
 
         try {
-            const response = await fetch('/api/security/scan', { method: 'POST' });
-            if (response.ok) {
-                await this.loadSecurityStatus();
-                await this.loadThreats();
-                await this.loadRecommendations();
-                this.showToast('Scan terminé', 'success');
-            }
+            await this.apiPost('/api/security/scan', {});
+            await this.loadSecurityStatus();
+            await this.loadThreats();
+            await this.loadRecommendations();
+            this.showSuccess('Scan terminé');
         } catch (error) {
             console.error('Erreur scan:', error);
-            this.showToast('Erreur scan', 'error');
+            this.showToastError('Erreur scan');
         } finally {
             btn.disabled = false;
             btn.innerHTML = '<i class="icon-shield"></i> Scanner';
@@ -652,36 +1181,24 @@ export class SecuritySection {
 
     async saveFeatures() {
         const features = {};
-        this.container.querySelectorAll('.feature-toggle input[type="checkbox"]').forEach(cb => {
+        this.$$('.feature-toggle input[type="checkbox"]').forEach(cb => {
             features[cb.name] = cb.checked;
         });
 
         try {
-            const response = await fetch('/api/security/features', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(features)
-            });
-
-            if (response.ok) {
-                this.showToast('Paramètres sauvegardés', 'success');
-            }
+            await this.apiPost('/api/security/features', features);
+            this.showSuccess('Paramètres sauvegardés');
         } catch (error) {
             console.error('Erreur sauvegarde features:', error);
-            this.showToast('Erreur sauvegarde', 'error');
+            this.showToastError('Erreur sauvegarde');
         }
     }
 
     async blockThreat(threatId) {
         try {
-            const response = await fetch(`/api/security/threats/${threatId}/block`, {
-                method: 'POST'
-            });
-
-            if (response.ok) {
-                await this.loadThreats();
-                this.showToast('Menace bloquée', 'success');
-            }
+            await this.apiPost(`/api/security/threats/${threatId}/block`, {});
+            await this.loadThreats();
+            this.showSuccess('Menace bloquée');
         } catch (error) {
             console.error('Erreur blocage menace:', error);
         }
@@ -689,34 +1206,19 @@ export class SecuritySection {
 
     async dismissThreat(threatId) {
         try {
-            const response = await fetch(`/api/security/threats/${threatId}/dismiss`, {
-                method: 'POST'
-            });
-
-            if (response.ok) {
-                await this.loadThreats();
-                this.showToast('Menace ignorée', 'success');
-            }
+            await this.apiPost(`/api/security/threats/${threatId}/dismiss`, {});
+            await this.loadThreats();
+            this.showSuccess('Menace ignorée');
         } catch (error) {
             console.error('Erreur dismiss menace:', error);
         }
     }
 
-    startAutoRefresh() {
-        this.refreshInterval = setInterval(() => {
-            this.loadSecurityStatus();
-            this.loadThreats();
-        }, 30000);
-    }
-
-    showToast(message, type = 'info') {
-        console.log(`[${type}] ${message}`);
-    }
-
-    destroy() {
-        if (this.refreshInterval) {
-            clearInterval(this.refreshInterval);
-        }
+    /**
+     * Nettoyage (surcharge de SectionBase)
+     */
+    onDestroy() {
+        // L'auto-refresh est géré par SectionBase.destroy()
     }
 }
 

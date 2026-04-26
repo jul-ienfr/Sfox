@@ -764,9 +764,140 @@ class SandboxSection {
         }
     }
 
-    viewTestDetails(testId) {
-        // TODO: Implémenter la vue détaillée d'un test
-        alert(`Détails du test ${testId} - À implémenter`);
+    async viewTestDetails(testId) {
+        try {
+            // Récupérer les détails du test depuis l'API
+            const response = await fetch(`/api/sandbox/test/${testId}`);
+            const data = await response.json();
+            
+            if (data.error) {
+                alert(`Erreur: ${data.error}`);
+                return;
+            }
+            
+            const test = data.test || data;
+            
+            // Créer le modal
+            const modal = document.createElement('div');
+            modal.className = 'modal';
+            modal.id = 'test-details-modal';
+            modal.innerHTML = `
+                <div class="modal-backdrop" onclick="document.getElementById('test-details-modal').remove()"></div>
+                <div class="modal-content" style="max-width: 700px;">
+                    <div class="modal-header">
+                        <h3>📋 Détails du test</h3>
+                        <button class="btn-icon" onclick="document.getElementById('test-details-modal').remove()">✕</button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="test-details-grid">
+                            <div class="detail-row">
+                                <span class="detail-label">ID:</span>
+                                <span class="detail-value">${test.test_id || testId}</span>
+                            </div>
+                            <div class="detail-row">
+                                <span class="detail-label">Type:</span>
+                                <span class="detail-value">${test.type || 'N/A'}</span>
+                            </div>
+                            <div class="detail-row">
+                                <span class="detail-label">Statut:</span>
+                                <span class="badge badge-${test.status === 'success' ? 'success' : test.status === 'running' ? 'warning' : 'danger'}">
+                                    ${test.status || 'N/A'}
+                                </span>
+                            </div>
+                            <div class="detail-row">
+                                <span class="detail-label">Configuration:</span>
+                                <span class="detail-value">${test.config || test.config_name || 'N/A'}</span>
+                            </div>
+                            <div class="detail-row">
+                                <span class="detail-label">Profil:</span>
+                                <span class="detail-value">${test.profile || 'N/A'}</span>
+                            </div>
+                            <div class="detail-row">
+                                <span class="detail-label">Démarré:</span>
+                                <span class="detail-value">${test.started_at ? new Date(test.started_at).toLocaleString('fr-FR') : 'N/A'}</span>
+                            </div>
+                            <div class="detail-row">
+                                <span class="detail-label">Terminé:</span>
+                                <span class="detail-value">${test.ended_at ? new Date(test.ended_at).toLocaleString('fr-FR') : 'En cours...'}</span>
+                            </div>
+                            <div class="detail-row">
+                                <span class="detail-label">Durée:</span>
+                                <span class="detail-value">${test.duration_seconds ? test.duration_seconds.toFixed(2) + 's' : 'N/A'}</span>
+                            </div>
+                        </div>
+                        
+                        ${test.phases_completed ? `
+                        <div class="detail-section">
+                            <h4>Phases complétées</h4>
+                            <ul class="phases-list">
+                                ${test.phases_completed.map(p => `<li>✓ ${p}</li>`).join('')}
+                            </ul>
+                        </div>
+                        ` : ''}
+                        
+                        ${test.errors && test.errors.length > 0 ? `
+                        <div class="detail-section">
+                            <h4>Erreurs</h4>
+                            <div class="errors-list">
+                                ${test.errors.map(e => `<div class="error-item">❌ ${e}</div>`).join('')}
+                            </div>
+                        </div>
+                        ` : ''}
+                        
+                        ${test.log && test.log.length > 0 ? `
+                        <div class="detail-section">
+                            <h4>Journal</h4>
+                            <div class="test-log" style="max-height: 200px; overflow-y: auto;">
+                                ${test.log.map(l => `<div class="log-entry">${l}</div>`).join('')}
+                            </div>
+                        </div>
+                        ` : ''}
+                        
+                        ${test.result ? `
+                        <div class="detail-section">
+                            <h4>Résultat</h4>
+                            <pre class="result-json">${JSON.stringify(test.result, null, 2)}</pre>
+                        </div>
+                        ` : ''}
+                    </div>
+                    <div class="modal-footer">
+                        <button class="btn btn-secondary" onclick="document.getElementById('test-details-modal').remove()">Fermer</button>
+                    </div>
+                </div>
+            `;
+            
+            // Supprimer l'ancien modal s'il existe
+            const oldModal = document.getElementById('test-details-modal');
+            if (oldModal) oldModal.remove();
+            
+            // Ajouter le style du modal si nécessaire
+            if (!document.getElementById('test-details-style')) {
+                const style = document.createElement('style');
+                style.id = 'test-details-style';
+                style.textContent = `
+                    .test-details-grid { display: grid; gap: 0.75rem; }
+                    .detail-row { display: flex; gap: 1rem; align-items: center; padding: 0.5rem 0; border-bottom: 1px solid var(--border-color); }
+                    .detail-label { font-weight: 600; min-width: 120px; color: var(--text-secondary); }
+                    .detail-value { color: var(--text-primary); }
+                    .detail-section { margin-top: 1.5rem; }
+                    .detail-section h4 { font-size: 0.9rem; margin-bottom: 0.75rem; color: var(--text-primary); }
+                    .phases-list { margin: 0; padding-left: 1.5rem; }
+                    .phases-list li { margin-bottom: 0.25rem; color: var(--success); }
+                    .errors-list { background: rgba(239, 68, 68, 0.1); padding: 0.75rem; border-radius: 8px; }
+                    .error-item { margin-bottom: 0.5rem; color: var(--danger); }
+                    .log-entry { font-family: monospace; font-size: 0.8rem; padding: 0.25rem 0; border-bottom: 1px solid var(--border-color); }
+                    .result-json { background: var(--bg-tertiary); padding: 1rem; border-radius: 8px; font-size: 0.8rem; overflow-x: auto; }
+                `;
+                document.head.appendChild(style);
+            }
+            
+            document.body.appendChild(modal);
+            modal.style.display = 'flex';
+            
+        } catch (error) {
+            console.error('Erreur chargement détails test:', error);
+            alert(`Erreur lors du chargement des détails: ${error.message}`);
+        }
     }
 
     // ========================================================================

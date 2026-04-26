@@ -1,0 +1,18 @@
+{
+  "id": "addon-email",
+  "name": "Email Manager",
+  "version": "1.0.0",
+  "description": "Generic email management with IMAP, OAuth, and parsing capabilities",
+  "author": "Camoufox Team",
+  "category": "integration",
+  "dependencies": [],
+  "optional_dependencies": ["addon-notifications"],
+  "hooks": ["on_checkout_success", "on_checkout_failure"],
+  "api_prefix": "/api/email",
+  "settings": {
+    "enabled": true,
+    "default_provider": "imap",
+    "check_interval_seconds": 60,
+    "max_emails_per_check": 50
+  }
+}

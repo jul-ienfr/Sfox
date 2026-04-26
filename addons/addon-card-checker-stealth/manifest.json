@@ -1,0 +1,24 @@
+{
+    "name": "addon-card-checker-stealth",
+    "version": "1.0.0",
+    "description": "Anti-detection and pre-warming module for Card Checker",
+    "author": "Camoufox Team",
+    "tier": 1,
+    "dependencies": ["addon-card-checker"],
+    "provides": {
+        "features": [
+            "pre_warming",
+            "fingerprint_rotation",
+            "behavioral_simulation",
+            "anti_detection"
+        ]
+    },
+    "settings": {
+        "enabled": true,
+        "pre_warming_enabled": true,
+        "pre_warming_duration_ms": 5000,
+        "rotate_fingerprint": true,
+        "simulate_human": true,
+        "random_delays": true
+    }
+}

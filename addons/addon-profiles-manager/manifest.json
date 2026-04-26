@@ -1,0 +1,23 @@
+{
+  "name": "addon-profiles-manager",
+  "version": "1.0.0",
+  "description": "Gestion des profils : CRUD, import/export, tags, favoris, bulk edit",
+  "author": "Camoufox Team",
+  "category": "profiles",
+  "priority": 100,
+  "enabled": true,
+  "dependencies": [],
+  "hooks": [
+    "on_profile_create",
+    "on_profile_update",
+    "on_profile_delete"
+  ],
+  "api_routes": [
+    "/api/profiles/*"
+  ],
+  "settings": {
+    "profiles_dir": "profiles",
+    "auto_backup": true,
+    "validate_on_save": true
+  }
+}

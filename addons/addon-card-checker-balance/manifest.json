@@ -1,0 +1,25 @@
+{
+    "name": "addon-card-checker-balance",
+    "version": "1.0.0",
+    "description": "Balance discovery module for Card Checker",
+    "author": "Camoufox Team",
+    "tier": 1,
+    "dependencies": ["addon-card-checker"],
+    "provides": {
+        "features": [
+            "balance_discovery",
+            "binary_search",
+            "partial_approval",
+            "balance_api"
+        ]
+    },
+    "settings": {
+        "enabled": true,
+        "method": "binary_search",
+        "min_amount": 0.01,
+        "max_amount": 10000,
+        "precision": 0.01,
+        "max_attempts": 20,
+        "use_partial_approval": true
+    }
+}

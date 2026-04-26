@@ -1,0 +1,40 @@
+{
+  "cards": [
+    {
+      "payment": {
+        "card": {
+          "number": "4111111111111111",
+          "expiry": {
+            "month": "12",
+            "year": "25"
+          },
+          "security": {
+            "cvv": "123"
+          }
+        },
+        "holder": {
+          "name": "Jean Dupont",
+          "email": "jean.dupont@example.com"
+        }
+      }
+    },
+    {
+      "payment": {
+        "card": {
+          "number": "5500000000000004",
+          "expiry": {
+            "month": "06",
+            "year": "24"
+          },
+          "security": {
+            "cvv": "987"
+          }
+        },
+        "holder": {
+          "name": "Marie Martin",
+          "email": "marie.martin@example.com"
+        }
+      }
+    }
+  ]
+}

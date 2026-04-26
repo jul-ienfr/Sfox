@@ -1,0 +1,189 @@
+[
+  {
+    "id": "profile_001",
+    "card_id": "card_001",
+    "profile_name": "Test Profile FR",
+    "identity": {
+      "first_name": "Jean",
+      "last_name": "Dupont",
+      "email": "jean.dupont@test.fr",
+      "phone": "+33612345678",
+      "address": {
+        "street": "15 Rue de la Paix",
+        "city": "Paris",
+        "postal_code": "75001",
+        "country": "France"
+      }
+    },
+    "payment": {},
+    "created_at": "2026-01-15T08:00:00Z",
+    "auto_generated": true,
+    "strategy": "realistic",
+    "metadata": {
+      "country": "FR",
+      "preferred_cards": [
+        "card_001",
+        "card_002",
+        "card_010"
+      ],
+      "usage_count": 12,
+      "success_rate": 0.83,
+      "last_used": "2026-02-06T10:30:00Z",
+      "notes": "Profil principal pour tests FR"
+    }
+  },
+  {
+    "id": "profile_002",
+    "card_id": "card_003",
+    "profile_name": "US Premium",
+    "identity": {
+      "first_name": "John",
+      "last_name": "Smith",
+      "email": "john.smith@testmail.com",
+      "phone": "+12025551234",
+      "address": {
+        "street": "123 Main Street",
+        "city": "New York",
+        "state": "NY",
+        "postal_code": "10001",
+        "country": "United States"
+      }
+    },
+    "payment": {},
+    "created_at": "2026-01-20T14:00:00Z",
+    "auto_generated": true,
+    "strategy": "realistic",
+    "metadata": {
+      "country": "US",
+      "preferred_cards": [
+        "card_003",
+        "card_005"
+      ],
+      "usage_count": 8,
+      "success_rate": 0.75,
+      "last_used": "2026-02-05T18:45:00Z",
+      "notes": "Pour sites US avec Amex"
+    }
+  },
+  {
+    "id": "profile_003",
+    "card_id": "card_004",
+    "profile_name": "UK Standard",
+    "identity": {
+      "first_name": "James",
+      "last_name": "Wilson",
+      "email": "j.wilson@testuk.co.uk",
+      "phone": "+447700900123",
+      "address": {
+        "street": "42 Oxford Street",
+        "city": "London",
+        "postal_code": "W1D 1BS",
+        "country": "United Kingdom"
+      }
+    },
+    "payment": {},
+    "created_at": "2026-01-25T10:00:00Z",
+    "auto_generated": true,
+    "strategy": "realistic",
+    "metadata": {
+      "country": "GB",
+      "preferred_cards": [
+        "card_004",
+        "card_008"
+      ],
+      "usage_count": 5,
+      "success_rate": 0.6,
+      "last_used": "2026-02-04T12:00:00Z",
+      "notes": "Profil UK - cartes souvent dead"
+    }
+  },
+  {
+    "id": "profile_004",
+    "card_id": "card_006",
+    "profile_name": "DE Business",
+    "identity": {
+      "first_name": "Hans",
+      "last_name": "Müller",
+      "email": "hans.mueller@testde.de",
+      "phone": "+491521234567",
+      "address": {
+        "street": "Hauptstraße 10",
+        "city": "Berlin",
+        "postal_code": "10115",
+        "country": "Germany"
+      }
+    },
+    "payment": {},
+    "created_at": "2026-02-01T09:00:00Z",
+    "auto_generated": true,
+    "strategy": "realistic",
+    "metadata": {
+      "country": "DE",
+      "preferred_cards": [
+        "card_006",
+        "card_009",
+        "card_012"
+      ],
+      "usage_count": 3,
+      "success_rate": 1.0,
+      "last_used": "2026-02-06T11:30:00Z",
+      "notes": "Nouveau profil allemand"
+    }
+  },
+  {
+    "id": "profile_005",
+    "card_id": "card_007",
+    "profile_name": "FR Secondary",
+    "identity": {
+      "first_name": "Marie",
+      "last_name": "Martin",
+      "email": "marie.martin@example.fr",
+      "phone": "+33698765432",
+      "address": {
+        "street": "8 Avenue des Champs-Élysées",
+        "city": "Paris",
+        "postal_code": "75008",
+        "country": "France"
+      }
+    },
+    "payment": {},
+    "created_at": "2026-01-18T16:00:00Z",
+    "auto_generated": true,
+    "strategy": "realistic",
+    "metadata": {
+      "country": "FR",
+      "preferred_cards": [
+        "card_007"
+      ],
+      "usage_count": 7,
+      "success_rate": 0.86,
+      "last_used": "2026-02-05T20:00:00Z",
+      "notes": "Profil backup FR avec Mastercard World"
+    }
+  },
+  {
+    "id": "profile_249b0c10aee7",
+    "card_id": "card_a1a291b75c85",
+    "profile_name": "CARD_3313_JOHN",
+    "identity": {
+      "first_name": "John",
+      "last_name": "Doe",
+      "email": "john.doe401@gmail.com",
+      "phone": "+1 (042) 184-6539",
+      "address": "359 Main Street",
+      "city": "City",
+      "postal_code": "47807",
+      "country": "US"
+    },
+    "payment": {
+      "card_number": "4165387667463313",
+      "expiry": "01/28",
+      "cvv": "558",
+      "cardholder": "Tuakombo Le Sly"
+    },
+    "created_at": "2026-02-17T01:00:07.497072Z",
+    "auto_generated": true,
+    "strategy": "auto",
+    "metadata": {}
+  }
+]

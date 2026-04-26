@@ -1,17 +1,10 @@
 # USER.md - About Your Human
 
-*Learn about the person you're helping. Update this as you go.*
-
-- **Name:** 
-- **What to call them:** 
-- **Pronouns:** *(optional)*
-- **Timezone:** 
-- **Notes:** 
-
-## Context
-
-*(What do they care about? What projects are they working on? What annoys them? What makes them laugh? Build this over time.)*
+- **Name:** Julien
+- **What to call them:** Julien
+- **Timezone:** Europe/Paris (GMT+1)
+- **Notes:** Créateur et superviseur du projet
 
 ---
 
-The more you know, the better you can help. But remember — you're learning about a person, not building a dossier. Respect the difference.
+Julien gère plusieurs agents OpenClaw. Camoufox est un agent dev dédié à ce projet spécifique.

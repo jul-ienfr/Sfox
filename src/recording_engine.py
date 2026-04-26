@@ -38,9 +38,13 @@ class EventCapture:
     Par defaut : (timestamp, type, selector[:80]).
     """
 
+    # Maximum entries before eviction to prevent unbounded memory growth (#143)
+    _MAX_SEEN = 10000
+
     def __init__(self, dedup_key_fn: Optional[Callable[[dict], tuple]] = None):
         self._lock = threading.Lock()
         self._seen: Set[tuple] = set()
+        self._seen_times: Dict[tuple, float] = {}
         self._dedup_key_fn = dedup_key_fn or self._default_key
 
     @staticmethod
@@ -59,15 +63,28 @@ class EventCapture:
     def register(self, event: dict) -> bool:
         """Enregistre un event. Retourne False si c'est un doublon."""
         key = self._dedup_key_fn(event)
+        now = time.time()
         with self._lock:
             if key in self._seen:
                 return False
             self._seen.add(key)
+            self._seen_times[key] = now
+            # Evict old entries when over limit (#143)
+            if len(self._seen) > self._MAX_SEEN:
+                cutoff = now - 60
+                expired = [k for k, t in self._seen_times.items() if t < cutoff]
+                if not expired:
+                    sorted_keys = sorted(self._seen_times, key=self._seen_times.get)
+                    expired = sorted_keys[:len(sorted_keys) // 2]
+                for k in expired:
+                    self._seen.discard(k)
+                    self._seen_times.pop(k, None)
             return True
 
     def clear(self):
         with self._lock:
             self._seen.clear()
+            self._seen_times.clear()
 
     @property
     def count(self) -> int:
@@ -107,6 +124,7 @@ class KeyboardListener:
         self._poll_interval = poll_interval
         self._stop_flag = threading.Event()
         self._thread: Optional[threading.Thread] = None
+        self._lock = threading.Lock()
         self._last_pressed: Dict[int, float] = {}
 
     @property
@@ -146,13 +164,15 @@ class KeyboardListener:
 
                     # Detecter front montant avec debounce
                     if pressed and not was_pressed:
-                        last_time = self._last_pressed.get(vk, 0)
+                        with self._lock:
+                            last_time = self._last_pressed.get(vk, 0)
                         if (now - last_time) * 1000 >= self._debounce_ms:
-                            self._last_pressed[vk] = now
+                            with self._lock:
+                                self._last_pressed[vk] = now
                             try:
                                 self._callback(action_name)
                             except Exception:
-                                pass
+                                _logger.warning("KeyboardListener callback error for %s", action_name, exc_info=True)
 
                     last_states[vk] = pressed
             except OSError:
@@ -172,6 +192,9 @@ DEFAULT_IFRAME_BLOCKLIST = (
     'gstatic.com', 'adyen.com', 'braintree', 'mollie.com', 'mollie.nl',
     'checkout.com', 'worldpay', 'klarna', 'hcaptcha.com',
 )
+
+
+_FRAME_EVAL_TIMEOUT_MS = 2000  # Timeout pour frame.evaluate() - court pour ne pas bloquer l'event loop
 
 
 class FrameInjector:
@@ -196,7 +219,7 @@ class FrameInjector:
             page.evaluate(script)
             count += 1
         except Exception:
-            pass
+            _logger.debug("Script injection failed on main page", exc_info=True)
 
         # Iframes existantes
         for frame in page.frames:
@@ -210,7 +233,10 @@ class FrameInjector:
     def setup_auto_inject(self, page, script: str):
         """Installe un listener pour injecter dans les nouvelles frames."""
         def _on_attached(frame):
-            self._inject_frame(frame, script)
+            try:
+                self._inject_frame(frame, script)
+            except Exception:
+                _logger.debug("Frame auto-inject failed for %s", getattr(frame, 'url', '?'), exc_info=True)
         page.on("frameattached", _on_attached)
 
     def _inject_frame(self, frame, script: str) -> bool:
@@ -226,15 +252,17 @@ class FrameInjector:
             try:
                 is_visible = frame.evaluate(
                     f"() => {{ const w = window.innerWidth; const h = window.innerHeight; "
-                    f"return w > {self._min_size} && h > {self._min_size}; }}"
+                    f"return w > {self._min_size} && h > {self._min_size}; }}",
+                    timeout=_FRAME_EVAL_TIMEOUT_MS
                 )
                 if not is_visible:
                     return False
             except Exception:
-                pass  # En cas d'erreur, on tente quand meme
-            frame.evaluate(script)
+                _logger.debug("Frame visibility check failed, injecting anyway", exc_info=True)
+            frame.evaluate(script, timeout=_FRAME_EVAL_TIMEOUT_MS)
             return True
         except Exception:
+            _logger.debug("Frame injection failed for %s", getattr(frame, 'url', '?'), exc_info=True)
             return False
 
 
@@ -257,7 +285,8 @@ class DialogHandler:
 
     def install(self, page, on_dialog_cb: Optional[Callable] = None):
         """Installe le handler sur une page Playwright."""
-        self._custom_callback = on_dialog_cb
+        with self._lock:
+            self._custom_callback = on_dialog_cb
         page.on("dialog", self._handle)
 
     def auto_accept_all(self, page):
@@ -274,20 +303,23 @@ class DialogHandler:
             with self._lock:
                 self._dialogs.append(info)
 
-            if self._custom_callback:
+            with self._lock:
+                cb = self._custom_callback
+            if cb:
                 try:
-                    self._custom_callback(dialog, info)
+                    cb(dialog, info)
                     return
                 except Exception:
-                    pass
+                    _logger.warning("Custom dialog callback failed", exc_info=True)
 
             # Auto-accept par defaut
             dialog.accept()
         except Exception:
+            _logger.debug("Dialog handling failed, attempting dismiss", exc_info=True)
             try:
                 dialog.dismiss()
             except Exception:
-                pass
+                _logger.debug("Dialog dismiss also failed", exc_info=True)
 
     @property
     def dialogs_log(self) -> List[Dict]:
@@ -314,6 +346,7 @@ class PageHealthCheck:
     def __init__(self):
         self._stop_event = threading.Event()
         self._thread: Optional[threading.Thread] = None
+        self._lock = threading.Lock()
         self._on_dead_callback: Optional[Callable] = None
 
     @staticmethod
@@ -333,7 +366,8 @@ class PageHealthCheck:
 
     def start_heartbeat(self, page, interval_ms: int = 5000, on_dead_cb: Optional[Callable] = None):
         """Lance un thread qui verifie periodiquement la page."""
-        self._on_dead_callback = on_dead_cb
+        with self._lock:
+            self._on_dead_callback = on_dead_cb
         self._stop_event.clear()
         self._thread = threading.Thread(
             target=self._heartbeat_loop,
@@ -355,13 +389,16 @@ class PageHealthCheck:
                 break
             try:
                 if not self.check_alive(page):
-                    if self._on_dead_callback:
+                    with self._lock:
+                        cb = self._on_dead_callback
+                    if cb:
                         try:
-                            self._on_dead_callback()
+                            cb()
                         except Exception:
-                            pass
+                            _logger.warning("PageHealthCheck on_dead callback failed", exc_info=True)
                     break
             except Exception:
+                _logger.debug("PageHealthCheck heartbeat error", exc_info=True)
                 break
 
 
@@ -444,6 +481,7 @@ class OverlayManager:
         template = html_template or self._default_template()
         try:
             page.evaluate(f"""() => {{
+                if (!document.body) return;
                 if (document.getElementById('{self.OVERLAY_ID}')) return;
                 const div = document.createElement('div');
                 div.id = '{self.OVERLAY_ID}';
@@ -451,24 +489,24 @@ class OverlayManager:
                 document.body.appendChild(div);
             }}""")
         except Exception:
-            pass
+            _logger.debug("Overlay injection failed", exc_info=True)
 
     def update_status(self, page, msg: str, msg_type: str = "info"):
         """Met a jour le message de status dans l'overlay."""
         colors = {"info": "#3498db", "warn": "#f39c12", "error": "#e74c3c", "ok": "#2ecc71"}
         color = colors.get(msg_type, "#3498db")
-        safe_msg = msg.replace("'", "\\'").replace("`", "\\`")
+        safe_msg = msg.replace("\\", "\\\\").replace("'", "\\'").replace("`", "\\`").replace("\n", "\\n").replace("\r", "\\r")
         try:
             page.evaluate(f"""() => {{
                 const el = document.getElementById('{self.OVERLAY_ID}_status');
                 if (el) {{ el.textContent = '{safe_msg}'; el.style.color = '{color}'; }}
             }}""")
         except Exception:
-            pass
+            _logger.debug("Overlay status update failed", exc_info=True)
 
     def highlight(self, page, selector: str, color: str = "#f39c12"):
         """Highlighte un element avec une bordure coloree."""
-        safe_sel = selector.replace("'", "\\'")
+        safe_sel = selector.replace("\\", "\\\\").replace("'", "\\'").replace("\n", "").replace("\r", "")
         try:
             page.evaluate(f"""() => {{
                 // Retirer highlight precedent
@@ -485,7 +523,7 @@ class OverlayManager:
                 }}
             }}""")
         except Exception:
-            pass
+            _logger.debug("Overlay highlight failed for selector %s", selector[:50], exc_info=True)
 
     def hide(self, page):
         """Masque l'overlay."""
@@ -499,7 +537,7 @@ class OverlayManager:
                 }});
             }}""")
         except Exception:
-            pass
+            _logger.debug("Overlay hide failed", exc_info=True)
 
     @staticmethod
     def _default_template() -> str:

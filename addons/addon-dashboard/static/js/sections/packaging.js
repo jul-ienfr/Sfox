@@ -1,15 +1,19 @@
 /**
  * Build & Packaging Section - Dashboard Integration
  * Gestion des builds et de l'empaquetage de l'application
+ * 
+ * @extends SectionBase
  */
 
-export class PackagingSection {
+class PackagingSection extends SectionBase {
     constructor(container) {
-        this.container = container;
+        super(container, 'packaging', {
+            autoRefresh: false
+        });
         this.config = {};
         this.builds = [];
         this.currentBuild = null;
-        this.refreshInterval = null;
+        this.buildPollingInterval = null;
     }
 
     async init() {
@@ -266,8 +270,7 @@ ANOTHER_KEY=another_value" id="env-vars"></textarea>
 
     async loadConfig() {
         try {
-            const response = await fetch('/api/packaging/config');
-            const data = await response.json();
+            const data = await this.apiGet('/api/packaging/config');
             this.config = data.config || {};
             this.populateForm();
         } catch (error) {
@@ -276,7 +279,9 @@ ANOTHER_KEY=another_value" id="env-vars"></textarea>
     }
 
     populateForm() {
-        const form = document.getElementById('build-form');
+        const form = this.$('#build-form');
+        if (!form) return;
+        
         Object.keys(this.config).forEach(key => {
             const field = form.elements[key];
             if (field) {
@@ -289,22 +294,25 @@ ANOTHER_KEY=another_value" id="env-vars"></textarea>
         });
 
         // Populate advanced options
-        if (this.config.pyinstaller_args) {
-            document.getElementById('pyinstaller-args').value = this.config.pyinstaller_args;
+        const pyinstallerArgs = this.$('#pyinstaller-args');
+        const excludeFiles = this.$('#exclude-files');
+        const envVars = this.$('#env-vars');
+        
+        if (pyinstallerArgs && this.config.pyinstaller_args) {
+            pyinstallerArgs.value = this.config.pyinstaller_args;
         }
-        if (this.config.exclude_files) {
-            document.getElementById('exclude-files').value = this.config.exclude_files.join('\n');
+        if (excludeFiles && this.config.exclude_files) {
+            excludeFiles.value = this.config.exclude_files.join('\n');
         }
-        if (this.config.env_vars) {
-            document.getElementById('env-vars').value = Object.entries(this.config.env_vars)
+        if (envVars && this.config.env_vars) {
+            envVars.value = Object.entries(this.config.env_vars)
                 .map(([k, v]) => `${k}=${v}`).join('\n');
         }
     }
 
     async loadBuilds() {
         try {
-            const response = await fetch('/api/packaging/builds');
-            const data = await response.json();
+            const data = await this.apiGet('/api/packaging/builds');
             this.builds = data.builds || [];
             this.renderBuilds();
         } catch (error) {
@@ -313,7 +321,8 @@ ANOTHER_KEY=another_value" id="env-vars"></textarea>
     }
 
     renderBuilds() {
-        const list = document.getElementById('builds-list');
+        const list = this.$('#builds-list');
+        if (!list) return;
 
         if (this.builds.length === 0) {
             list.innerHTML = '<div class="empty-state">Aucun build dans l\'historique</div>';
@@ -321,16 +330,16 @@ ANOTHER_KEY=another_value" id="env-vars"></textarea>
         }
 
         list.innerHTML = this.builds.map(build => `
-            <div class="build-item ${build.status}" data-build-id="${build.id}">
+            <div class="build-item ${build.status}" data-build-id="${this.escapeHtml(build.id)}">
                 <div class="build-icon">${this.getBuildIcon(build.status)}</div>
                 <div class="build-content">
                     <div class="build-header">
-                        <span class="build-version">v${build.version}</span>
-                        <span class="build-type">${build.type}</span>
-                        <span class="build-platform">${build.platform}</span>
+                        <span class="build-version">v${this.escapeHtml(build.version)}</span>
+                        <span class="build-type">${this.escapeHtml(build.type)}</span>
+                        <span class="build-platform">${this.escapeHtml(build.platform)}</span>
                     </div>
                     <div class="build-meta">
-                        <span class="build-date">${new Date(build.date).toLocaleString('fr-FR')}</span>
+                        <span class="build-date">${this.formatDate(build.date)}</span>
                         <span class="build-duration">Durée: ${this.formatDuration(build.duration)}</span>
                     </div>
                 </div>
@@ -341,7 +350,7 @@ ANOTHER_KEY=another_value" id="env-vars"></textarea>
                 </div>
                 <div class="build-actions">
                     ${build.status === 'success' ? `
-                        <button class="btn-secondary btn-sm" data-action="download" data-artifact="${build.artifact}">
+                        <button class="btn-secondary btn-sm" data-action="download" data-artifact="${this.escapeHtml(build.artifact || '')}">
                             📥 Télécharger
                         </button>
                     ` : ''}
@@ -384,8 +393,7 @@ ANOTHER_KEY=another_value" id="env-vars"></textarea>
 
     async loadCurrentBuild() {
         try {
-            const response = await fetch('/api/packaging/current');
-            const data = await response.json();
+            const data = await this.apiGet('/api/packaging/current');
             this.currentBuild = data.build;
             this.updateBuildStatus();
         } catch (error) {
@@ -394,42 +402,52 @@ ANOTHER_KEY=another_value" id="env-vars"></textarea>
     }
 
     updateBuildStatus() {
-        const panel = document.getElementById('build-progress');
-        const indicator = document.getElementById('status-indicator');
-        const statusValue = document.getElementById('build-status-value');
+        const panel = this.$('#build-progress');
+        const indicator = this.$('#status-indicator');
+        const statusValue = this.$('#build-status-value');
 
         if (!this.currentBuild || this.currentBuild.status === 'completed') {
-            panel.classList.add('hidden');
-            statusValue.textContent = 'Aucun build en cours';
-            indicator.querySelector('.status-icon').textContent = '⏳';
+            if (panel) panel.classList.add('hidden');
+            if (statusValue) statusValue.textContent = 'Aucun build en cours';
+            if (indicator) {
+                const icon = indicator.querySelector('.status-icon');
+                if (icon) icon.textContent = '⏳';
+            }
             return;
         }
 
-        panel.classList.remove('hidden');
+        if (panel) panel.classList.remove('hidden');
         
         const progress = this.currentBuild.progress || 0;
         const step = this.currentBuild.step || 1;
         const totalSteps = this.currentBuild.totalSteps || 5;
 
-        statusValue.textContent = this.currentBuild.message || 'Build en cours...';
-        indicator.querySelector('.status-icon').textContent = '🔄';
+        if (statusValue) statusValue.textContent = this.currentBuild.message || 'Build en cours...';
+        if (indicator) {
+            const icon = indicator.querySelector('.status-icon');
+            if (icon) icon.textContent = '🔄';
+        }
 
-        document.getElementById('progress-fill').style.width = progress + '%';
-        document.getElementById('progress-step').textContent = `Étape ${step}/${totalSteps}`;
-        document.getElementById('progress-percent').textContent = progress + '%';
+        const progressFill = this.$('#progress-fill');
+        const progressStep = this.$('#progress-step');
+        const progressPercent = this.$('#progress-percent');
+        const progressLog = this.$('#progress-log');
+        
+        if (progressFill) progressFill.style.width = progress + '%';
+        if (progressStep) progressStep.textContent = `Étape ${step}/${totalSteps}`;
+        if (progressPercent) progressPercent.textContent = progress + '%';
 
-        if (this.currentBuild.log) {
-            document.getElementById('progress-log').innerHTML = this.currentBuild.log
+        if (progressLog && this.currentBuild.log) {
+            progressLog.innerHTML = this.currentBuild.log
                 .slice(-5)
-                .map(line => `<div class="log-line">${line}</div>`)
+                .map(line => `<div class="log-line">${this.escapeHtml(line)}</div>`)
                 .join('');
         }
     }
 
     async loadAddons() {
         try {
-            const response = await fetch('/api/addons');
-            const data = await response.json();
+            const data = await this.apiGet('/api/addons');
             this.renderAddons(data.addons || []);
         } catch (error) {
             console.error('Erreur chargement addons:', error);
@@ -437,7 +455,8 @@ ANOTHER_KEY=another_value" id="env-vars"></textarea>
     }
 
     renderAddons(addons) {
-        const grid = document.getElementById('addons-grid');
+        const grid = this.$('#addons-grid');
+        if (!grid) return;
 
         if (addons.length === 0) {
             grid.innerHTML = '<div class="empty-state">Aucun add-on disponible</div>';
@@ -445,11 +464,11 @@ ANOTHER_KEY=another_value" id="env-vars"></textarea>
         }
 
         grid.innerHTML = addons.map(addon => `
-            <div class="addon-card" data-addon-id="${addon.id}">
+            <div class="addon-card" data-addon-id="${this.escapeHtml(addon.id)}">
                 <label class="addon-checkbox">
-                    <input type="checkbox" name="addon_${addon.id}" checked>
+                    <input type="checkbox" name="addon_${this.escapeHtml(addon.id)}" checked>
                     <span class="addon-icon">${addon.icon || '🧩'}</span>
-                    <span class="addon-name">${addon.name}</span>
+                    <span class="addon-name">${this.escapeHtml(addon.name)}</span>
                 </label>
                 <div class="addon-size">${this.formatSize(addon.size)}</div>
             </div>
@@ -465,8 +484,7 @@ ANOTHER_KEY=another_value" id="env-vars"></textarea>
 
     async loadArtifacts() {
         try {
-            const response = await fetch('/api/packaging/artifacts');
-            const data = await response.json();
+            const data = await this.apiGet('/api/packaging/artifacts');
             this.renderArtifacts(data.artifacts || []);
         } catch (error) {
             console.error('Erreur chargement artifacts:', error);
@@ -474,7 +492,8 @@ ANOTHER_KEY=another_value" id="env-vars"></textarea>
     }
 
     renderArtifacts(artifacts) {
-        const list = document.getElementById('artifacts-list');
+        const list = this.$('#artifacts-list');
+        if (!list) return;
 
         if (artifacts.length === 0) {
             list.innerHTML = '<div class="empty-state">Aucun artefact disponible</div>';
@@ -482,17 +501,17 @@ ANOTHER_KEY=another_value" id="env-vars"></textarea>
         }
 
         list.innerHTML = artifacts.map(artifact => `
-            <div class="artifact-item" data-artifact-id="${artifact.id}">
+            <div class="artifact-item" data-artifact-id="${this.escapeHtml(artifact.id)}">
                 <div class="artifact-icon">📦</div>
                 <div class="artifact-content">
-                    <div class="artifact-name">${artifact.name}</div>
+                    <div class="artifact-name">${this.escapeHtml(artifact.name)}</div>
                     <div class="artifact-meta">
                         <span class="artifact-size">${this.formatSize(artifact.size)}</span>
-                        <span class="artifact-date">${new Date(artifact.date).toLocaleDateString('fr-FR')}</span>
+                        <span class="artifact-date">${this.formatDate(artifact.date)}</span>
                     </div>
                 </div>
                 <div class="artifact-actions">
-                    <button class="btn-primary btn-sm" data-action="download-artifact" data-artifact="${artifact.path}">
+                    <button class="btn-primary btn-sm" data-action="download-artifact" data-artifact="${this.escapeHtml(artifact.path)}">
                         📥 Télécharger
                     </button>
                     <button class="btn-danger btn-sm" data-action="delete-artifact">🗑️</button>
@@ -503,8 +522,7 @@ ANOTHER_KEY=another_value" id="env-vars"></textarea>
 
     async loadProfiles() {
         try {
-            const response = await fetch('/api/packaging/profiles');
-            const data = await response.json();
+            const data = await this.apiGet('/api/packaging/profiles');
             this.renderProfiles(data.profiles || []);
         } catch (error) {
             console.error('Erreur chargement profiles:', error);
@@ -512,7 +530,8 @@ ANOTHER_KEY=another_value" id="env-vars"></textarea>
     }
 
     renderProfiles(profiles) {
-        const list = document.getElementById('profiles-list');
+        const list = this.$('#profiles-list');
+        if (!list) return;
 
         if (profiles.length === 0) {
             list.innerHTML = '<div class="empty-state">Aucun profil sauvegardé</div>';
@@ -520,10 +539,10 @@ ANOTHER_KEY=another_value" id="env-vars"></textarea>
         }
 
         list.innerHTML = profiles.map(profile => `
-            <div class="profile-item" data-profile-id="${profile.id}">
+            <div class="profile-item" data-profile-id="${this.escapeHtml(profile.id)}">
                 <div class="profile-info">
-                    <div class="profile-name">${profile.name}</div>
-                    <div class="profile-description">${profile.description || ''}</div>
+                    <div class="profile-name">${this.escapeHtml(profile.name)}</div>
+                    <div class="profile-description">${this.escapeHtml(profile.description || '')}</div>
                 </div>
                 <div class="profile-actions">
                     <button class="btn-primary btn-sm" data-action="load-profile">📋 Charger</button>
@@ -535,70 +554,67 @@ ANOTHER_KEY=another_value" id="env-vars"></textarea>
 
     setupEventListeners() {
         // Start build
-        document.getElementById('start-build')?.addEventListener('click', () => {
+        this.$('#start-build')?.addEventListener('click', () => {
             this.startBuild();
         });
 
         // Save config
-        document.getElementById('build-form')?.addEventListener('submit', (e) => {
+        this.$('#build-form')?.addEventListener('submit', (e) => {
             e.preventDefault();
             this.saveConfig();
         });
 
         // Auto version
-        document.getElementById('auto-version')?.addEventListener('click', () => {
+        this.$('#auto-version')?.addEventListener('click', () => {
             this.autoVersion();
         });
 
         // Select all addons
-        document.getElementById('select-all-addons')?.addEventListener('click', () => {
+        this.$('#select-all-addons')?.addEventListener('click', () => {
             this.toggleAllAddons();
         });
 
         // Refresh buttons
-        document.getElementById('refresh-builds')?.addEventListener('click', () => {
+        this.$('#refresh-builds')?.addEventListener('click', () => {
             this.loadBuilds();
         });
 
-        document.getElementById('refresh-artifacts')?.addEventListener('click', () => {
+        this.$('#refresh-artifacts')?.addEventListener('click', () => {
             this.loadArtifacts();
         });
 
         // Save profile
-        document.getElementById('save-profile-btn')?.addEventListener('click', () => {
+        this.$('#save-profile-btn')?.addEventListener('click', () => {
             this.showProfileModal();
         });
 
         // Close profile modal
-        document.getElementById('close-profile-modal')?.addEventListener('click', () => {
+        this.$('#close-profile-modal')?.addEventListener('click', () => {
             this.hideProfileModal();
         });
 
-        document.getElementById('cancel-profile')?.addEventListener('click', () => {
+        this.$('#cancel-profile')?.addEventListener('click', () => {
             this.hideProfileModal();
         });
 
         // Profile form
-        document.getElementById('profile-form')?.addEventListener('submit', (e) => {
+        this.$('#profile-form')?.addEventListener('submit', (e) => {
             e.preventDefault();
             this.saveProfile();
         });
 
-        // Container actions
-        this.container.addEventListener('click', (e) => {
-            const action = e.target.closest('[data-action]');
-            if (!action) return;
+        // Container actions (event delegation)
+        this.delegate('click', '[data-action]', (e, target) => {
+            const buildItem = target.closest('[data-build-id]');
+            const artifactItem = target.closest('[data-artifact-id]');
+            const profileItem = target.closest('[data-profile-id]');
 
-            const buildItem = action.closest('[data-build-id]');
-            const artifactItem = action.closest('[data-artifact-id]');
-            const profileItem = action.closest('[data-profile-id]');
-
-            switch (action.dataset.action) {
+            switch (target.dataset.action) {
                 case 'download':
-                    this.downloadArtifact(action.dataset.artifact);
+                    this.downloadArtifact(target.dataset.artifact);
                     break;
                 case 'download-artifact':
-                    this.downloadArtifact(action.dataset.artifact);
+                    this.downloadArtifact(target.dataset.artifact);
                     break;
                 case 'view-log':
                     this.viewBuildLog(buildItem?.dataset.buildId);
@@ -625,91 +641,89 @@ ANOTHER_KEY=another_value" id="env-vars"></textarea>
     }
 
     async startBuild() {
-        const form = document.getElementById('build-form');
+        const form = this.$('#build-form');
+        if (!form) return;
+        
         const formData = new FormData(form);
         const config = Object.fromEntries(formData);
 
         // Handle checkboxes
         ['include_addons', 'include_configs', 'minify', 'obfuscate', 'sign_code', 'create_installer'].forEach(key => {
-            config[key] = form.elements[key].checked;
+            config[key] = form.elements[key]?.checked || false;
         });
 
         // Get selected addons
         const selectedAddons = [];
-        this.container.querySelectorAll('[name^="addon_"]:checked').forEach(cb => {
+        this.$$('[name^="addon_"]:checked').forEach(cb => {
             selectedAddons.push(cb.name.replace('addon_', ''));
         });
         config.addons = selectedAddons;
 
         // Advanced options
-        config.pyinstaller_args = document.getElementById('pyinstaller-args').value;
-        config.exclude_files = document.getElementById('exclude-files').value.split('\n').filter(f => f.trim());
+        const pyinstallerArgs = this.$('#pyinstaller-args');
+        const excludeFiles = this.$('#exclude-files');
+        const envVars = this.$('#env-vars');
         
-        const envVars = {};
-        document.getElementById('env-vars').value.split('\n').forEach(line => {
-            const [key, value] = line.split('=');
-            if (key && value) envVars[key.trim()] = value.trim();
-        });
-        config.env_vars = envVars;
+        if (pyinstallerArgs) config.pyinstaller_args = pyinstallerArgs.value;
+        if (excludeFiles) config.exclude_files = excludeFiles.value.split('\n').filter(f => f.trim());
+        
+        if (envVars) {
+            const envVarsObj = {};
+            envVars.value.split('\n').forEach(line => {
+                const [key, value] = line.split('=');
+                if (key && value) envVarsObj[key.trim()] = value.trim();
+            });
+            config.env_vars = envVarsObj;
+        }
 
         try {
-            const response = await fetch('/api/packaging/build', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(config)
-            });
-
-            if (response.ok) {
-                this.showToast('Build démarré', 'success');
-                await this.loadCurrentBuild();
-            } else {
-                this.showToast('Erreur démarrage build', 'error');
-            }
+            await this.apiPost('/api/packaging/build', config);
+            this.showSuccess('Build démarré');
+            await this.loadCurrentBuild();
         } catch (error) {
             console.error('Erreur démarrage build:', error);
-            this.showToast('Erreur démarrage build', 'error');
+            this.showToastError('Erreur démarrage build');
         }
     }
 
     async saveConfig() {
-        const form = document.getElementById('build-form');
+        const form = this.$('#build-form');
+        if (!form) return;
+        
         const formData = new FormData(form);
         const config = Object.fromEntries(formData);
 
         try {
-            const response = await fetch('/api/packaging/config', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(config)
-            });
-
-            if (response.ok) {
-                this.config = config;
-                this.showToast('Configuration sauvegardée', 'success');
-            }
+            await this.apiPost('/api/packaging/config', config);
+            this.config = config;
+            this.showSuccess('Configuration sauvegardée');
         } catch (error) {
             console.error('Erreur sauvegarde config:', error);
-            this.showToast('Erreur sauvegarde', 'error');
+            this.showToastError('Erreur sauvegarde');
         }
     }
 
     async autoVersion() {
         try {
-            const response = await fetch('/api/packaging/version');
-            const data = await response.json();
-            document.getElementById('version-input').value = data.next_version || '1.0.0';
+            const data = await this.apiGet('/api/packaging/version');
+            const versionInput = this.$('#version-input');
+            if (versionInput) {
+                versionInput.value = data.next_version || '1.0.0';
+            }
         } catch (error) {
             console.error('Erreur auto version:', error);
         }
     }
 
     toggleAllAddons() {
-        const checkboxes = this.container.querySelectorAll('[name^="addon_"]');
+        const checkboxes = this.$$('[name^="addon_"]');
         const allChecked = Array.from(checkboxes).every(cb => cb.checked);
         checkboxes.forEach(cb => cb.checked = !allChecked);
     }
 
     async downloadArtifact(path) {
+        if (!path) return;
+        
         try {
             const response = await fetch(`/api/packaging/download?path=${encodeURIComponent(path)}`);
             const blob = await response.blob();
@@ -722,15 +736,15 @@ ANOTHER_KEY=another_value" id="env-vars"></textarea>
             window.URL.revokeObjectURL(url);
         } catch (error) {
             console.error('Erreur téléchargement:', error);
-            this.showToast('Erreur téléchargement', 'error');
+            this.showToastError('Erreur téléchargement');
         }
     }
 
     async viewBuildLog(buildId) {
+        if (!buildId) return;
+        
         try {
-            const response = await fetch(`/api/packaging/builds/${buildId}/log`);
-            const data = await response.json();
-            
+            const data = await this.apiGet(`/api/packaging/builds/${buildId}/log`);
             // Show log in a modal or panel
             alert('Log du build:\n\n' + (data.log || []).join('\n'));
         } catch (error) {
@@ -739,51 +753,44 @@ ANOTHER_KEY=another_value" id="env-vars"></textarea>
     }
 
     async deleteBuild(buildId) {
-        if (!confirm('Supprimer ce build ?')) return;
+        if (!buildId || !confirm('Supprimer ce build ?')) return;
 
         try {
-            const response = await fetch(`/api/packaging/builds/${buildId}`, {
-                method: 'DELETE'
-            });
-
-            if (response.ok) {
-                await this.loadBuilds();
-                this.showToast('Build supprimé', 'success');
-            }
+            await this.apiDelete(`/api/packaging/builds/${buildId}`);
+            await this.loadBuilds();
+            this.showSuccess('Build supprimé');
         } catch (error) {
             console.error('Erreur suppression build:', error);
+            this.showToastError('Erreur suppression');
         }
     }
 
     async deleteArtifact(artifactId) {
-        if (!confirm('Supprimer cet artefact ?')) return;
+        if (!artifactId || !confirm('Supprimer cet artefact ?')) return;
 
         try {
-            const response = await fetch(`/api/packaging/artifacts/${artifactId}`, {
-                method: 'DELETE'
-            });
-
-            if (response.ok) {
-                await this.loadArtifacts();
-                this.showToast('Artefact supprimé', 'success');
-            }
+            await this.apiDelete(`/api/packaging/artifacts/${artifactId}`);
+            await this.loadArtifacts();
+            this.showSuccess('Artefact supprimé');
         } catch (error) {
             console.error('Erreur suppression artefact:', error);
+            this.showToastError('Erreur suppression');
         }
     }
 
     showProfileModal() {
-        document.getElementById('profile-modal').classList.remove('hidden');
+        this.$('#profile-modal')?.classList.remove('hidden');
     }
 
     hideProfileModal() {
-        document.getElementById('profile-modal').classList.add('hidden');
-        document.getElementById('profile-form').reset();
+        this.$('#profile-modal')?.classList.add('hidden');
+        this.$('#profile-form')?.reset();
     }
 
     async saveProfile() {
-        const form = document.getElementById('profile-form');
-        const buildForm = document.getElementById('build-form');
+        const form = this.$('#profile-form');
+        const buildForm = this.$('#build-form');
+        if (!form || !buildForm) return;
         
         const profile = {
             name: form.elements.profile_name.value,
@@ -792,70 +799,59 @@ ANOTHER_KEY=another_value" id="env-vars"></textarea>
         };
 
         try {
-            const response = await fetch('/api/packaging/profiles', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(profile)
-            });
-
-            if (response.ok) {
-                this.hideProfileModal();
-                await this.loadProfiles();
-                this.showToast('Profil sauvegardé', 'success');
-            }
+            await this.apiPost('/api/packaging/profiles', profile);
+            this.hideProfileModal();
+            await this.loadProfiles();
+            this.showSuccess('Profil sauvegardé');
         } catch (error) {
             console.error('Erreur sauvegarde profil:', error);
+            this.showToastError('Erreur sauvegarde');
         }
     }
 
     async loadProfile(profileId) {
+        if (!profileId) return;
+        
         try {
-            const response = await fetch(`/api/packaging/profiles/${profileId}`);
-            const data = await response.json();
-            
+            const data = await this.apiGet(`/api/packaging/profiles/${profileId}`);
             if (data.config) {
                 this.config = data.config;
                 this.populateForm();
-                this.showToast('Profil chargé', 'success');
+                this.showSuccess('Profil chargé');
             }
         } catch (error) {
             console.error('Erreur chargement profil:', error);
+            this.showToastError('Erreur chargement');
         }
     }
 
     async deleteProfile(profileId) {
-        if (!confirm('Supprimer ce profil ?')) return;
+        if (!profileId || !confirm('Supprimer ce profil ?')) return;
 
         try {
-            const response = await fetch(`/api/packaging/profiles/${profileId}`, {
-                method: 'DELETE'
-            });
-
-            if (response.ok) {
-                await this.loadProfiles();
-                this.showToast('Profil supprimé', 'success');
-            }
+            await this.apiDelete(`/api/packaging/profiles/${profileId}`);
+            await this.loadProfiles();
+            this.showSuccess('Profil supprimé');
         } catch (error) {
             console.error('Erreur suppression profil:', error);
+            this.showToastError('Erreur suppression');
         }
     }
 
     startBuildStatusPolling() {
-        this.refreshInterval = setInterval(() => {
+        this.buildPollingInterval = setInterval(() => {
             if (this.currentBuild && ['pending', 'running'].includes(this.currentBuild.status)) {
                 this.loadCurrentBuild();
             }
         }, 2000);
     }
 
-    showToast(message, type = 'info') {
-        console.log(`[${type}] ${message}`);
-    }
-
     destroy() {
-        if (this.refreshInterval) {
-            clearInterval(this.refreshInterval);
+        if (this.buildPollingInterval) {
+            clearInterval(this.buildPollingInterval);
+            this.buildPollingInterval = null;
         }
+        super.destroy();
     }
 }
 

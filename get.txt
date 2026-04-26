@@ -1,0 +1,1501 @@
+  5072	    def do_GET(self):
+  5073	        if not _check_rate_limit(self.client_address[0]):
+  5074	            _send_json_response(self, {"error": "Rate limit exceeded"}, 429)
+  5075	            return
+  5076	        path_part, qparams = _parse_query_params(self.path)
+  5077	        if path_part.startswith("/api/"):
+  5078	            _logger.debug(f"GET {path_part} params={dict(qparams) if qparams else '{}'}")
+  5079	
+  5080	        # Serve dashboard HTML template
+  5081	        if path_part == "/" or path_part == "/index.html" or path_part == "/dashboard":
+  5082	            template_path = _TEMPLATES_DIR / "dashboard.html"
+  5083	            if template_path.exists():
+  5084	                try:
+  5085	                    import re as _re
+  5086	                    content = template_path.read_text(encoding="utf-8")
+  5087	                    # Injecter version timestamp dans toutes les URLs /static/*.js et /static/*.css
+  5088	                    # → force WebView2 et navigateurs à recharger les fichiers à chaque démarrage
+  5089	                    # → résout définitivement le problème de cache WebView2 persistant
+  5090	                    content = _re.sub(
+  5091	                        r'((?:src|href)="/static/[^"]+\.(?:js|css))(")',
+  5092	                        rf'\g<1>?v={_SERVER_START_TIME}\2',
+  5093	                        content,
+  5094	                    )
+  5095	                    data = content.encode("utf-8")
+  5096	                    self.send_response(200)
+  5097	                    self.send_header("Content-Type", "text/html; charset=utf-8")
+  5098	                    self.send_header("Cache-Control", "no-cache, no-store, must-revalidate")
+  5099	                    self.send_header("Pragma", "no-cache")
+  5100	                    self.send_header("Expires", "0")
+  5101	                    self.send_header("Content-Length", str(len(data)))
+  5102	                    self.end_headers()
+  5103	                    self.wfile.write(data)
+  5104	                    return
+  5105	                except Exception:
+  5106	                    pass
+  5107	                if _serve_static_file(self, template_path):
+  5108	                    return
+  5109	            # Fallback to simple HTML if template not found
+  5110	            self.send_response(200)
+  5111	            self.send_header("Content-Type", "text/html; charset=utf-8")
+  5112	            self.end_headers()
+  5113	            self.wfile.write(b"<!DOCTYPE html><html><head><title>Dashboard</title></head><body><h1>Dashboard template not found</h1></body></html>")
+  5114	        
+  5115	        # Serve static files (CSS, JS, images)
+  5116	        elif path_part.startswith("/static/"):
+  5117	            relative_path = path_part[8:]  # Remove /static/ prefix
+  5118	            static_file = _STATIC_DIR / relative_path
+  5119	            if not _serve_static_file(self, static_file):
+  5120	                self.send_response(404)
+  5121	                self.end_headers()
+  5122	        
+  5123	        elif path_part == "/api/health":
+  5124	            _send_json_response(self, {"status": "ok", "service": "addon-dashboard", "started": _SERVER_START_TIME, "mode": "native"})
+  5125	
+  5126	        elif path_part == "/api/ai-assistant/debug-log":
+  5127	            # Retourne le dernier log de diagnostic test-connection (fichier local)
+  5128	            try:
+  5129	                _dbg_path = _DATA_DIR / "debug_ai_test.json"
+  5130	                if _dbg_path.exists():
+  5131	                    _send_json_response(self, json.loads(_dbg_path.read_text(encoding="utf-8")))
+  5132	                else:
+  5133	                    _send_json_response(self, {"error": "Pas encore de log — cliquez 'Tester connexion' d'abord"})
+  5134	            except Exception as _de:
+  5135	                _send_json_response(self, {"error": f"{type(_de).__name__}: {_de}"})
+  5136	
+  5137	        elif path_part == "/api/ai-assistant/diagnose":
+  5138	            # Diagnostic endpoint — lit config custom + sonde le port
+  5139	            import urllib.request as _ureq2, urllib.error as _uerr2
+  5140	            result2 = {"version": _SERVER_START_TIME, "config": {}, "probe": {}}
+  5141	            try:
+  5142	                _ai_cfg_path2 = _BASE_DIR / "data" / "addon_ai_assistant_config.json"
+  5143	                if _ai_cfg_path2.exists():
+  5144	                    _ai_cfg2 = json.loads(_ai_cfg_path2.read_text(encoding="utf-8"))
+  5145	                    pcfg2 = _ai_cfg2.get("providers", {}).get("custom", {})
+  5146	                    result2["config"] = {
+  5147	                        "base_url": pcfg2.get("base_url", ""),
+  5148	                        "auth_type": pcfg2.get("auth_type", ""),
+  5149	                        "model": pcfg2.get("model", ""),
+  5150	                    }
+  5151	                    burl2 = (pcfg2.get("base_url") or "").rstrip("/")
+  5152	                    atype2 = pcfg2.get("auth_type", "openai")
+  5153	                    if burl2:
+  5154	                        probe_url2 = burl2 + ("/v1/messages" if atype2 == "anthropic" else "/v1/chat/completions")
+  5155	                        pl2 = json.dumps({"model": pcfg2.get("model", "test"), "max_tokens": 1, "messages": [{"role": "user", "content": "hi"}]}).encode()
+  5156	                        hdrs2 = ({"Content-Type": "application/json", "x-api-key": pcfg2.get("api_key", "x"), "anthropic-version": "2023-06-01"} if atype2 == "anthropic"
+  5157	                                 else {"Content-Type": "application/json", "Authorization": f"Bearer {pcfg2.get('api_key', 'x')}"})
+  5158	                        try:
+  5159	                            req2 = _ureq2.Request(probe_url2, data=pl2, headers=hdrs2, method="POST")
+  5160	                            with _ureq2.urlopen(req2, timeout=8) as r2:
+  5161	                                result2["probe"] = {"url": probe_url2, "status": r2.status, "body": r2.read(300).decode("utf-8", errors="replace")}
+  5162	                        except _uerr2.HTTPError as he2:
+  5163	                            result2["probe"] = {"url": probe_url2, "status": he2.code, "body": he2.read(300).decode("utf-8", errors="replace")}
+  5164	                        except Exception as pe2:
+  5165	                            result2["probe"] = {"url": probe_url2, "error": f"{type(pe2).__name__}: {pe2}"}
+  5166	            except Exception as ex2:
+  5167	                result2["error"] = f"{type(ex2).__name__}: {ex2}"
+  5168	            _send_json_response(self, result2)
+  5169	
+  5170	        elif path_part == "/api/csrf-token":
+  5171	            self.send_response(200)
+  5172	            self.send_header("Content-Type", "application/json")
+  5173	            self.send_header("Cache-Control", "no-store, no-cache, must-revalidate")
+  5174	            self.end_headers()
+  5175	            import json as _json_mod
+  5176	            self.wfile.write(_json_mod.dumps({"token": _csrf_token}).encode("utf-8"))
+  5177	
+  5178	        elif path_part == "/api/status":
+  5179	            if not _check_auth(self): return
+  5180	            # Endpoint pour compatibilité avec les tests
+  5181	            data = _load_metrics()
+  5182	            runs = _filter_runs(data.get("runs", []), qparams.get("profile"), 
+  5183	                               qparams.get("status"), qparams.get("period_days"), qparams.get("url"))
+  5184	            _send_json_response(self, {
+  5185	                "runs": runs,
+  5186	                "success_count": sum(1 for r in runs if r.get("status") == "success"),
+  5187	                "failure_count": sum(1 for r in runs if r.get("status") == "failure"),
+  5188	                "running_count": len([r for r in runs if r.get("status") == "running"]),
+  5189	            })
+  5190	        
+  5191	        elif path_part == "/api/export/csv":
+  5192	            if not _check_auth(self): return
+  5193	            # Export CSV des runs
+  5194	            data = _load_metrics()
+  5195	            runs = _filter_runs(data.get("runs", []), qparams.get("profile"), 
+  5196	                               qparams.get("status"), qparams.get("period_days"), qparams.get("url"))
+  5197	            csv_lines = ["profile,url,started_at,status"]
+  5198	            for run in runs:
+  5199	                profile = run.get("profile", "")
+  5200	                url = (run.get("urls") or [""])[0]
+  5201	                started = run.get("started_at", "")
+  5202	                status = run.get("status", "")
+  5203	                csv_lines.append(f'{profile},{url},{started},{status}')
+  5204	            
+  5205	            csv_content = "\n".join(csv_lines)
+  5206	            self.send_response(200)
+  5207	            self.send_header("Content-Type", "text/csv; charset=utf-8")
+  5208	            self.send_header("Access-Control-Allow-Origin", _get_allowed_origin(self.headers.get("Origin")))
+  5209	            self.end_headers()
+  5210	            self.wfile.write(csv_content.encode("utf-8-sig"))
+  5211	        
+  5212	        elif path_part == "/api/export/json":
+  5213	            if not _check_auth(self): return
+  5214	            # Export JSON des runs
+  5215	            data = _load_metrics()
+  5216	            runs = _filter_runs(data.get("runs", []), qparams.get("profile"), 
+  5217	                               qparams.get("status"), qparams.get("period_days"), qparams.get("url"))
+  5218	            _send_json_response(self, {
+  5219	                "runs": runs,
+  5220	                "success_count": sum(1 for r in runs if r.get("status") == "success"),
+  5221	                "failure_count": sum(1 for r in runs if r.get("status") == "failure"),
+  5222	            })
+  5223	        
+  5224	        elif path_part == "/api/metrics":
+  5225	            if not _check_auth(self): return
+  5226	            data = _load_metrics()
+  5227	            runs = _filter_runs(data.get("runs", []), qparams.get("profile"),
+  5228	                               qparams.get("status"), qparams.get("period_days"), qparams.get("url"))
+  5229	            _send_json_response(self, {
+  5230	                "runs": runs,
+  5231	                "success_count": sum(1 for r in runs if r.get("status") == "success"),
+  5232	                "failure_count": sum(1 for r in runs if r.get("status") == "failure"),
+  5233	                "running_count": len([r for r in runs if r.get("status") == "running"]),
+  5234	            })
+  5235	        
+  5236	        elif path_part == "/api/profiles":
+  5237	            _handle_get_profiles(self)
+  5238	
+  5239	        elif path_part.startswith("/api/profile/"):
+  5240	            profile_name = unquote(path_part.split("/api/profile/", 1)[1])
+  5241	            _handle_get_profile(self, profile_name)
+  5242	
+  5243	        elif path_part == "/api/configs":
+  5244	            _handle_get_configs(self)
+  5245	
+  5246	        elif path_part.startswith("/api/config/"):
+  5247	            config_name = unquote(path_part.split("/api/config/", 1)[1])
+  5248	            _handle_get_config(self, config_name)
+  5249	        
+  5250	        elif path_part == "/api/addons":
+  5251	            _send_json_response(self, {"addons": _list_all_addons()})
+  5252	        
+  5253	        elif path_part == "/api/addons/active":
+  5254	            # Retourne seulement les add-ons actifs pour le chargement dynamique
+  5255	            all_addons = _list_all_addons()
+  5256	            active_addons = {
+  5257	                name: info for name, info in all_addons.items()
+  5258	                if info.get("enabled", False)
+  5259	            }
+  5260	            _send_json_response(self, {"addons": active_addons})
+  5261	        
+  5262	        elif path_part == "/api/urls":
+  5263	            _send_json_response(self, {"urls": _load_urls()})
+  5264	        
+  5265	        elif path_part == "/api/checkout/running":
+  5266	            with _state_lock:
+  5267	                _send_json_response(self, {"running_checkouts": _system_state["running_checkouts"]})
+  5268	        
+  5269	        elif path_part == "/api/schedules/list":
+  5270	            _handle_get_schedules_list(self)
+  5271	
+  5272	        elif path_part.startswith("/api/schedules/") and path_part != "/api/schedules/list":
+  5273	            _handle_get_schedule_by_id(self, path_part)
+  5274	        
+  5275	        elif path_part == "/api/json/browse":
+  5276	            # JSON Editor: Browse fichiers
+  5277	            from pathlib import Path
+  5278	            import sys
+  5279	            sys.path.insert(0, str(_ADDONS_DIR / "addon-json-editor"))
+  5280	            try:
+  5281	                from __init__ import _api_json_browse
+  5282	                parsed = urlparse(self.path)
+  5283	                params = parse_qs(parsed.query)
+  5284	                path_arg = params.get("path", ["data"])[0]
+  5285	                _send_json_response(self, _api_json_browse(path_arg))
+  5286	            except Exception as e:
+  5287	                _send_json_response(self, {"error": str(e), "files": [], "folders": []})
+  5288	        
+  5289	        elif path_part == "/api/json/read":
+  5290	            # JSON Editor: Read fichier
+  5291	            import sys
+  5292	            sys.path.insert(0, str(_ADDONS_DIR / "addon-json-editor"))
+  5293	            try:
+  5294	                from __init__ import _api_json_read
+  5295	                parsed = urlparse(self.path)
+  5296	                params = parse_qs(parsed.query)
+  5297	                path_arg = params.get("path", [""])[0]
+  5298	                _send_json_response(self, _api_json_read(path_arg))
+  5299	            except Exception as e:
+  5300	                _send_json_response(self, {"error": str(e)})
+  5301	        
+  5302	        elif path_part == "/api/json/search":
+  5303	            # JSON Editor: Search
+  5304	            import sys
+  5305	            sys.path.insert(0, str(_ADDONS_DIR / "addon-json-editor"))
+  5306	            try:
+  5307	                from __init__ import _api_json_search
+  5308	                parsed = urlparse(self.path)
+  5309	                params = parse_qs(parsed.query)
+  5310	                query_str = params.get("query", [""])[0]
+  5311	                path_arg = params.get("path", ["data"])[0]
+  5312	                case_sens = params.get("case_sensitive", ["false"])[0].lower() == "true"
+  5313	                _send_json_response(self, _api_json_search(query_str, path_arg, case_sens))
+  5314	            except Exception as e:
+  5315	                _send_json_response(self, {"error": str(e), "results": []})
+  5316	        
+  5317	        elif path_part == "/api/auth/me":
+  5318	            # Security: Get current user from JWT
+  5319	            auth_header = self.headers.get("Authorization", "")
+  5320	            token = auth_header.replace("Bearer ", "") if auth_header.startswith("Bearer ") else ""
+  5321	            
+  5322	            try:
+  5323	                security_module = _load_addon_module("addon-security")
+  5324	                _send_json_response(self, security_module.api_get_current_user(token))
+  5325	            except Exception as e:
+  5326	                _send_json_response(self, {"error": str(e), "authenticated": False})
+  5327	        
+  5328	        elif path_part == "/api/security/users":
+  5329	            # Security: List users
+  5330	            try:
+  5331	                security_module = _load_addon_module("addon-security")
+  5332	                _send_json_response(self, security_module.api_list_users())
+  5333	            except Exception as e:
+  5334	                _send_json_response(self, {"error": str(e), "users": []})
+  5335	        
+  5336	        elif path_part == "/api/security/audit-log":
+  5337	            # Security: Audit log
+  5338	            parsed = urlparse(self.path)
+  5339	            params = parse_qs(parsed.query)
+  5340	            limit = int(params.get("limit", [100])[0])
+  5341	            user_id = params.get("user_id", [None])[0]
+  5342	            user_id = int(user_id) if user_id else None
+  5343	            action = params.get("action", [None])[0]
+  5344	            
+  5345	            try:
+  5346	                security_module = _load_addon_module("addon-security")
+  5347	                _send_json_response(self, security_module.api_get_audit_log(limit, user_id, action))
+  5348	            except Exception as e:
+  5349	                _send_json_response(self, {"error": str(e), "logs": []})
+  5350	        
+  5351	        elif path_part == "/api/security/roles":
+  5352	            # Security: Get roles
+  5353	            try:
+  5354	                security_module = _load_addon_module("addon-security")
+  5355	                _send_json_response(self, security_module.api_get_roles())
+  5356	            except Exception as e:
+  5357	                _send_json_response(self, {"error": str(e), "roles": {}})
+  5358	        
+  5359	        elif path_part == "/api/security/auth-logs":
+  5360	            # Security: Get authentication logs
+  5361	            parsed = urlparse(self.path)
+  5362	            params = parse_qs(parsed.query)
+  5363	            limit = int(params.get("limit", [20])[0])
+  5364	            
+  5365	            try:
+  5366	                security_module = _load_addon_module("addon-security")
+  5367	                _send_json_response(self, security_module.api_get_auth_logs(limit))
+  5368	            except Exception as e:
+  5369	                _send_json_response(self, {"error": str(e), "logs": []})
+  5370	        
+  5371	        elif path_part == "/api/reporting/templates":
+  5372	            # Reporting: Get templates
+  5373	            try:
+  5374	                import sys
+  5375	                sys.path.insert(0, str(_ADDONS_DIR / "addon-reporting"))
+  5376	                from __init__ import api_get_report_templates
+  5377	                _send_json_response(self, api_get_report_templates())
+  5378	            except Exception as e:
+  5379	                _send_json_response(self, {"error": str(e), "templates": []})
+  5380	        
+  5381	        elif path_part == "/api/themes/list":
+  5382	            # Themes: Get all themes
+  5383	            try:
+  5384	                import importlib.util
+  5385	                spec = importlib.util.spec_from_file_location("addon_themes", _ADDONS_DIR / "addon-themes" / "__init__.py")
+  5386	                themes_module = importlib.util.module_from_spec(spec)
+  5387	                spec.loader.exec_module(themes_module)
+  5388	                _send_json_response(self, themes_module.api_get_themes())
+  5389	            except Exception as e:
+  5390	                _send_json_response(self, {"error": str(e), "themes": []})
+  5391	        
+  5392	        elif path_part == "/api/themes/get":
+  5393	            # Themes: Get specific theme
+  5394	            parsed = urlparse(self.path)
+  5395	            params = parse_qs(parsed.query)
+  5396	            theme_id = params.get("id", ["dark"])[0]
+  5397	            try:
+  5398	                import importlib.util
+  5399	                spec = importlib.util.spec_from_file_location("addon_themes", _ADDONS_DIR / "addon-themes" / "__init__.py")
+  5400	                themes_module = importlib.util.module_from_spec(spec)
+  5401	                spec.loader.exec_module(themes_module)
+  5402	                _send_json_response(self, themes_module.api_get_theme(theme_id))
+  5403	            except Exception as e:
+  5404	                _send_json_response(self, {"error": str(e)})
+  5405	        
+  5406	        elif path_part == "/api/themes/preferences":
+  5407	            # Themes: Get preferences
+  5408	            try:
+  5409	                import importlib.util
+  5410	                spec = importlib.util.spec_from_file_location("addon_themes", _ADDONS_DIR / "addon-themes" / "__init__.py")
+  5411	                themes_module = importlib.util.module_from_spec(spec)
+  5412	                spec.loader.exec_module(themes_module)
+  5413	                _send_json_response(self, themes_module.api_get_preferences())
+  5414	            except Exception as e:
+  5415	                _send_json_response(self, {"error": str(e)})
+  5416	        
+  5417	        elif path_part == "/api/themes/font-sizes":
+  5418	            # Themes: Get font sizes
+  5419	            try:
+  5420	                import importlib.util
+  5421	                spec = importlib.util.spec_from_file_location("addon_themes", _ADDONS_DIR / "addon-themes" / "__init__.py")
+  5422	                themes_module = importlib.util.module_from_spec(spec)
+  5423	                spec.loader.exec_module(themes_module)
+  5424	                _send_json_response(self, themes_module.api_get_font_sizes())
+  5425	            except Exception as e:
+  5426	                _send_json_response(self, {"error": str(e)})
+  5427	        
+  5428	        elif path_part == "/api/themes/accessibility":
+  5429	            # Themes: Get accessibility options
+  5430	            try:
+  5431	                import importlib.util
+  5432	                spec = importlib.util.spec_from_file_location("addon_themes", _ADDONS_DIR / "addon-themes" / "__init__.py")
+  5433	                themes_module = importlib.util.module_from_spec(spec)
+  5434	                spec.loader.exec_module(themes_module)
+  5435	                _send_json_response(self, themes_module.api_get_accessibility_options())
+  5436	            except Exception as e:
+  5437	                _send_json_response(self, {"error": str(e)})
+  5438	        
+  5439	        elif path_part == "/api/notifications/config":
+  5440	            # Notifications: Get configuration
+  5441	            try:
+  5442	                notif_module = _load_addon_module("addon-notifications")
+  5443	                notif_module._load_config()
+  5444	                _send_json_response(self, {"success": True, "config": notif_module._config})
+  5445	            except Exception as e:
+  5446	                _send_json_response(self, {"success": False, "error": str(e), "config": {}})
+  5447	        
+  5448	        elif path_part == "/api/notifications/history":
+  5449	            # Notifications: Get history (GET method)
+  5450	            try:
+  5451	                notif_module = _load_addon_module("addon-notifications")
+  5452	                history = notif_module.get_alert_history(50)
+  5453	                _send_json_response(self, {"success": True, "history": history})
+  5454	            except Exception as e:
+  5455	                _send_json_response(self, {"success": False, "error": str(e), "history": []})
+  5456	        
+  5457	        # ===== NOTIFICATIONS RULES & GROUPING API =====
+  5458	        elif path_part == "/api/notifications/rules":
+  5459	            # Charger les règles d'alertes
+  5460	            try:
+  5461	                config = _load_notifications_config()
+  5462	                _send_json_response(self, {"rules": config.get("rules", [])})
+  5463	            except Exception as e:
+  5464	                _send_json_response(self, {"error": str(e), "rules": []})
+  5465	        
+  5466	        elif path_part == "/api/notifications/grouping":
+  5467	            # Charger la config de groupage
+  5468	            try:
+  5469	                config = _load_notifications_config()
+  5470	                _send_json_response(self, {"grouping": config.get("grouping", {})})
+  5471	            except Exception as e:
+  5472	                _send_json_response(self, {"error": str(e), "grouping": {}})
+  5473	        
+  5474	        elif path_part == "/api/countries":
+  5475	            # Cache TTL infinie (countries.json est une donnée statique)
+  5476	            def _load_countries_from_disk():
+  5477	                countries_file = _BASE_DIR / "data" / "countries.json"
+  5478	                if not countries_file.exists():
+  5479	                    return None
+  5480	                try:
+  5481	                    with open(countries_file, "r", encoding="utf-8") as f:
+  5482	                        return json.load(f)
+  5483	                except Exception as e:
+  5484	                    _logger.warning(f"_load_countries: failed to read countries.json: {e}")
+  5485	                    return None
+  5486	            countries = _cache_get("countries_data", ttl=86400.0, loader=_load_countries_from_disk)
+  5487	            if countries is None:
+  5488	                _send_json_response(self, {"error": "countries.json not found or unreadable"}, 404)
+  5489	            else:
+  5490	                _send_json_response(self, {"countries": countries})
+  5491	        
+  5492	        elif path_part == "/api/system/info":
+  5493	            all_addons = _list_all_addons()
+  5494	            _send_json_response(self, {
+  5495	                "profiles_count": len(_list_profiles()),
+  5496	                "configs_count": len(_list_configs()),
+  5497	                "urls_count": len(_load_urls()),
+  5498	                "addons_enabled_count": len([v for v in all_addons.values() if v["enabled"]]),
+  5499	                "addons_total_count": len(all_addons),
+  5500	            })
+  5501	        
+  5502	        # === Log Viewer API ===
+  5503	        elif path_part == "/api/logs/list":
+  5504	            try:
+  5505	                import sys
+  5506	                sys.path.insert(0, str(_ADDONS_DIR / "addon-log-viewer"))
+  5507	                from __init__ import list_logs
+  5508	                parsed = urlparse(self.path)
+  5509	                params = parse_qs(parsed.query)
+  5510	                limit = int(params.get("limit", [100])[0])
+  5511	                offset = int(params.get("offset", [0])[0])
+  5512	                _send_json_response(self, list_logs(limit, offset))
+  5513	            except Exception as e:
+  5514	                _send_json_response(self, {"error": str(e), "logs": [], "total": 0})
+  5515	        
+  5516	        elif path_part == "/api/logs/export":
+  5517	            try:
+  5518	                import sys
+  5519	                sys.path.insert(0, str(_ADDONS_DIR / "addon-log-viewer"))
+  5520	                from __init__ import export_logs
+  5521	                parsed = urlparse(self.path)
+  5522	                params = parse_qs(parsed.query)
+  5523	                format_type = params.get("format", ["json"])[0]
+  5524	                _send_json_response(self, export_logs(format_type))
+  5525	            except Exception as e:
+  5526	                _send_json_response(self, {"error": str(e), "success": False})
+  5527	        
+  5528	        elif path_part == "/api/logs/stats":
+  5529	            try:
+  5530	                import sys
+  5531	                sys.path.insert(0, str(_ADDONS_DIR / "addon-log-viewer"))
+  5532	                from __init__ import get_stats
+  5533	                _send_json_response(self, get_stats())
+  5534	            except Exception as e:
+  5535	                _send_json_response(self, {"error": str(e), "total": 0, "by_level": {}, "by_source": {}})
+  5536	
+  5537	        elif path_part == "/api/logs/stream":
+  5538	            # SSE : flux temps réel des logs (threaded, connection-limited)
+  5539	            global _SSE_CONNECTIONS
+  5540	            with _SSE_CONN_LOCK:
+  5541	                if _SSE_CONNECTIONS >= _SSE_MAX:
+  5542	                    _send_json_response(self, {"error": "Too many SSE connections"}, 503)
+  5543	                    return
+  5544	                _SSE_CONNECTIONS += 1
+  5545	            try:
+  5546	                import importlib.util as _ilu
+  5547	                _spec = _ilu.spec_from_file_location("addon_log_viewer", str(_ADDONS_DIR / "addon-log-viewer" / "__init__.py"))
+  5548	                _mod = _ilu.module_from_spec(_spec)
+  5549	                _spec.loader.exec_module(_mod)
+  5550	                _list_logs_sse = _mod.list_logs
+  5551	
+  5552	                self.send_response(200)
+  5553	                self.send_header("Content-Type", "text/event-stream")
+  5554	                self.send_header("Cache-Control", "no-cache")
+  5555	                self.send_header("Connection", "keep-alive")
+  5556	                self.send_header("Access-Control-Allow-Origin", _get_allowed_origin(self.headers.get("Origin")))
+  5557	                self.end_headers()
+  5558	
+  5559	                parsed = urlparse(self.path)
+  5560	                params = parse_qs(parsed.query)
+  5561	                level_filter = params.get("level", [""])[0].lower()
+  5562	                seen_timestamps = set()
+  5563	                consecutive_errors = 0
+  5564	
+  5565	                import time as _time_sse
+  5566	                while True:
+  5567	                    try:
+  5568	                        result = _list_logs_sse(limit=500, offset=0)
+  5569	                        new_entries = []
+  5570	                        for entry in result.get("logs", []):
+  5571	                            ts_key = f"{entry.get('timestamp', '')}_{entry.get('message', '')[:40]}"
+  5572	                            if ts_key not in seen_timestamps:
+  5573	                                seen_timestamps.add(ts_key)
+  5574	                                if level_filter and entry.get("level", "").lower() != level_filter:
+  5575	                                    continue
+  5576	                                new_entries.append(entry)
+  5577	                        if new_entries:
+  5578	                            for log_entry in new_entries:
+  5579	                                data = json.dumps(log_entry, ensure_ascii=False)
+  5580	                                self.wfile.write(f"event: log\ndata: {data}\n\n".encode("utf-8"))
+  5581	                            self.wfile.flush()
+  5582	                        else:
+  5583	                            self.wfile.write(b": keepalive\n\n")
+  5584	                            self.wfile.flush()
+  5585	                        if len(seen_timestamps) > 2000:
+  5586	                            seen_timestamps = set(list(seen_timestamps)[-1000:])
+  5587	                        consecutive_errors = 0
+  5588	                        _time_sse.sleep(0.5)
+  5589	                    except (BrokenPipeError, ConnectionResetError):
+  5590	                        break
+  5591	                    except Exception as exc:
+  5592	                        consecutive_errors += 1
+  5593	                        logging.getLogger("dashboard.sse").warning("SSE /api/logs/stream error (%d/10): %s: %s", consecutive_errors, type(exc).__name__, exc)
+  5594	                        if consecutive_errors >= 10:
+  5595	                            try:
+  5596	                                err = json.dumps({"error": "Stream terminated after repeated failures"})
+  5597	                                self.wfile.write(f"event: error\ndata: {err}\n\n".encode("utf-8"))
+  5598	                                self.wfile.flush()
+  5599	                            except Exception:
+  5600	                                pass
+  5601	                            break
+  5602	                        _time_sse.sleep(1)
+  5603	            except Exception as e:
+  5604	                logging.getLogger("dashboard.sse").error("SSE /api/logs/stream setup failed: %s: %s", type(e).__name__, e)
+  5605	                try:
+  5606	                    _send_json_response(self, {"error": str(e)}, 500)
+  5607	                except Exception:
+  5608	                    pass
+  5609	            finally:
+  5610	                with _SSE_CONN_LOCK:
+  5611	                    _SSE_CONNECTIONS = max(0, _SSE_CONNECTIONS - 1)
+  5612	
+  5613	        elif path_part == "/api/monitoring/stream":
+  5614	            # SSE : flux temps réel des métriques système (threaded, connection-limited)
+  5615	            try:
+  5616	                import psutil as _psutil_mon
+  5617	            except ImportError:
+  5618	                _send_json_response(self, {"error": "psutil not installed. pip install psutil"}, 503)
+  5619	                return
+  5620	
+  5621	            with _SSE_CONN_LOCK:
+  5622	                if _SSE_CONNECTIONS >= _SSE_MAX:
+  5623	                    _send_json_response(self, {"error": "Too many SSE connections"}, 503)
+  5624	                    return
+  5625	                _SSE_CONNECTIONS += 1
+  5626	            try:
+  5627	                self.send_response(200)
+  5628	                self.send_header("Content-Type", "text/event-stream")
+  5629	                self.send_header("Cache-Control", "no-cache")
+  5630	                self.send_header("Connection", "keep-alive")
+  5631	                self.send_header("Access-Control-Allow-Origin", _get_allowed_origin(self.headers.get("Origin")))
+  5632	                self.end_headers()
+  5633	
+  5634	                import time as _time_mon
+  5635	                import os as _os_mon
+  5636	                _disk_path = "/" if _os_mon.name != "nt" else "C:\\"
+  5637	                consecutive_errors = 0
+  5638	
+  5639	                while True:
+  5640	                    try:
+  5641	                        metrics = {
+  5642	                            "cpu_percent": _psutil_mon.cpu_percent(interval=0),
+  5643	                            "memory_percent": _psutil_mon.virtual_memory().percent,
+  5644	                            "disk_percent": _psutil_mon.disk_usage(_disk_path).percent,
+  5645	                            "timestamp": _time_mon.time(),
+  5646	                        }
+  5647	                        data = json.dumps(metrics, ensure_ascii=False)
+  5648	                        self.wfile.write(f"event: metrics\ndata: {data}\n\n".encode("utf-8"))
+  5649	                        self.wfile.flush()
+  5650	                        consecutive_errors = 0
+  5651	                        _time_mon.sleep(2)
+  5652	                    except (BrokenPipeError, ConnectionResetError):
+  5653	                        break
+  5654	                    except Exception as exc:
+  5655	                        consecutive_errors += 1
+  5656	                        logging.getLogger("dashboard.sse").warning("SSE /api/monitoring/stream error (%d/10): %s: %s", consecutive_errors, type(exc).__name__, exc)
+  5657	                        if consecutive_errors >= 10:
+  5658	                            try:
+  5659	                                err = json.dumps({"error": "Monitoring stream terminated"})
+  5660	                                self.wfile.write(f"event: error\ndata: {err}\n\n".encode("utf-8"))
+  5661	                                self.wfile.flush()
+  5662	                            except Exception:
+  5663	                                pass
+  5664	                            break
+  5665	                        _time_mon.sleep(3)
+  5666	            except Exception as e:
+  5667	                logging.getLogger("dashboard.sse").error("SSE /api/monitoring/stream setup failed: %s: %s", type(e).__name__, e)
+  5668	                try:
+  5669	                    _send_json_response(self, {"error": str(e)}, 500)
+  5670	                except Exception:
+  5671	                    pass
+  5672	            finally:
+  5673	                with _SSE_CONN_LOCK:
+  5674	                    _SSE_CONNECTIONS = max(0, _SSE_CONNECTIONS - 1)
+  5675	
+  5676	        # === Sandbox API GET ===
+  5677	        elif path_part == "/api/sandbox/status":
+  5678	            try:
+  5679	                import sys
+  5680	                sys.path.insert(0, str(_ADDONS_DIR / "addon-sandbox"))
+  5681	                from __init__ import handle_request
+  5682	                _send_json_response(self, handle_request("GET", "/api/sandbox/status"))
+  5683	            except Exception as e:
+  5684	                _send_json_response(self, {"error": str(e), "success": False})
+  5685	        
+  5686	        elif path_part == "/api/sandbox/mocks":
+  5687	            try:
+  5688	                import sys
+  5689	                sys.path.insert(0, str(_ADDONS_DIR / "addon-sandbox"))
+  5690	                from __init__ import handle_request
+  5691	                _send_json_response(self, handle_request("GET", "/api/sandbox/mocks"))
+  5692	            except Exception as e:
+  5693	                _send_json_response(self, {"error": str(e), "success": False})
+  5694	        
+  5695	        elif path_part == "/api/sandbox/results":
+  5696	            try:
+  5697	                import sys
+  5698	                sys.path.insert(0, str(_ADDONS_DIR / "addon-sandbox"))
+  5699	                from __init__ import handle_request
+  5700	                _send_json_response(self, handle_request("GET", "/api/sandbox/results"))
+  5701	            except Exception as e:
+  5702	                _send_json_response(self, {"error": str(e), "success": False})
+  5703	        
+  5704	        elif path_part == "/api/sandbox/current":
+  5705	            try:
+  5706	                import sys
+  5707	                sys.path.insert(0, str(_ADDONS_DIR / "addon-sandbox"))
+  5708	                from __init__ import handle_request
+  5709	                _send_json_response(self, handle_request("GET", "/api/sandbox/current"))
+  5710	            except Exception as e:
+  5711	                _send_json_response(self, {"error": str(e), "success": False})
+  5712	        
+  5713	        # === AI-ML API (legacy URLs, delegating to addon-ai-ml) ===
+  5714	        elif path_part == "/api/ai-ml/status":
+  5715	            try:
+  5716	                ai_ml = _load_addon_module("addon-ai-ml")
+  5717	                _send_json_response(self, ai_ml.get_model_status())
+  5718	            except Exception:
+  5719	                _send_json_response(self, {"error": "AI/ML module unavailable", "trained": False}, 500)
+  5720	
+  5721	        elif path_part == "/api/ai-ml/predict":
+  5722	            try:
+  5723	                ai_ml = _load_addon_module("addon-ai-ml")
+  5724	                parsed = urlparse(self.path)
+  5725	                params = parse_qs(parsed.query)
+  5726	                profile = params.get("profile", [""])[0]
+  5727	                url = params.get("url", [""])[0]
+  5728	                score = ai_ml.predict_success(profile, url)
+  5729	                _send_json_response(self, {"success": True, "score": score})
+  5730	            except Exception:
+  5731	                _send_json_response(self, {"error": "Prediction failed", "score": 0.0}, 500)
+  5732	
+  5733	        elif path_part == "/api/ai-ml/recommendations":
+  5734	            try:
+  5735	                ai_ml = _load_addon_module("addon-ai-ml")
+  5736	                _send_json_response(self, ai_ml.get_recommendations())
+  5737	            except Exception:
+  5738	                _send_json_response(self, {"error": "AI/ML module unavailable", "recommendations": []}, 500)
+  5739	        
+  5740	        # === AI Assistant API (GET) ===
+  5741	        elif path_part == "/api/ai-assistant/status":
+  5742	            try:
+  5743	                ai_mod = _load_addon_module("addon-ai-assistant")
+  5744	                _send_json_response(self, ai_mod.get_status())
+  5745	            except Exception as e:
+  5746	                _send_json_response(self, {"error": str(e), "available": False})
+  5747	
+  5748	        elif path_part == "/api/ai-assistant/config":
+  5749	            try:
+  5750	                ai_mod = _load_addon_module("addon-ai-assistant")
+  5751	                _send_json_response(self, ai_mod.get_config())
+  5752	            except Exception as e:
+  5753	                _send_json_response(self, {"error": str(e)})
+  5754	
+  5755	        elif path_part == "/api/ai-assistant/usage":
+  5756	            try:
+  5757	                ai_mod = _load_addon_module("addon-ai-assistant")
+  5758	                _send_json_response(self, ai_mod.get_usage())
+  5759	            except Exception as e:
+  5760	                _send_json_response(self, {"error": str(e), "total_calls": 0})
+  5761	
+  5762	        elif path_part == "/api/ai-assistant/providers":
+  5763	            try:
+  5764	                ai_mod = _load_addon_module("addon-ai-assistant")
+  5765	                engine = ai_mod._get_engine()
+  5766	                if engine:
+  5767	                    _send_json_response(self, {"providers": engine.list_available_providers(ai_mod._config.config)})
+  5768	                else:
+  5769	                    _send_json_response(self, {"providers": {}, "error": "Engine non chargé"})
+  5770	            except Exception as e:
+  5771	                _send_json_response(self, {"error": str(e), "providers": {}})
+  5772	
+  5773	        elif path_part == "/api/ai-assistant/analyses":
+  5774	            try:
+  5775	                ai_mod = _load_addon_module("addon-ai-assistant")
+  5776	                _send_json_response(self, {"analyses": ai_mod.list_analyses()})
+  5777	            except Exception as e:
+  5778	                _send_json_response(self, {"error": str(e), "analyses": []})
+  5779	
+  5780	        elif path_part == "/api/ai-assistant/health":
+  5781	            try:
+  5782	                ai_mod = _load_addon_module("addon-ai-assistant")
+  5783	                _send_json_response(self, {"health": ai_mod.get_health()})
+  5784	            except Exception as e:
+  5785	                _send_json_response(self, {"error": str(e), "health": {}})
+  5786	
+  5787	        elif path_part == "/api/ai-assistant/export":
+  5788	            try:
+  5789	                ai_mod = _load_addon_module("addon-ai-assistant")
+  5790	                _send_json_response(self, ai_mod.export_config())
+  5791	            except Exception as e:
+  5792	                _send_json_response(self, {"error": str(e)})
+  5793	
+  5794	        elif path_part == "/api/ai-assistant/suggestions":
+  5795	            try:
+  5796	                parsed = urlparse(self.path)
+  5797	                params = parse_qs(parsed.query)
+  5798	                site = params.get("site", [""])[0]
+  5799	                # Return pending suggestions for the given site
+  5800	                pending_path = _DATA_DIR / "ai_pending_suggestions.json"
+  5801	                if pending_path.exists():
+  5802	                    with open(pending_path, "r", encoding="utf-8") as f:
+  5803	                        pending = json.load(f)
+  5804	                    if site:
+  5805	                        pending = [s for s in pending if site.lower() in s.get("step_name", "").lower()]
+  5806	                    _send_json_response(self, {"suggestions": pending[-20:]})
+  5807	                else:
+  5808	                    _send_json_response(self, {"suggestions": []})
+  5809	            except Exception as e:
+  5810	                _send_json_response(self, {"error": str(e)})
+  5811	
+  5812	        elif path_part == "/api/ai-assistant/chat/stream":
+  5813	            try:
+  5814	                ai_mod = _load_addon_module("addon-ai-assistant")
+  5815	                parsed = urlparse(self.path)
+  5816	                params = parse_qs(parsed.query)
+  5817	                message = params.get("message", [""])[0]
+  5818	                history_raw = params.get("history", ["[]"])[0]
+  5819	                try:
+  5820	                    history = json.loads(history_raw)
+  5821	                except Exception:
+  5822	                    history = []
+  5823	
+  5824	                self.send_response(200)
+  5825	                self.send_header("Content-Type", "text/event-stream")
+  5826	                self.send_header("Cache-Control", "no-cache")
+  5827	                self.send_header("Connection", "keep-alive")
+  5828	                self.send_header("Access-Control-Allow-Origin", _get_allowed_origin(self.headers.get("Origin")))
+  5829	                self.end_headers()
+  5830	
+  5831	                for chunk in ai_mod.ai_stream_chat(message=message, history=history):
+  5832	                    data = json.dumps(chunk, ensure_ascii=False)
+  5833	                    self.wfile.write(f"data: {data}\n\n".encode("utf-8"))
+  5834	                    self.wfile.flush()
+  5835	            except Exception as e:
+  5836	                try:
+  5837	                    err_data = json.dumps({"error": str(e), "done": True}, ensure_ascii=False)
+  5838	                    self.wfile.write(f"data: {err_data}\n\n".encode("utf-8"))
+  5839	                    self.wfile.flush()
+  5840	                except Exception:
+  5841	                    pass
+  5842	
+  5843	        # === Browser Use API (GET) ===
+  5844	        elif path_part == "/api/browser-use/status":
+  5845	            try:
+  5846	                bu_mod = _load_addon_module("addon-browser-use")
+  5847	                _send_json_response(self, bu_mod.browser_use_get_status())
+  5848	            except Exception as e:
+  5849	                _send_json_response(self, {"error": str(e), "available": False})
+  5850	
+  5851	        elif path_part == "/api/browser-use/history":
+  5852	            if not _check_auth(self): return
+  5853	            try:
+  5854	                bu_mod = _load_addon_module("addon-browser-use")
+  5855	                parsed = urlparse(self.path)
+  5856	                params = parse_qs(parsed.query)
+  5857	                site_filter = params.get("site", [""])[0]
+  5858	                data = bu_mod.browser_use_get_history()
+  5859	                if site_filter and "healings" in data:
+  5860	                    data = dict(data)
+  5861	                    data["healings"] = [
+  5862	                        h for h in data["healings"]
+  5863	                        if site_filter.lower() in h.get("site", "").lower()
+  5864	                    ]
+  5865	                    data["count"] = len(data["healings"])
+  5866	                _send_json_response(self, data)
+  5867	            except Exception as e:
+  5868	                _send_json_response(self, {"error": str(e), "healings": [], "count": 0})
+  5869	
+  5870	        # === AI/ML API (addon-ai-ml) ===
+  5871	        elif path_part == "/api/ai/model/status":
+  5872	            if not _check_auth(self): return
+  5873	            try:
+  5874	                ai_ml = _load_addon_module("addon-ai-ml")
+  5875	                _send_json_response(self, ai_ml.get_model_status())
+  5876	            except Exception:
+  5877	                _send_json_response(self, {"error": "AI/ML module unavailable", "trained": False}, 500)
+  5878	
+  5879	        elif path_part == "/api/ai/recommendations":
+  5880	            if not _check_auth(self): return
+  5881	            try:
+  5882	                ai_ml = _load_addon_module("addon-ai-ml")
+  5883	                parsed = urlparse(self.path)
+  5884	                params = parse_qs(parsed.query)
+  5885	                url = params.get("url", [None])[0]
+  5886	                _send_json_response(self, ai_ml.get_recommendations(url=url))
+  5887	            except Exception:
+  5888	                _send_json_response(self, {"error": "AI/ML module unavailable", "recommendations": []}, 500)
+  5889	
+  5890	        elif path_part == "/api/ai/anomalies":
+  5891	            if not _check_auth(self): return
+  5892	            try:
+  5893	                ai_ml = _load_addon_module("addon-ai-ml")
+  5894	                _send_json_response(self, ai_ml.detect_anomalies())
+  5895	            except Exception:
+  5896	                _send_json_response(self, {"error": "AI/ML module unavailable", "anomalies": []}, 500)
+  5897	
+  5898	        elif path_part == "/api/ai/patterns":
+  5899	            if not _check_auth(self): return
+  5900	            try:
+  5901	                ai_ml = _load_addon_module("addon-ai-ml")
+  5902	                _send_json_response(self, ai_ml.analyze_patterns())
+  5903	            except Exception:
+  5904	                _send_json_response(self, {"error": "AI/ML module unavailable", "patterns": {}}, 500)
+  5905	
+  5906	        # === Database API ===
+  5907	        elif path_part == "/api/database/status":
+  5908	            try:
+  5909	                import sys
+  5910	                sys.path.insert(0, str(_ADDONS_DIR / "addon-database"))
+  5911	                from __init__ import get_database_status
+  5912	                _send_json_response(self, get_database_status())
+  5913	            except Exception as e:
+  5914	                _send_json_response(self, {"error": str(e), "exists": False})
+  5915	        
+  5916	        elif path_part == "/api/database/stats":
+  5917	            try:
+  5918	                import sys
+  5919	                sys.path.insert(0, str(_ADDONS_DIR / "addon-database"))
+  5920	                from __init__ import get_run_stats
+  5921	                _send_json_response(self, get_run_stats())
+  5922	            except Exception as e:
+  5923	                _send_json_response(self, {"error": str(e), "total": 0})
+  5924	        
+  5925	        elif path_part == "/api/database/backups":
+  5926	            try:
+  5927	                import sys
+  5928	                sys.path.insert(0, str(_ADDONS_DIR / "addon-database"))
+  5929	                from __init__ import list_backups
+  5930	                _send_json_response(self, {"backups": list_backups()})
+  5931	            except Exception as e:
+  5932	                _send_json_response(self, {"error": str(e), "backups": []})
+  5933	        
+  5934	        # === Orchestration API ===
+  5935	        elif path_part == "/api/orchestration/instances":
+  5936	            try:
+  5937	                import sys
+  5938	                sys.path.insert(0, str(_ADDONS_DIR / "addon-orchestration"))
+  5939	                from __init__ import list_instances
+  5940	                _send_json_response(self, list_instances())
+  5941	            except Exception as e:
+  5942	                _send_json_response(self, {"error": str(e), "instances": []})
+  5943	        
+  5944	        elif path_part == "/api/orchestration/status":
+  5945	            try:
+  5946	                import sys
+  5947	                sys.path.insert(0, str(_ADDONS_DIR / "addon-orchestration"))
+  5948	                from __init__ import get_orchestration_status
+  5949	                _send_json_response(self, get_orchestration_status())
+  5950	            except Exception as e:
+  5951	                _send_json_response(self, {"error": str(e), "running": False})
+  5952	        
+  5953	        # === Testing API ===
+  5954	        elif path_part == "/api/testing/status":
+  5955	            try:
+  5956	                testing_module = _load_addon_module("addon-testing")
+  5957	                _send_json_response(self, testing_module.get_test_status())
+  5958	            except Exception as e:
+  5959	                _send_json_response(self, {"error": str(e), "running": False})
+  5960	        
+  5961	        elif path_part == "/api/testing/discover":
+  5962	            try:
+  5963	                testing_module = _load_addon_module("addon-testing")
+  5964	                _send_json_response(self, testing_module.discover_tests())
+  5965	            except Exception as e:
+  5966	                _send_json_response(self, {"error": str(e), "tests": {}})
+  5967	        
+  5968	        elif path_part == "/api/testing/reports":
+  5969	            try:
+  5970	                testing_module = _load_addon_module("addon-testing")
+  5971	                parsed = urlparse(self.path)
+  5972	                params = parse_qs(parsed.query)
+  5973	                limit = int(params.get("limit", [20])[0])
+  5974	                _send_json_response(self, {"reports": testing_module.get_test_reports(limit)})
+  5975	            except Exception as e:
+  5976	                _send_json_response(self, {"error": str(e), "reports": []})
+  5977	        
+  5978	        elif path_part == "/api/testing/trends":
+  5979	            try:
+  5980	                testing_module = _load_addon_module("addon-testing")
+  5981	                parsed = urlparse(self.path)
+  5982	                params = parse_qs(parsed.query)
+  5983	                days = int(params.get("days", [30])[0])
+  5984	                _send_json_response(self, testing_module.get_test_trends(days))
+  5985	            except Exception as e:
+  5986	                _send_json_response(self, {"error": str(e), "success": False})
+  5987	        
+  5988	        elif path_part == "/api/testing/coverage":
+  5989	            try:
+  5990	                testing_module = _load_addon_module("addon-testing")
+  5991	                _send_json_response(self, testing_module.get_coverage_report())
+  5992	            except Exception as e:
+  5993	                _send_json_response(self, {"error": str(e), "success": False})
+  5994	        
+  5995	        # === Business Intel API ===
+  5996	        elif path_part == "/api/business-intel/kpis":
+  5997	            try:
+  5998	                import sys
+  5999	                sys.path.insert(0, str(_ADDONS_DIR / "addon-business-intel"))
+  6000	                from __init__ import get_kpis
+  6001	                _send_json_response(self, get_kpis())
+  6002	            except Exception as e:
+  6003	                _send_json_response(self, {"error": str(e), "kpis": {}})
+  6004	        
+  6005	        elif path_part == "/api/business-intel/roi":
+  6006	            try:
+  6007	                import sys
+  6008	                sys.path.insert(0, str(_ADDONS_DIR / "addon-business-intel"))
+  6009	                from __init__ import calculate_roi
+  6010	                parsed = urlparse(self.path)
+  6011	                params = parse_qs(parsed.query)
+  6012	                days = int(params.get("days", [30])[0])
+  6013	                _send_json_response(self, calculate_roi(days))
+  6014	            except Exception as e:
+  6015	                _send_json_response(self, {"error": str(e), "success": False})
+  6016	        
+  6017	        elif path_part == "/api/business-intel/forecast":
+  6018	            try:
+  6019	                import sys
+  6020	                sys.path.insert(0, str(_ADDONS_DIR / "addon-business-intel"))
+  6021	                from __init__ import forecast
+  6022	                parsed = urlparse(self.path)
+  6023	                params = parse_qs(parsed.query)
+  6024	                days = int(params.get("days", [30])[0])
+  6025	                _send_json_response(self, forecast(days))
+  6026	            except Exception as e:
+  6027	                _send_json_response(self, {"error": str(e), "success": False})
+  6028	        
+  6029	        # === DevOps API ===
+  6030	        elif path_part == "/api/devops/health":
+  6031	            try:
+  6032	                import sys
+  6033	                sys.path.insert(0, str(_ADDONS_DIR / "addon-devops"))
+  6034	                from __init__ import system_health
+  6035	                _send_json_response(self, system_health())
+  6036	            except Exception as e:
+  6037	                _send_json_response(self, {"error": str(e), "status": "error"})
+  6038	        
+  6039	        elif path_part == "/api/devops/docker":
+  6040	            try:
+  6041	                import sys
+  6042	                sys.path.insert(0, str(_ADDONS_DIR / "addon-devops"))
+  6043	                from __init__ import check_docker
+  6044	                _send_json_response(self, check_docker())
+  6045	            except Exception as e:
+  6046	                _send_json_response(self, {"error": str(e), "available": False})
+  6047	        
+  6048	        elif path_part == "/api/devops/pipeline":
+  6049	            try:
+  6050	                import sys
+  6051	                sys.path.insert(0, str(_ADDONS_DIR / "addon-devops"))
+  6052	                from __init__ import get_pipeline_status
+  6053	                _send_json_response(self, get_pipeline_status())
+  6054	            except Exception as e:
+  6055	                _send_json_response(self, {"error": str(e), "status": "unknown"})
+  6056	        
+  6057	        elif path_part == "/api/devops/docker/check":
+  6058	            try:
+  6059	                devops_module = _load_addon_module("addon-devops")
+  6060	                _send_json_response(self, devops_module.check_docker())
+  6061	            except Exception as e:
+  6062	                _send_json_response(self, {"error": str(e), "available": False})
+  6063	        
+  6064	        elif path_part == "/api/devops/docker/containers":
+  6065	            try:
+  6066	                devops_module = _load_addon_module("addon-devops")
+  6067	                _send_json_response(self, devops_module.docker_containers())
+  6068	            except Exception as e:
+  6069	                _send_json_response(self, {"error": str(e), "success": False, "containers": []})
+  6070	        
+  6071	        elif path_part == "/api/devops/docker/images":
+  6072	            try:
+  6073	                devops_module = _load_addon_module("addon-devops")
+  6074	                _send_json_response(self, devops_module.docker_images())
+  6075	            except Exception as e:
+  6076	                _send_json_response(self, {"error": str(e), "success": False, "images": []})
+  6077	        
+  6078	        elif path_part == "/api/devops/docker/logs":
+  6079	            try:
+  6080	                devops_module = _load_addon_module("addon-devops")
+  6081	                parsed = urlparse(self.path)
+  6082	                params = parse_qs(parsed.query)
+  6083	                container = params.get("container", [""])[0]
+  6084	                tail = int(params.get("tail", [100])[0])
+  6085	                if not container:
+  6086	                    _send_json_response(self, {"error": "container required", "success": False})
+  6087	                else:
+  6088	                    _send_json_response(self, devops_module.docker_logs(container, tail))
+  6089	            except Exception as e:
+  6090	                _send_json_response(self, {"error": str(e), "success": False})
+  6091	        
+  6092	        elif path_part == "/api/devops/pipeline/status":
+  6093	            try:
+  6094	                devops_module = _load_addon_module("addon-devops")
+  6095	                _send_json_response(self, devops_module.get_pipeline_status())
+  6096	            except Exception as e:
+  6097	                _send_json_response(self, {"error": str(e), "status": "unknown"})
+  6098	        
+  6099	        elif path_part == "/api/devops/config":
+  6100	            try:
+  6101	                devops_module = _load_addon_module("addon-devops")
+  6102	                _send_json_response(self, {"config": devops_module.get_config()})
+  6103	            except Exception as e:
+  6104	                _send_json_response(self, {"error": str(e), "config": {}})
+  6105	        
+  6106	        elif path_part == "/api/devops/probe/readiness":
+  6107	            try:
+  6108	                devops_module = _load_addon_module("addon-devops")
+  6109	                _send_json_response(self, devops_module.readiness_probe())
+  6110	            except Exception as e:
+  6111	                _send_json_response(self, {"error": str(e), "ready": False})
+  6112	        
+  6113	        elif path_part == "/api/devops/probe/liveness":
+  6114	            try:
+  6115	                devops_module = _load_addon_module("addon-devops")
+  6116	                _send_json_response(self, devops_module.liveness_probe())
+  6117	            except Exception as e:
+  6118	                _send_json_response(self, {"error": str(e), "alive": False})
+  6119	        
+  6120	        # === Gamification API ===
+  6121	        elif path_part == "/api/gamification/stats":
+  6122	            try:
+  6123	                import sys
+  6124	                sys.path.insert(0, str(_ADDONS_DIR / "addon-gamification"))
+  6125	                from __init__ import get_player_stats
+  6126	                _send_json_response(self, get_player_stats())
+  6127	            except Exception as e:
+  6128	                _send_json_response(self, {"error": str(e), "xp": 0, "level": 1})
+  6129	        
+  6130	        elif path_part == "/api/gamification/badges":
+  6131	            try:
+  6132	                import sys
+  6133	                sys.path.insert(0, str(_ADDONS_DIR / "addon-gamification"))
+  6134	                from __init__ import get_badges
+  6135	                _send_json_response(self, get_badges())
+  6136	            except Exception as e:
+  6137	                _send_json_response(self, {"error": str(e), "badges": []})
+  6138	        
+  6139	        elif path_part == "/api/gamification/leaderboard":
+  6140	            try:
+  6141	                import sys
+  6142	                sys.path.insert(0, str(_ADDONS_DIR / "addon-gamification"))
+  6143	                from __init__ import get_leaderboard
+  6144	                _send_json_response(self, get_leaderboard())
+  6145	            except Exception as e:
+  6146	                _send_json_response(self, {"error": str(e), "leaderboard": []})
+  6147	        
+  6148	        elif path_part == "/api/gamification/challenges":
+  6149	            try:
+  6150	                import sys
+  6151	                sys.path.insert(0, str(_ADDONS_DIR / "addon-gamification"))
+  6152	                from __init__ import get_daily_challenges
+  6153	                _send_json_response(self, {"challenges": get_daily_challenges()})
+  6154	            except Exception as e:
+  6155	                _send_json_response(self, {"error": str(e), "challenges": []})
+  6156	        
+  6157	        # ===== SCHEDULER API (GET) — routes/scheduler.py =====
+  6158	        elif path_part == "/api/scheduler/config":
+  6159	            _handle_get_scheduler_config(self)
+  6160	
+  6161	        elif path_part == "/api/scheduler/tasks":
+  6162	            _handle_get_scheduler_tasks(self)
+  6163	
+  6164	        elif path_part == "/api/scheduler/history":
+  6165	            _handle_get_scheduler_history(self)
+  6166	
+  6167	        elif path_part == "/api/scheduler/waits":
+  6168	            _handle_get_scheduler_waits(self)
+  6169	
+  6170	        # ===== QUEUE API (GET) =====
+  6171	        elif path_part == "/api/queue":
+  6172	            _send_json_response(self, _get_queue_statistics())
+  6173	        
+  6174	        elif path_part == "/api/queue/templates":
+  6175	            queue_data = _load_queue_data()
+  6176	            _send_json_response(self, {"templates": queue_data.get("templates", [])})
+  6177	        
+  6178	        elif path_part == "/api/queue/config":
+  6179	            queue_data = _load_queue_data()
+  6180	            default_config = {"auto_retry_enabled": False, "auto_retry_max_attempts": 3, "auto_retry_delay": 5000}
+  6181	            _send_json_response(self, {"config": queue_data.get("config", default_config)})
+  6182	        
+  6183	        # ===== SNIPER API (GET) =====
+  6184	        elif path_part == "/api/sniper/config":
+  6185	            _send_json_response(self, _load_sniper_config())
+  6186	        
+  6187	        elif path_part == "/api/sniper/products":
+  6188	            sniper_config = _load_sniper_config()
+  6189	            _send_json_response(self, {"products": sniper_config.get("products", [])})
+  6190	        
+  6191	        # ===== USER ACTIVITY / STREAKS (Phase 0) =====
+  6192	        elif path_part == "/api/user/streak":
+  6193	            _send_json_response(self, _get_user_streak())
+  6194	        
+  6195	        # ===== ANALYTICS API (Phase 3) =====
+  6196	        elif path_part == "/api/analytics/overview":
+  6197	            _send_json_response(self, _get_analytics_overview())
+  6198	        
+  6199	        elif path_part == "/api/analytics/by-site":
+  6200	            _send_json_response(self, {"stats": _get_analytics_by_site()})
+  6201	        
+  6202	        elif path_part == "/api/analytics/by-platform":
+  6203	            _send_json_response(self, {"stats": _get_analytics_by_platform()})
+  6204	        
+  6205	        elif path_part == "/api/analytics/by-gateway":
+  6206	            _send_json_response(self, {"stats": _get_analytics_by_gateway()})
+  6207	        
+  6208	        elif path_part == "/api/analytics/heatmap":
+  6209	            _send_json_response(self, {"heatmap": _get_analytics_heatmap()})
+  6210	        
+  6211	        # ===== ANALYTICS CONFIG API (Phase 3 Extended) =====
+  6212	        elif path_part == "/api/analytics/kpis":
+  6213	            # Charger les KPIs sélectionnés
+  6214	            try:
+  6215	                config = _load_analytics_config()
+  6216	                _send_json_response(self, {"kpis": config.get("kpis", [])})
+  6217	            except Exception as e:
+  6218	                _send_json_response(self, {"error": str(e), "kpis": []})
+  6219	        
+  6220	        elif path_part == "/api/analytics/alerts":
+  6221	            # Charger les alertes
+  6222	            try:
+  6223	                config = _load_analytics_config()
+  6224	                _send_json_response(self, {"alerts": config.get("alerts", {})})
+  6225	            except Exception as e:
+  6226	                _send_json_response(self, {"error": str(e), "alerts": {}})
+  6227	        
+  6228	        elif path_part == "/api/analytics/targets":
+  6229	            # Charger les objectifs
+  6230	            try:
+  6231	                config = _load_analytics_config()
+  6232	                _send_json_response(self, {"targets": config.get("targets", {})})
+  6233	            except Exception as e:
+  6234	                _send_json_response(self, {"error": str(e), "targets": {}})
+  6235	        
+  6236	        elif path_part == "/api/analytics/cost-config":
+  6237	            # Charger la config des coûts
+  6238	            try:
+  6239	                config = _load_analytics_config()
+  6240	                _send_json_response(self, {"cost_config": config.get("cost_config", {})})
+  6241	            except Exception as e:
+  6242	                _send_json_response(self, {"error": str(e), "cost_config": {}})
+  6243	        
+  6244	        elif path_part == "/api/sites":
+  6245	            configs = _list_configs()
+  6246	            sites = []
+  6247	            for c in configs:
+  6248	                if isinstance(c, dict):
+  6249	                    sites.append(c.get("name", "unknown"))
+  6250	                else:
+  6251	                    sites.append(str(c).replace(".json", ""))
+  6252	            _send_json_response(self, {"sites": sites})
+  6253	        
+  6254	        # ===== CHECKOUT PROGRESS (Phase 4) =====
+  6255	        elif path_part.startswith("/api/checkout/") and path_part.endswith("/progress"):
+  6256	            # GET /api/checkout/{id}/progress
+  6257	            parts = path_part.split("/")
+  6258	            if len(parts) >= 5:
+  6259	                checkout_id = parts[3]
+  6260	                progress = _get_checkout_progress(checkout_id)
+  6261	                _send_json_response(self, progress)
+  6262	            else:
+  6263	                _send_json_response(self, {"error": "Invalid checkout ID"}, 400)
+  6264	        
+  6265	        # ===== BACKUP API (Phase 9) =====
+  6266	        elif path_part == "/api/backup/list":
+  6267	            _send_json_response(self, {"backups": _list_backups()})
+  6268	        
+  6269	        elif path_part.startswith("/api/backup/download/"):
+  6270	            filename = unquote(path_part.split("/api/backup/download/", 1)[1])
+  6271	            backup_path = _BACKUPS_DIR / filename
+  6272	            if backup_path.exists() and backup_path.is_file():
+  6273	                self.send_response(200)
+  6274	                self.send_header("Content-Type", "application/zip")
+  6275	                self.send_header("Content-Disposition", f'attachment; filename="{filename}"')
+  6276	                self.send_header("Content-Length", str(backup_path.stat().st_size))
+  6277	                self.end_headers()
+  6278	                with open(backup_path, "rb") as f:
+  6279	                    self.wfile.write(f.read())
+  6280	            else:
+  6281	                _send_json_response(self, {"error": "Backup not found"}, 404)
+  6282	        
+  6283	        # ===== PERFORMANCE API (Phase 10) =====
+  6284	        elif path_part == "/api/performance/metrics":
+  6285	            try:
+  6286	                _send_json_response(self, _get_performance_metrics())
+  6287	            except NameError:
+  6288	                _logger.error("_get_performance_metrics not available, returning fallback")
+  6289	                _send_json_response(self, {
+  6290	                    "cpu_percent": 0, "memory": {"percent": 0},
+  6291	                    "disk": {"percent": 0}, "error": "metrics function unavailable",
+  6292	                    "timestamp": _dt.now().isoformat()
+  6293	                })
+  6294	        
+  6295	        # ===== AUTOMATION API (Phase 11) - GET =====
+  6296	        elif path_part == "/api/automation/workflows":
+  6297	            _send_json_response(self, {"workflows": _load_automation_workflows()})
+  6298	        
+  6299	        elif path_part == "/api/automation/products":
+  6300	            _send_json_response(self, {"products": _load_automation_products()})
+  6301	        
+  6302	        elif path_part == "/api/automation/cron":
+  6303	            _send_json_response(self, {"cron_jobs": _load_automation_cron()})
+  6304	        
+  6305	        elif path_part == "/api/automation/scripts":
+  6306	            _send_json_response(self, {"scripts": _load_automation_scripts()})
+  6307	        
+  6308	        elif path_part == "/api/automation/stats":
+  6309	            try:
+  6310	                automation_addon = _load_addon_module("addon-automation")
+  6311	                engine = automation_addon.get_engine()
+  6312	                _send_json_response(self, engine.get_stats())
+  6313	            except Exception as e:
+  6314	                # Fallback
+  6315	                workflows = _load_automation_workflows()
+  6316	                _send_json_response(self, {
+  6317	                    "total_workflows": len(workflows),
+  6318	                    "enabled_workflows": sum(1 for w in workflows if w.get("enabled", True)),
+  6319	                    "total_executions": 0,
+  6320	                    "running_executions": 0
+  6321	                })
+  6322	        
+  6323	        # ===== PHASE 12 - MULTI-INSTANCE & ENTERPRISE API - GET =====
+  6324	        
+  6325	        # Instances
+  6326	        elif path_part == "/api/instances":
+  6327	            instances = _load_instances()
+  6328	            _send_json_response(self, {"instances": instances})
+  6329	        
+  6330	        elif path_part.startswith("/api/instances/") and path_part.endswith("/status"):
+  6331	            instance_id = path_part.replace("/api/instances/", "").replace("/status", "")
+  6332	            result = _get_instance_status(instance_id)
+  6333	            _send_json_response(self, result)
+  6334	        
+  6335	        # Workspaces
+  6336	        elif path_part == "/api/workspaces":
+  6337	            workspaces = _load_workspaces()
+  6338	            _send_json_response(self, {"workspaces": workspaces})
+  6339	        
+  6340	        elif path_part.startswith("/api/workspaces/") and path_part.endswith("/items"):
+  6341	            workspace_id = path_part.replace("/api/workspaces/", "").replace("/items", "")
+  6342	            workspace = _get_workspace_by_id(workspace_id)
+  6343	            if not workspace:
+  6344	                _send_json_response(self, {"error": "Workspace not found"}, 404)
+  6345	            else:
+  6346	                # Récupérer les détails des items partagés
+  6347	                shared_profiles = []
+  6348	                for profile_name in workspace.get("shared_profiles", []):
+  6349	                    profile_path = _PROFILES_DIR / profile_name
+  6350	                    if profile_path.exists():
+  6351	                        shared_profiles.append({"name": profile_name, "exists": True})
+  6352	                    else:
+  6353	                        shared_profiles.append({"name": profile_name, "exists": False})
+  6354	                
+  6355	                shared_configs = []
+  6356	                for config_name in workspace.get("shared_configs", []):
+  6357	                    config_path = _CONFIGS_DIR / f"{config_name}.json"
+  6358	                    if config_path.exists():
+  6359	                        shared_configs.append({"name": config_name, "exists": True})
+  6360	                    else:
+  6361	                        shared_configs.append({"name": config_name, "exists": False})
+  6362	                
+  6363	                _send_json_response(self, {
+  6364	                    "workspace_id": workspace_id,
+  6365	                    "profiles": shared_profiles,
+  6366	                    "configs": shared_configs
+  6367	                })
+  6368	        
+  6369	        # Activity Feed
+  6370	        elif path_part == "/api/activity":
+  6371	            limit = int(qparams.get("limit") or 100)
+  6372	            offset = int(qparams.get("offset") or 0)
+  6373	            activities = _load_activity_feed(limit, offset)
+  6374	            _send_json_response(self, {"activities": activities, "limit": limit, "offset": offset})
+  6375	        
+  6376	        # Remote Control - GET endpoints
+  6377	        elif path_part.startswith("/api/remote/") and "/queue" in path_part:
+  6378	            instance_id = path_part.replace("/api/remote/", "").replace("/queue", "")
+  6379	            result = _remote_call(instance_id, "GET", "/api/queue")
+  6380	            _send_json_response(self, result)
+  6381	        
+  6382	        elif path_part.startswith("/api/remote/") and "/metrics" in path_part:
+  6383	            instance_id = path_part.replace("/api/remote/", "").replace("/metrics", "")
+  6384	            result = _get_instance_status(instance_id)
+  6385	            _send_json_response(self, result)
+  6386	        
+  6387	        # ========== CARD CHECKER API - GET ==========
+  6388	        elif path_part == "/api/card-checker/health":
+  6389	            managers = _get_card_checker_managers()
+  6390	            if not managers:
+  6391	                _send_json_response(self, {"status": "unavailable", "error": "Card Checker not initialized"}, 503)
+  6392	            else:
+  6393	                _send_json_response(self, {
+  6394	                    "status": "healthy",
+  6395	                    "version": managers.get("module", {}).__version__ if managers.get("module") else "1.0.0",
+  6396	                    "managers": {
+  6397	                        "card_manager": managers.get("card_manager") is not None,
+  6398	                        "result_tracker": managers.get("result_tracker") is not None,
+  6399	                        "error_detector": managers.get("error_detector") is not None
+  6400	                    }
+  6401	                })
+  6402	        
+  6403	        elif path_part == "/api/card-checker/cards":
+  6404	            managers = _get_card_checker_managers()
+  6405	            if not managers:
+  6406	                _send_json_response(self, {"cards": [], "total": 0, "error": "Card Checker not available"})
+  6407	            else:
+  6408	                try:
+  6409	                    card_manager = managers["card_manager"]
+  6410	                    filters = {}
+  6411	                    if qparams.get("status"):
+  6412	                        filters["status"] = qparams["status"]
+  6413	                    if qparams.get("type"):
+  6414	                        filters["type"] = qparams["type"]
+  6415	                    if qparams.get("bin"):
+  6416	                        filters["bin"] = qparams["bin"]
+  6417	                    
+  6418	                    cards = card_manager.get_all(filters if filters else None)
+  6419	                    _send_json_response(self, {"cards": cards, "total": len(cards), "filters": filters})
+  6420	                except Exception as e:
+  6421	                    _send_json_response(self, {"error": str(e)}, 500)
+  6422	        
+  6423	        elif path_part == "/api/card-checker/cards/statistics":
+  6424	            managers = _get_card_checker_managers()
+  6425	            if not managers:
+  6426	                _send_json_response(self, {"error": "Card Checker not available"}, 503)
+  6427	            else:
+  6428	                try:
+  6429	                    card_manager = managers["card_manager"]
+  6430	                    _send_json_response(self, card_manager.get_statistics())
+  6431	                except Exception as e:
+  6432	                    _send_json_response(self, {"error": str(e)}, 500)
+  6433	        
+  6434	        elif path_part.startswith("/api/card-checker/cards/") and "/detail" in path_part:
+  6435	            managers = _get_card_checker_managers()
+  6436	            if not managers:
+  6437	                _send_json_response(self, {"error": "Card Checker not available"}, 503)
+  6438	            else:
+  6439	                try:
+  6440	                    card_id = path_part.replace("/api/card-checker/cards/", "").replace("/detail", "")
+  6441	                    card_manager = managers["card_manager"]
+  6442	                    result_tracker = managers["result_tracker"]
+  6443	                    
+  6444	                    card = card_manager.get(card_id)
+  6445	                    if not card:
+  6446	                        _send_json_response(self, {"error": "Card not found"}, 404)
+  6447	                    else:
+  6448	                        results = result_tracker.get_results_for_card(card_id) if hasattr(result_tracker, 'get_results_for_card') else []
+  6449	                        _send_json_response(self, {
+  6450	                            "card": card.to_dict() if hasattr(card, 'to_dict') else card,
+  6451	                            "results": results,
+  6452	                            "total_tests": len(results)
+  6453	                        })
+  6454	                except Exception as e:
+  6455	                    _send_json_response(self, {"error": str(e)}, 500)
+  6456	        
+  6457	        elif path_part.startswith("/api/card-checker/cards/"):
+  6458	            managers = _get_card_checker_managers()
+  6459	            if not managers:
+  6460	                _send_json_response(self, {"error": "Card Checker not available"}, 503)
+  6461	            else:
+  6462	                try:
+  6463	                    card_id = path_part.replace("/api/card-checker/cards/", "")
+  6464	                    card_manager = managers["card_manager"]
+  6465	                    card = card_manager.get(card_id)
+  6466	                    if not card:
+  6467	                        _send_json_response(self, {"error": "Card not found"}, 404)
+  6468	                    else:
+  6469	                        _send_json_response(self, card.to_dict() if hasattr(card, 'to_dict') else card)
+  6470	                except Exception as e:
+  6471	                    _send_json_response(self, {"error": str(e)}, 500)
+  6472	        
+  6473	        elif path_part == "/api/card-checker/results":
+  6474	            _logger.debug(f"GET /api/card-checker/results - fetching managers...")
+  6475	            managers = _get_card_checker_managers()
+  6476	            if not managers:
+  6477	                _logger.warning(f"GET /api/card-checker/results - managers not available, returning 503")
+  6478	                _send_json_response(self, {"error": "Card Checker not available"}, 503)
+  6479	            else:
+  6480	                try:
+  6481	                    result_tracker = managers["result_tracker"]
+  6482	                    card_id = qparams.get("card_id")
+  6483	                    site_config = qparams.get("site_config")
+  6484	                    status = qparams.get("status")
+  6485	                    mode_filter = qparams.get("mode")
+  6486	                    limit = int(qparams.get("limit") or 100)
+  6487	                    offset = int(qparams.get("offset") or 0)
+  6488	
+  6489	                    results = result_tracker.get_results(
+  6490	                        card_id=card_id,
+  6491	                        site_config=site_config,
+  6492	                        status=status,
+  6493	                        limit=limit + 200 if mode_filter else limit,  # fetch more if filtering
+  6494	                        offset=0 if mode_filter else offset
+  6495	                    )
+  6496	
+  6497	                    # Filter by mode if specified
+  6498	                    if mode_filter:
+  6499	                        results = [r for r in results if r.get("mode", "simulation") == mode_filter]
+  6500	                        results = results[offset:offset + limit]
+  6501	
+  6502	                    _send_json_response(self, {"results": results, "count": len(results), "limit": limit, "offset": offset, "mode": mode_filter})
+  6503	                except Exception as e:
+  6504	                    _send_json_response(self, {"error": str(e)}, 500)
+  6505	
+  6506	        elif path_part == "/api/card-checker/results/statistics":
+  6507	            _logger.debug(f"GET /api/card-checker/results/statistics - fetching managers...")
+  6508	            managers = _get_card_checker_managers()
+  6509	            if not managers:
+  6510	                _logger.warning(f"GET /api/card-checker/results/statistics - managers not available, returning 503")
+  6511	                _send_json_response(self, {"error": "Card Checker not available"}, 503)
+  6512	            else:
+  6513	                try:
+  6514	                    result_tracker = managers["result_tracker"]
+  6515	                    mode_filter = qparams.get("mode")
+  6516	
+  6517	                    if mode_filter:
+  6518	                        # Compute mode-filtered statistics
+  6519	                        all_results = result_tracker.get_results(limit=10000)
+  6520	                        filtered = [r for r in all_results if r.get("mode", "simulation") == mode_filter]
+  6521	
+  6522	                        if not filtered:
+  6523	                            _send_json_response(self, {
+  6524	                                "total_tests": 0, "success_rate": 0,
+  6525	                                "by_status": {}, "by_error_code": {},
+  6526	                                "by_site": {}, "avg_duration_ms": 0,
+  6527	                                "mode": mode_filter
+  6528	                            })
+  6529	                        else:
+  6530	                            from collections import defaultdict as _dd
+  6531	                            total = len(filtered)
+  6532	                            by_status = _dd(int)
+  6533	                            by_error_code = _dd(int)
+  6534	                            by_site = _dd(lambda: {"total": 0, "success": 0, "failed": 0})
+  6535	                            total_duration = 0
+  6536	
+  6537	                            for r in filtered:
+  6538	                                s = r.get("status", "unknown")
+  6539	                                by_status[s] += 1
+  6540	                                if r.get("error_code"):
+  6541	                                    by_error_code[r["error_code"]] += 1
+  6542	                                site = r.get("site_name", r.get("site_config", "unknown"))
+  6543	                                by_site[site]["total"] += 1
+  6544	                                if s == "success" or s == "pass":
+  6545	                                    by_site[site]["success"] += 1
+  6546	                                else:
+  6547	                                    by_site[site]["failed"] += 1
+  6548	                                total_duration += r.get("duration_ms", 0)
+  6549	
+  6550	                            success_count = by_status.get("success", 0) + by_status.get("pass", 0)
+  6551	                            for site in by_site.values():
+  6552	                                site["success_rate"] = (site["success"] / max(site["total"], 1)) * 100
+  6553	
+  6554	                            _send_json_response(self, {
+  6555	                                "total_tests": total,
+  6556	                                "success_count": success_count,
+  6557	                                "failed_count": total - success_count,
+  6558	                                "success_rate": round((success_count / total) * 100, 2) if total > 0 else 0,
+  6559	                                "by_status": dict(by_status),
+  6560	                                "by_error_code": dict(by_error_code),
+  6561	                                "by_site": {k: dict(v) for k, v in by_site.items()},
+  6562	                                "avg_duration_ms": int(total_duration / max(total, 1)),
+  6563	                                "total_duration_ms": total_duration,
+  6564	                                "mode": mode_filter
+  6565	                            })
+  6566	                    else:
+  6567	                        _send_json_response(self, result_tracker.get_statistics())
+  6568	                except Exception as e:
+  6569	                    _send_json_response(self, {"error": str(e)}, 500)
+  6570	        
+  6571	        elif path_part == "/api/card-checker/results/timeline":
+  6572	            managers = _get_card_checker_managers()

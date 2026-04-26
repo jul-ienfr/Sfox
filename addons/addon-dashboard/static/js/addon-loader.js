@@ -1,8 +1,23 @@
 /* ========================================
-   CAMOUFOX DASHBOARD v2 - ADDON LOADER
+   SwiftFox DASHBOARD v2 - ADDON LOADER
    Chargement dynamique d'add-ons
    Phase 4: Ajout de la section Sandbox
    ======================================== */
+
+// Addons qui ont un fichier dans static/js/sections/ (évite 404 pour les autres)
+const SECTIONS_WITH_JS = new Set([
+    'activity', 'ai-assistant', 'ai-ml', 'analytics', 'arbitrage', 'audit', 'autocomplete', 'automation', 'batch',
+    'business-intel', 'captcha-proxy', 'captcha', 'card-checker', 'card-checker-ui-complete',
+    'checkout-errors', 'checkout-history', 'checkout-stats', 'config-center', 'console', 'consent-mgr',
+    'cost-tracking', 'database', 'debugger', 'devops', 'diff', 'email', 'errors', 'fp-analysis',
+    'fp-config', 'gamification', 'instances', 'lint', 'mobile', 'monitoring', 'notifications',
+    'orchestration', 'packaging', 'performance', 'priorities', 'profiler', 'profiles-manager', 'proxy',
+    'queue', 'recorder', 'refunds', 'replay', 'reports', 'retry', 'sandbox', 'scheduler', 'screenshots-diff',
+    'screenshots', 'security', 'selectors', 'services-manager', 'sites-config', 'sms', 'sniper',
+    'system-config', 'system-health', 'system-logs', 'system-monitoring', 'system-performance',
+    'system-processes', 'system-updates', 'telemetry', 'templates', 'test-selectors', 'testing',
+    'themes', 'video', 'workspaces'
+]);
 
 class AddonLoader {
     constructor() {
@@ -21,7 +36,9 @@ class AddonLoader {
             'diff': 'sections/diff.js',
             'test-selectors': 'sections/test-selectors.js',
             // Phase 4: Sandbox section
-            'sandbox': 'sections/sandbox.js'
+            'sandbox': 'sections/sandbox.js',
+            // AI Assistant
+            'ai-assistant': 'sections/ai-assistant.js'
         };
         this.init();
     }
@@ -39,10 +56,11 @@ class AddonLoader {
         try {
             const response = await fetch('/api/addons/active');
             const data = await response.json();
-            console.log('📦 Active addons:', data.addons);
+            const addons = data.addons;
+            const addonNames = Array.isArray(addons) ? addons : (addons && typeof addons === 'object' ? Object.keys(addons) : []);
+            console.log('📦 Active addons:', addonNames);
             
-            // Charger chaque add-on dynamiquement
-            for (const addonName of data.addons || []) {
+            for (const addonName of addonNames) {
                 await this.loadAddon(addonName);
             }
         } catch (error) {
@@ -76,14 +94,24 @@ class AddonLoader {
             return this.loadedAddons.get(addonName);
         }
 
+        // Map addon names that would be blocked by ad blockers
+        const AD_BLOCK_RENAMES = { 'cookie-consent': 'consent-mgr', 'fingerprint': 'fp-config', 'fingerprint-analysis': 'fp-analysis' };
+        let fileName = addonName.replace(/^addon-/, '');
+        fileName = AD_BLOCK_RENAMES[fileName] || fileName;
+        if (!SECTIONS_WITH_JS.has(fileName)) {
+            this.loadedAddons.set(addonName, {});
+            return {};
+        }
+
         try {
-            // Charger les modules dynamiquement
-            const module = await import(`/static/js/sections/${addonName}.js`);
+            const module = await import(`/static/js/sections/${fileName}.js`);
             this.loadedAddons.set(addonName, module);
-            console.log(`✅ Loaded addon: ${addonName}`);
+            console.log(`✅ Loaded addon: ${addonName} (from ${fileName}.js)`);
             return module;
         } catch (error) {
-            console.warn(`⚠️ Cannot load addon ${addonName}:`, error);
+            if (!document.querySelector(`script[src*="${fileName}.js"]`)) {
+                console.warn(`⚠️ Cannot load addon ${addonName}:`, error);
+            }
             return null;
         }
     }

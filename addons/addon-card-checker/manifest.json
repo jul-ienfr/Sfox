@@ -1,0 +1,32 @@
+{
+    "name": "addon-card-checker",
+    "version": "1.0.0",
+    "description": "Core module for payment card testing and validation",
+    "author": "Camoufox Team",
+    "dependencies": [],
+    "optional_dependencies": [
+        "addon-card-checker-3ds",
+        "addon-card-checker-stealth",
+        "addon-card-checker-cooldown",
+        "addon-card-checker-balance"
+    ],
+    "provides": {
+        "dashboard_section": "card_checker",
+        "api_prefix": "/api/card-checker",
+        "data_files": [
+            "addon_card_checker_config.json",
+            "cards.json",
+            "card_profiles.json",
+            "card_test_results.json",
+            "card_test_sessions.json"
+        ]
+    },
+    "settings": {
+        "parallel_enabled": true,
+        "max_workers": 3,
+        "auto_generate_profiles": true,
+        "screenshot_on_error": true,
+        "screenshot_on_success": false,
+        "log_level": "INFO"
+    }
+}

@@ -1,0 +1,17 @@
+{
+  "name": "addon-card-checker-bank",
+  "version": "1.0.0",
+  "description": "BIN database, bank patterns, and issuer intelligence for card checking",
+  "author": "Camoufox Team",
+  "dependencies": ["addon-card-checker"],
+  "tier": 2,
+  "memory_estimate_mb": 5,
+  "lazy_load": true,
+  "settings": {
+    "bin_api_enabled": false,
+    "bin_api_url": "https://lookup.binlist.net/",
+    "cache_enabled": true,
+    "cache_ttl_days": 30,
+    "auto_update_patterns": true
+  }
+}

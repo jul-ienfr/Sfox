@@ -1,0 +1,120 @@
+{
+  "_comment": "Configuration des Payment Service Providers (PSP) pour le Card Checker",
+  "_version": "1.0.0",
+  
+  "psp_definitions": {
+    "stripe": {
+      "name": "Stripe",
+      "icon": "💳",
+      "regions": ["EU", "US", "UK", "CA", "AU", "APAC"],
+      "supported_brands": ["visa", "mastercard", "amex", "discover"],
+      "3ds_required": true,
+      "notes": "Très répandu, bonne compatibilité internationale"
+    },
+    "adyen": {
+      "name": "Adyen",
+      "icon": "🔷",
+      "regions": ["EU", "US", "UK", "APAC", "LATAM"],
+      "supported_brands": ["visa", "mastercard", "amex", "jcb", "discover"],
+      "3ds_required": true,
+      "notes": "Enterprise, contrôles fraude stricts"
+    },
+    "checkout_com": {
+      "name": "Checkout.com",
+      "icon": "✅",
+      "regions": ["EU", "UK", "US", "MENA"],
+      "supported_brands": ["visa", "mastercard", "amex"],
+      "3ds_required": true,
+      "notes": "Montée en puissance, bon pour EU"
+    },
+    "mollie": {
+      "name": "Mollie",
+      "icon": "🌷",
+      "regions": ["EU", "UK"],
+      "supported_brands": ["visa", "mastercard"],
+      "3ds_required": true,
+      "notes": "Focus Europe, très populaire Benelux"
+    },
+    "paypal_braintree": {
+      "name": "PayPal/Braintree",
+      "icon": "🅿️",
+      "regions": ["US", "EU", "UK", "CA", "AU"],
+      "supported_brands": ["visa", "mastercard", "amex", "discover"],
+      "3ds_required": false,
+      "notes": "Large couverture, règles PayPal"
+    },
+    "worldpay": {
+      "name": "Worldpay",
+      "icon": "🌐",
+      "regions": ["EU", "UK", "US"],
+      "supported_brands": ["visa", "mastercard", "amex"],
+      "3ds_required": true,
+      "notes": "Historique UK, enterprise"
+    },
+    "square": {
+      "name": "Square",
+      "icon": "⬜",
+      "regions": ["US", "CA", "UK", "AU", "JP"],
+      "supported_brands": ["visa", "mastercard", "amex", "discover"],
+      "3ds_required": false,
+      "notes": "Populaire US, SMB"
+    },
+    "klarna": {
+      "name": "Klarna",
+      "icon": "🩷",
+      "regions": ["EU", "US", "UK", "AU"],
+      "supported_brands": ["visa", "mastercard"],
+      "3ds_required": true,
+      "notes": "BNPL leader, contrôles identité"
+    },
+    "shopify_payments": {
+      "name": "Shopify Payments",
+      "icon": "🛒",
+      "regions": ["US", "CA", "UK", "EU", "AU"],
+      "supported_brands": ["visa", "mastercard", "amex"],
+      "3ds_required": true,
+      "notes": "Basé sur Stripe, spécifique Shopify"
+    },
+    "cybersource": {
+      "name": "CyberSource (Visa)",
+      "icon": "🔒",
+      "regions": ["US", "EU", "APAC", "LATAM"],
+      "supported_brands": ["visa", "mastercard", "amex", "jcb"],
+      "3ds_required": true,
+      "notes": "Enterprise, contrôles fraude avancés"
+    }
+  },
+  
+  "site_psp_mapping": {
+    "_comment": "Mapping site -> PSP (à compléter)",
+    "nike.com": { "psp": "adyen", "region": "EU" },
+    "nike.fr": { "psp": "adyen", "region": "EU" },
+    "footlocker.fr": { "psp": "adyen", "region": "EU" },
+    "zalando.fr": { "psp": "adyen", "region": "EU" },
+    "amazon.fr": { "psp": "cybersource", "region": "EU" },
+    "fnac.com": { "psp": "worldpay", "region": "EU" },
+    "darty.com": { "psp": "worldpay", "region": "EU" },
+    "cdiscount.com": { "psp": "stripe", "region": "EU" }
+  },
+  
+  "region_definitions": {
+    "EU": { "name": "Europe", "countries": ["FR", "DE", "IT", "ES", "NL", "BE", "AT", "PT", "IE", "FI", "SE"] },
+    "UK": { "name": "Royaume-Uni", "countries": ["GB"] },
+    "US": { "name": "États-Unis", "countries": ["US"] },
+    "CA": { "name": "Canada", "countries": ["CA"] },
+    "AU": { "name": "Australie", "countries": ["AU", "NZ"] },
+    "APAC": { "name": "Asie-Pacifique", "countries": ["JP", "SG", "HK", "KR", "TW"] },
+    "LATAM": { "name": "Amérique Latine", "countries": ["MX", "BR", "AR", "CL", "CO"] },
+    "MENA": { "name": "Moyen-Orient", "countries": ["AE", "SA", "EG", "IL"] }
+  },
+  
+  "prediction_weights": {
+    "_comment": "Poids pour le calcul de probabilité de succès",
+    "same_psp_same_region": 0.85,
+    "same_psp_diff_region": 0.60,
+    "diff_psp_same_region": 0.40,
+    "same_bin_success_bonus": 0.10,
+    "3ds_success_bonus": 0.05,
+    "recent_failure_penalty": -0.15
+  }
+}

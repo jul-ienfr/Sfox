@@ -1,0 +1,8 @@
+{
+  "agentskills": "offline",
+  "codeclaude": "disponible",
+  "context7": "disponible",
+  "skillssh": "disponible",
+  "marketplace_summary": "agent-sdk-dev=development,claude-opus-4-5-migration=development,code-review=productivity,commit-commands=productivity,explanatory-output-style=learning,feature-dev=development,frontend-design=development,hookify=productivity,learning-output-style=learning,plugin-dev=development,pr-review-toolkit=productivity,ralph-wiggum=development,security-guidance=security",
+  "ext_status": "13 plugins disponibles"
+}

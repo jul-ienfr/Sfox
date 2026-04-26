@@ -1,80 +1,63 @@
 /**
  * Sandbox Section - Environnement de test isolé
  * Permet de tester configs, mocks API, simulations checkout
+ * @extends SectionBase
  */
 
-class SandboxSection {
+class SandboxSection extends SectionBase {
     constructor(container) {
-        this.container = container;
+        super(container, 'sandbox', {
+            autoRefresh: false
+        });
         this.testResults = [];
         this.mockResponses = new Map();
         this.isRunning = false;
+        this.profiles = [];
+        this.configs = [];
     }
 
-    init() {
-        this.render();
-        this.loadProfiles();
-        this.loadConfigs();
+    async loadData() {
+        await Promise.all([
+            this.loadProfiles(),
+            this.loadConfigs()
+        ]);
     }
 
     async loadProfiles() {
         try {
-            const response = await fetch('/api/profiles');
-            const data = await response.json();
+            const data = await this.apiGet('/api/profiles');
             this.profiles = data.profiles || [];
-            this.updateProfileSelect();
         } catch (error) {
-            console.error('Erreur chargement profils:', error);
+            console.error('[sandbox] Erreur chargement profils:', error);
             this.profiles = [];
         }
     }
 
     async loadConfigs() {
         try {
-            const response = await fetch('/api/configs');
-            const data = await response.json();
+            const data = await this.apiGet('/api/configs');
             this.configs = data.configs || [];
-            this.updateConfigSelect();
         } catch (error) {
-            console.error('Erreur chargement configs:', error);
+            console.error('[sandbox] Erreur chargement configs:', error);
             this.configs = [];
         }
     }
 
-    updateProfileSelect() {
-        const select = document.getElementById('sandbox-profile-select');
-        if (!select) return;
-
-        select.innerHTML = '<option value="">-- Sélectionner un profil --</option>' +
-            (this.profiles || []).map(p => 
-                `<option value="${p.name}">${p.name}</option>`
-            ).join('');
-    }
-
-    updateConfigSelect() {
-        const select = document.getElementById('sandbox-config-select');
-        if (!select) return;
-
-        select.innerHTML = '<option value="">-- Sélectionner une config --</option>' +
-            (this.configs || []).map(c => 
-                `<option value="${c.name}">${c.name}</option>`
-            ).join('');
-    }
-
-    render() {
-        this.container.innerHTML = `
-            <div class="sandbox-container">
+    renderContent() {
+        return `
+            <div class="sandbox-container" style="display: grid; gap: 1.5rem;">
                 <!-- Section Test Configuration -->
                 <div class="card">
                     <div class="card-header">
                         <div class="card-title">🧪 Configuration de Test</div>
                     </div>
                     <div class="card-body">
-                        <div class="form-grid">
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1rem;">
                             <div class="form-group">
                                 <label for="sandbox-profile-select">Profil de test</label>
                                 <select id="sandbox-profile-select" class="form-control">
                                     <option value="">-- Sélectionner un profil --</option>
+                                    ${this.profiles.map(p => `<option value="${this.escapeHtml(p.name)}">${this.escapeHtml(p.name)}</option>`).join('')}
                                 </select>
                             </div>
 
@@ -82,13 +65,13 @@ class SandboxSection {
                                 <label for="sandbox-config-select">Configuration site</label>
                                 <select id="sandbox-config-select" class="form-control">
                                     <option value="">-- Sélectionner une config --</option>
+                                    ${this.configs.map(c => `<option value="${this.escapeHtml(c.name)}">${this.escapeHtml(c.name)}</option>`).join('')}
                                 </select>
                             </div>
 
                             <div class="form-group">
                                 <label for="sandbox-url">URL de test</label>
-                                <input type="text" id="sandbox-url" class="form-control" 
-                                    placeholder="https://example.com/product" />
+                                <input type="text" id="sandbox-url" class="form-control" placeholder="https://example.com/product" />
                             </div>
 
                             <div class="form-group">
@@ -102,15 +85,14 @@ class SandboxSection {
                             </div>
                         </div>
 
-                        <div class="btn-group mt-3">
-                            <button class="btn btn-primary" onclick="window.sandboxSection.startTest()">
+                        <div style="display: flex; gap: 0.5rem; margin-top: 1rem;">
+                            <button class="btn btn-primary" id="start-test-btn">
                                 ▶️ Démarrer Test
                             </button>
-                            <button class="btn btn-secondary" onclick="window.sandboxSection.stopTest()" 
-                                id="sandbox-stop-btn" disabled>
+                            <button class="btn btn-secondary" id="stop-test-btn" disabled>
                                 ⏹️ Arrêter
                             </button>
-                            <button class="btn btn-secondary" onclick="window.sandboxSection.clearResults()">
+                            <button class="btn btn-secondary" id="clear-results-btn">
                                 🗑️ Effacer
                             </button>
                         </div>
@@ -123,13 +105,12 @@ class SandboxSection {
                         <div class="card-title">🎭 Mock API Responses</div>
                     </div>
                     <div class="card-body">
-                        <p class="text-muted mb-2">Définir des réponses simulées pour les endpoints</p>
+                        <p style="color: var(--text-secondary); margin-bottom: 1rem;">Définir des réponses simulées pour les endpoints</p>
                         
-                        <div class="form-grid">
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1rem;">
                             <div class="form-group">
                                 <label for="mock-endpoint">Endpoint</label>
-                                <input type="text" id="mock-endpoint" class="form-control" 
-                                    placeholder="/api/product/123" />
+                                <input type="text" id="mock-endpoint" class="form-control" placeholder="/api/product/123" />
                             </div>
 
                             <div class="form-group">
@@ -146,17 +127,17 @@ class SandboxSection {
 
                             <div class="form-group" style="grid-column: 1 / -1;">
                                 <label for="mock-response">Réponse JSON</label>
-                                <textarea id="mock-response" class="form-control" rows="4" 
-                                    placeholder='{"success": true, "data": {...}}'></textarea>
+                                <textarea id="mock-response" class="form-control" rows="4" placeholder='{"success": true, "data": {...}}'></textarea>
                             </div>
                         </div>
 
-                        <button class="btn btn-primary btn-small mt-2" 
-                            onclick="window.sandboxSection.addMock()">
+                        <button class="btn btn-primary btn-sm" style="margin-top: 0.5rem;" id="add-mock-btn">
                             ➕ Ajouter Mock
                         </button>
 
-                        <div id="mock-list" class="mt-3"></div>
+                        <div id="mock-list" style="margin-top: 1rem;">
+                            ${this.renderMockList()}
+                        </div>
                     </div>
                 </div>
 
@@ -168,7 +149,7 @@ class SandboxSection {
                     </div>
                     <div class="card-body">
                         <div id="sandbox-results">
-                            <p class="text-muted text-center">Aucun test en cours</p>
+                            ${this.renderResults()}
                         </div>
                     </div>
                 </div>
@@ -179,134 +160,92 @@ class SandboxSection {
                         <div class="card-title">⚡ Métriques de Performance</div>
                     </div>
                     <div class="card-body">
-                        <div class="metrics-grid">
-                            <div class="metric-card">
-                                <div class="metric-label">Temps Total</div>
-                                <div class="metric-value" id="perf-total-time">-</div>
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1rem;">
+                            <div style="padding: 1rem; background: var(--bg-secondary); border-radius: var(--border-radius); text-align: center;">
+                                <div style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 0.5rem;">Temps Total</div>
+                                <div style="font-size: 1.5rem; font-weight: 600; color: var(--primary-color);" id="perf-total-time">-</div>
                             </div>
-                            <div class="metric-card">
-                                <div class="metric-label">Temps Navigation</div>
-                                <div class="metric-value" id="perf-nav-time">-</div>
+                            <div style="padding: 1rem; background: var(--bg-secondary); border-radius: var(--border-radius); text-align: center;">
+                                <div style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 0.5rem;">Temps Navigation</div>
+                                <div style="font-size: 1.5rem; font-weight: 600; color: var(--primary-color);" id="perf-nav-time">-</div>
                             </div>
-                            <div class="metric-card">
-                                <div class="metric-label">Temps Interactions</div>
-                                <div class="metric-value" id="perf-interact-time">-</div>
+                            <div style="padding: 1rem; background: var(--bg-secondary); border-radius: var(--border-radius); text-align: center;">
+                                <div style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 0.5rem;">Temps Interactions</div>
+                                <div style="font-size: 1.5rem; font-weight: 600; color: var(--primary-color);" id="perf-interact-time">-</div>
                             </div>
-                            <div class="metric-card">
-                                <div class="metric-label">Mémoire Utilisée</div>
-                                <div class="metric-value" id="perf-memory">-</div>
+                            <div style="padding: 1rem; background: var(--bg-secondary); border-radius: var(--border-radius); text-align: center;">
+                                <div style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 0.5rem;">Mémoire Utilisée</div>
+                                <div style="font-size: 1.5rem; font-weight: 600; color: var(--primary-color);" id="perf-memory">-</div>
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
-
-            <style>
-                .sandbox-container {
-                    display: grid;
-                    gap: 1.5rem;
-                }
-
-                .form-grid {
-                    display: grid;
-                    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-                    gap: 1rem;
-                }
-
-                .metrics-grid {
-                    display: grid;
-                    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-                    gap: 1rem;
-                }
-
-                .metric-card {
-                    padding: 1rem;
-                    background: var(--input-bg);
-                    border-radius: var(--border-radius);
-                    text-align: center;
-                }
-
-                .metric-label {
-                    font-size: 0.8rem;
-                    color: var(--text-muted);
-                    margin-bottom: 0.5rem;
-                }
-
-                .metric-value {
-                    font-size: 1.5rem;
-                    font-weight: 600;
-                    color: var(--primary-color);
-                }
-
-                .mock-item {
-                    padding: 0.75rem;
-                    background: var(--input-bg);
-                    border-radius: var(--border-radius);
-                    margin-bottom: 0.5rem;
-                    display: flex;
-                    justify-content: space-between;
-                    align-items: center;
-                }
-
-                .mock-endpoint {
-                    font-family: 'Courier New', monospace;
-                    font-weight: 600;
-                }
-
-                .test-log {
-                    background: var(--input-bg);
-                    padding: 1rem;
-                    border-radius: var(--border-radius);
-                    font-family: 'Courier New', monospace;
-                    font-size: 0.85rem;
-                    max-height: 400px;
-                    overflow-y: auto;
-                }
-
-                .test-log-entry {
-                    padding: 0.25rem 0;
-                    border-bottom: 1px solid var(--border-color);
-                }
-
-                .test-log-entry:last-child {
-                    border-bottom: none;
-                }
-
-                .test-log-time {
-                    color: var(--text-muted);
-                    margin-right: 0.5rem;
-                }
-
-                .test-log-success {
-                    color: #10b981;
-                }
-
-                .test-log-error {
-                    color: #ef4444;
-                }
-
-                .test-log-info {
-                    color: var(--primary-color);
-                }
-            </style>
         `;
+    }
 
-        // Exposer l'instance globalement
+    renderMockList() {
+        if (this.mockResponses.size === 0) {
+            return '<p style="color: var(--text-secondary);">Aucun mock configuré</p>';
+        }
+
+        return Array.from(this.mockResponses.entries())
+            .map(([endpoint, config]) => `
+                <div style="padding: 0.75rem; background: var(--bg-secondary); border-radius: var(--border-radius); margin-bottom: 0.5rem; display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                        <span style="font-family: monospace; font-weight: 600;">${this.escapeHtml(endpoint)}</span>
+                        <span class="badge badge-info" style="margin-left: 0.5rem;">${config.status}</span>
+                    </div>
+                    <button class="btn btn-sm" data-remove-mock="${this.escapeHtml(endpoint)}">
+                        🗑️
+                    </button>
+                </div>
+            `).join('');
+    }
+
+    renderResults() {
+        if (this.testResults.length === 0) {
+            return '<p style="color: var(--text-secondary); text-align: center;">Aucun test en cours</p>';
+        }
+
+        return `
+            <div style="background: var(--bg-secondary); padding: 1rem; border-radius: var(--border-radius); font-family: monospace; font-size: 0.85rem; max-height: 400px; overflow-y: auto;">
+                ${this.testResults.map(result => `
+                    <div style="padding: 0.25rem 0; border-bottom: 1px solid var(--border-color); color: ${result.type === 'success' ? '#10b981' : result.type === 'error' ? '#ef4444' : 'var(--primary-color)'};">
+                        <span style="color: var(--text-secondary); margin-right: 0.5rem;">${result.timestamp}</span>
+                        <span>${this.escapeHtml(result.message)}</span>
+                    </div>
+                `).join('')}
+            </div>
+        `;
+    }
+
+    setupEventListeners() {
+        // Test controls
+        this.delegate('click', '#start-test-btn', () => this.startTest());
+        this.delegate('click', '#stop-test-btn', () => this.stopTest());
+        this.delegate('click', '#clear-results-btn', () => this.clearResults());
+
+        // Mock controls
+        this.delegate('click', '#add-mock-btn', () => this.addMock());
+        this.delegate('click', '[data-remove-mock]', (e, target) => this.removeMock(target.dataset.removeMock));
+    }
+
+    onInit() {
         window.sandboxSection = this;
     }
 
     addMock() {
-        const endpoint = document.getElementById('mock-endpoint').value;
-        const status = document.getElementById('mock-status').value;
-        const response = document.getElementById('mock-response').value;
+        const endpoint = this.$('#mock-endpoint').value;
+        const status = this.$('#mock-status').value;
+        const response = this.$('#mock-response').value;
 
         if (!endpoint) {
-            alert('Veuillez spécifier un endpoint');
+            this.showWarning('Veuillez spécifier un endpoint');
             return;
         }
 
         try {
-            // Valider JSON si fourni
             if (response) {
                 JSON.parse(response);
             }
@@ -316,60 +255,35 @@ class SandboxSection {
                 response: response ? JSON.parse(response) : {}
             });
 
-            this.renderMockList();
+            this.$('#mock-list').innerHTML = this.renderMockList();
             this.log('Mock ajouté: ' + endpoint, 'success');
 
-            // Clear inputs
-            document.getElementById('mock-endpoint').value = '';
-            document.getElementById('mock-response').value = '';
+            this.$('#mock-endpoint').value = '';
+            this.$('#mock-response').value = '';
         } catch (error) {
-            alert('JSON invalide: ' + error.message);
+            this.showToastError('JSON invalide: ' + error.message);
         }
     }
 
     removeMock(endpoint) {
         this.mockResponses.delete(endpoint);
-        this.renderMockList();
+        this.$('#mock-list').innerHTML = this.renderMockList();
         this.log('Mock supprimé: ' + endpoint, 'info');
     }
 
-    renderMockList() {
-        const container = document.getElementById('mock-list');
-        if (!container) return;
-
-        if (this.mockResponses.size === 0) {
-            container.innerHTML = '<p class="text-muted">Aucun mock configuré</p>';
-            return;
-        }
-
-        container.innerHTML = Array.from(this.mockResponses.entries())
-            .map(([endpoint, config]) => `
-                <div class="mock-item">
-                    <div>
-                        <span class="mock-endpoint">${endpoint}</span>
-                        <span class="badge badge-info ml-2">${config.status}</span>
-                    </div>
-                    <button class="btn btn-small" 
-                        onclick="window.sandboxSection.removeMock('${endpoint}')">
-                        🗑️
-                    </button>
-                </div>
-            `).join('');
-    }
-
     async startTest() {
-        const profile = document.getElementById('sandbox-profile-select').value;
-        const config = document.getElementById('sandbox-config-select').value;
-        const url = document.getElementById('sandbox-url').value;
-        const mode = document.getElementById('sandbox-mode').value;
+        const profile = this.$('#sandbox-profile-select').value;
+        const config = this.$('#sandbox-config-select').value;
+        const url = this.$('#sandbox-url').value;
+        const mode = this.$('#sandbox-mode').value;
 
         if (!profile || !config || !url) {
-            alert('Veuillez remplir tous les champs requis');
+            this.showWarning('Veuillez remplir tous les champs requis');
             return;
         }
 
         this.isRunning = true;
-        document.getElementById('sandbox-stop-btn').disabled = false;
+        this.$('#stop-test-btn').disabled = false;
         this.updateStatus('running', '⏳ En cours...');
         this.clearResults();
 
@@ -403,7 +317,7 @@ class SandboxSection {
             this.log('Erreur: ' + error.message, 'error');
         } finally {
             this.isRunning = false;
-            document.getElementById('sandbox-stop-btn').disabled = true;
+            this.$('#stop-test-btn').disabled = true;
         }
     }
 
@@ -411,13 +325,12 @@ class SandboxSection {
         this.isRunning = false;
         this.updateStatus('warning', '⏸️ Arrêté');
         this.log('Test arrêté par l\'utilisateur', 'info');
-        document.getElementById('sandbox-stop-btn').disabled = true;
+        this.$('#stop-test-btn').disabled = true;
     }
 
     async runDryRun(profile, config, url) {
         this.log('Initialisation dry-run...', 'info');
 
-        // Simulation des étapes
         await this.simulateStep('Chargement profil', 1000);
         await this.simulateStep('Chargement configuration', 800);
         await this.simulateStep('Initialisation navigateur', 1500);
@@ -436,7 +349,6 @@ class SandboxSection {
 
         await this.simulateStep('Configuration mocks', 500);
 
-        // Tester chaque mock
         for (const [endpoint, mockConfig] of this.mockResponses.entries()) {
             if (!this.isRunning) break;
             this.log(`Test endpoint: ${endpoint} → ${mockConfig.status}`, 'info');
@@ -466,7 +378,7 @@ class SandboxSection {
 
     async runPerformanceTest(profile, config, url) {
         this.log('Test de performance...', 'info');
-        document.getElementById('sandbox-performance').style.display = 'block';
+        this.$('#sandbox-performance').style.display = 'block';
 
         const startTime = Date.now();
         let navTime = 0, interactTime = 0;
@@ -476,19 +388,18 @@ class SandboxSection {
         const navStart = Date.now();
         await this.simulateStep('Navigation', 2000);
         navTime = Date.now() - navStart;
-        document.getElementById('perf-nav-time').textContent = navTime + 'ms';
+        this.$('#perf-nav-time').textContent = navTime + 'ms';
 
         const interactStart = Date.now();
         await this.simulateStep('Interactions', 3000);
         interactTime = Date.now() - interactStart;
-        document.getElementById('perf-interact-time').textContent = interactTime + 'ms';
+        this.$('#perf-interact-time').textContent = interactTime + 'ms';
 
         const totalTime = Date.now() - startTime;
-        document.getElementById('perf-total-time').textContent = totalTime + 'ms';
+        this.$('#perf-total-time').textContent = totalTime + 'ms';
 
-        // Simulation mémoire
         const memory = (Math.random() * 100 + 50).toFixed(1);
-        document.getElementById('perf-memory').textContent = memory + ' MB';
+        this.$('#perf-memory').textContent = memory + ' MB';
 
         this.log('✅ Profiling terminé', 'success');
         this.log(`Temps total: ${totalTime}ms`, 'info');
@@ -508,7 +419,7 @@ class SandboxSection {
     }
 
     updateStatus(type, text) {
-        const badge = document.getElementById('sandbox-status');
+        const badge = this.$('#sandbox-status');
         if (!badge) return;
 
         badge.className = 'badge badge-' + {
@@ -523,40 +434,20 @@ class SandboxSection {
     log(message, type = 'info') {
         const timestamp = new Date().toLocaleTimeString('fr-FR');
         this.testResults.push({ timestamp, message, type });
-        this.renderResults();
-    }
-
-    renderResults() {
-        const container = document.getElementById('sandbox-results');
-        if (!container) return;
-
-        if (this.testResults.length === 0) {
-            container.innerHTML = '<p class="text-muted text-center">Aucun test en cours</p>';
-            return;
-        }
-
-        container.innerHTML = `
-            <div class="test-log">
-                ${this.testResults.map(result => `
-                    <div class="test-log-entry test-log-${result.type}">
-                        <span class="test-log-time">${result.timestamp}</span>
-                        <span>${result.message}</span>
-                    </div>
-                `).join('')}
-            </div>
-        `;
-
+        this.$('#sandbox-results').innerHTML = this.renderResults();
+        
         // Auto-scroll
-        const log = container.querySelector('.test-log');
+        const container = this.$('#sandbox-results');
+        const log = container?.querySelector('div');
         if (log) log.scrollTop = log.scrollHeight;
     }
 
     clearResults() {
         this.testResults = [];
-        this.renderResults();
-        document.getElementById('sandbox-performance').style.display = 'none';
+        this.$('#sandbox-results').innerHTML = this.renderResults();
+        this.$('#sandbox-performance').style.display = 'none';
     }
 }
 
-// Export global
+// Export
 window.SandboxSection = SandboxSection;

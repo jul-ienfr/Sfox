@@ -1,11 +1,15 @@
 /**
  * Autocomplete Settings Section - Dashboard Integration
  * Configuration de l'autocomplétion pour les formulaires
+ * 
+ * @extends SectionBase
  */
 
-export class AutocompleteSection {
+class AutocompleteSection extends SectionBase {
     constructor(container) {
-        this.container = container;
+        super(container, 'autocomplete', {
+            autoRefresh: false
+        });
         this.config = {};
         this.profiles = [];
         this.stats = {};
@@ -315,8 +319,7 @@ export class AutocompleteSection {
 
     async loadConfig() {
         try {
-            const response = await fetch('/api/autocomplete/config');
-            const data = await response.json();
+            const data = await this.apiGet('/api/autocomplete/config');
             this.config = data.config || {};
             this.populateForm();
             this.updateAutocompleteStatus();
@@ -327,7 +330,9 @@ export class AutocompleteSection {
     }
 
     populateForm() {
-        const form = document.getElementById('autocomplete-form');
+        const form = this.$('#autocomplete-form');
+        if (!form) return;
+        
         Object.keys(this.config).forEach(key => {
             const field = form.elements[key];
             if (field) {
@@ -341,7 +346,7 @@ export class AutocompleteSection {
     }
 
     updateAutocompleteStatus() {
-        const status = document.getElementById('autocomplete-status');
+        const status = this.$('#autocomplete-status');
         if (status) {
             status.textContent = this.config.active ? 'Activé' : 'Désactivé';
         }
@@ -349,8 +354,7 @@ export class AutocompleteSection {
 
     async loadProfiles() {
         try {
-            const response = await fetch('/api/autocomplete/profiles');
-            const data = await response.json();
+            const data = await this.apiGet('/api/autocomplete/profiles');
             this.profiles = data.profiles || [];
             this.renderProfiles();
             this.populateProfileSelects();
@@ -360,7 +364,8 @@ export class AutocompleteSection {
     }
 
     renderProfiles() {
-        const grid = document.getElementById('profiles-grid');
+        const grid = this.$('#profiles-grid');
+        if (!grid) return;
 
         if (this.profiles.length === 0) {
             grid.innerHTML = '<div class="empty-state">Aucun profil créé</div>';
@@ -368,12 +373,12 @@ export class AutocompleteSection {
         }
 
         grid.innerHTML = this.profiles.map(profile => `
-            <div class="profile-card ${profile.is_default ? 'default' : ''}" data-profile-id="${profile.id}">
+            <div class="profile-card ${profile.is_default ? 'default' : ''}" data-profile-id="${this.escapeHtml(profile.id)}">
                 <div class="profile-header">
-                    <div class="profile-name">${profile.name}</div>
+                    <div class="profile-name">${this.escapeHtml(profile.name)}</div>
                     ${profile.is_default ? '<span class="default-badge">Par défaut</span>' : ''}
                 </div>
-                <div class="profile-description">${profile.description || 'Aucune description'}</div>
+                <div class="profile-description">${this.escapeHtml(profile.description || 'Aucune description')}</div>
                 <div class="profile-fields">
                     ${Object.keys(profile.data || {}).length} champs configurés
                 </div>
@@ -388,8 +393,8 @@ export class AutocompleteSection {
 
     populateProfileSelects() {
         const selects = [
-            document.getElementById('default-profile-select'),
-            document.getElementById('test-profile-select')
+            this.$('#default-profile-select'),
+            this.$('#test-profile-select')
         ];
 
         selects.forEach(select => {
@@ -414,8 +419,7 @@ export class AutocompleteSection {
 
     async loadStats() {
         try {
-            const response = await fetch('/api/autocomplete/stats');
-            const data = await response.json();
+            const data = await this.apiGet('/api/autocomplete/stats');
             this.stats = data;
             this.updateStats();
         } catch (error) {
@@ -424,16 +428,21 @@ export class AutocompleteSection {
     }
 
     updateStats() {
-        document.getElementById('filled-fields').textContent = this.stats.filled_fields || 0;
-        document.getElementById('active-profiles').textContent = this.stats.active_profiles || 0;
-        document.getElementById('success-rate').textContent = (this.stats.success_rate || 0) + '%';
-        document.getElementById('time-saved').textContent = 
-            Math.round((this.stats.time_saved || 0) / 60) + 'min';
+        const filledFields = this.$('#filled-fields');
+        const activeProfiles = this.$('#active-profiles');
+        const successRate = this.$('#success-rate');
+        const timeSaved = this.$('#time-saved');
+        
+        if (filledFields) filledFields.textContent = this.stats.filled_fields || 0;
+        if (activeProfiles) activeProfiles.textContent = this.stats.active_profiles || 0;
+        if (successRate) successRate.textContent = (this.stats.success_rate || 0) + '%';
+        if (timeSaved) timeSaved.textContent = Math.round((this.stats.time_saved || 0) / 60) + 'min';
     }
 
     loadMappings() {
         const mappings = this.config.field_mappings || [];
-        const tbody = document.getElementById('mappings-tbody');
+        const tbody = this.$('#mappings-tbody');
+        if (!tbody) return;
 
         if (mappings.length === 0) {
             tbody.innerHTML = '<tr><td colspan="4" class="empty-state">Aucun mappage défini</td></tr>';
@@ -442,9 +451,9 @@ export class AutocompleteSection {
 
         tbody.innerHTML = mappings.map((mapping, index) => `
             <tr data-mapping-index="${index}">
-                <td><code>${mapping.selector}</code></td>
-                <td>${mapping.field_type}</td>
-                <td>${mapping.default_value || '-'}</td>
+                <td><code>${this.escapeHtml(mapping.selector)}</code></td>
+                <td>${this.escapeHtml(mapping.field_type)}</td>
+                <td>${this.escapeHtml(mapping.default_value || '-')}</td>
                 <td>
                     <button class="btn-danger btn-sm" data-action="delete-mapping" data-index="${index}">
                         🗑️
@@ -456,75 +465,72 @@ export class AutocompleteSection {
 
     setupEventListeners() {
         // Toggle autocomplete
-        document.getElementById('toggle-autocomplete')?.addEventListener('click', () => {
+        this.$('#toggle-autocomplete')?.addEventListener('click', () => {
             this.toggleAutocomplete();
         });
 
         // Save config
-        document.getElementById('autocomplete-form')?.addEventListener('submit', (e) => {
+        this.$('#autocomplete-form')?.addEventListener('submit', (e) => {
             e.preventDefault();
             this.saveConfig();
         });
 
         // Add profile
-        document.getElementById('add-profile-btn')?.addEventListener('click', () => {
+        this.$('#add-profile-btn')?.addEventListener('click', () => {
             this.showProfileModal();
         });
 
         // Close profile modal
-        document.getElementById('close-profile-modal')?.addEventListener('click', () => {
+        this.$('#close-profile-modal')?.addEventListener('click', () => {
             this.hideProfileModal();
         });
 
-        document.getElementById('cancel-profile')?.addEventListener('click', () => {
+        this.$('#cancel-profile')?.addEventListener('click', () => {
             this.hideProfileModal();
         });
 
         // Profile form
-        document.getElementById('profile-form')?.addEventListener('submit', (e) => {
+        this.$('#profile-form')?.addEventListener('submit', (e) => {
             e.preventDefault();
             this.saveProfile();
         });
 
         // Add mapping
-        document.getElementById('add-mapping-btn')?.addEventListener('click', () => {
+        this.$('#add-mapping-btn')?.addEventListener('click', () => {
             this.showMappingModal();
         });
 
         // Close mapping modal
-        document.getElementById('close-mapping-modal')?.addEventListener('click', () => {
+        this.$('#close-mapping-modal')?.addEventListener('click', () => {
             this.hideMappingModal();
         });
 
-        document.getElementById('cancel-mapping')?.addEventListener('click', () => {
+        this.$('#cancel-mapping')?.addEventListener('click', () => {
             this.hideMappingModal();
         });
 
         // Mapping form
-        document.getElementById('mapping-form')?.addEventListener('submit', (e) => {
+        this.$('#mapping-form')?.addEventListener('submit', (e) => {
             e.preventDefault();
             this.saveMapping();
         });
 
         // Test autofill
-        document.getElementById('test-autofill')?.addEventListener('click', () => {
+        this.$('#test-autofill')?.addEventListener('click', () => {
             this.testAutofill();
         });
 
-        document.getElementById('clear-test')?.addEventListener('click', () => {
-            document.getElementById('test-form').reset();
+        this.$('#clear-test')?.addEventListener('click', () => {
+            this.$('#test-form')?.reset();
         });
 
-        // Profile and mapping actions
-        this.container.addEventListener('click', (e) => {
-            const action = e.target.closest('[data-action]');
-            if (!action) return;
-
-            const card = action.closest('[data-profile-id]');
+        // Profile and mapping actions (event delegation)
+        this.delegate('click', '[data-action]', (e, target) => {
+            const card = target.closest('[data-profile-id]');
             const profileId = card?.dataset.profileId;
-            const mappingIndex = action.dataset.index;
+            const mappingIndex = target.dataset.index;
 
-            switch (action.dataset.action) {
+            switch (target.dataset.action) {
                 case 'edit-profile':
                     this.editProfile(profileId);
                     break;
@@ -542,9 +548,11 @@ export class AutocompleteSection {
     }
 
     showProfileModal(profile = null) {
-        const modal = document.getElementById('profile-modal');
-        const form = document.getElementById('profile-form');
-        const title = document.getElementById('profile-modal-title');
+        const modal = this.$('#profile-modal');
+        const form = this.$('#profile-form');
+        const title = this.$('#profile-modal-title');
+
+        if (!modal || !form || !title) return;
 
         form.reset();
         
@@ -564,40 +572,36 @@ export class AutocompleteSection {
     }
 
     hideProfileModal() {
-        document.getElementById('profile-modal').classList.add('hidden');
+        this.$('#profile-modal')?.classList.add('hidden');
     }
 
     showMappingModal() {
-        document.getElementById('mapping-modal').classList.remove('hidden');
+        this.$('#mapping-modal')?.classList.remove('hidden');
     }
 
     hideMappingModal() {
-        document.getElementById('mapping-modal').classList.add('hidden');
-        document.getElementById('mapping-form').reset();
+        this.$('#mapping-modal')?.classList.add('hidden');
+        this.$('#mapping-form')?.reset();
     }
 
     async toggleAutocomplete() {
         const isActive = this.config.active;
 
         try {
-            const response = await fetch('/api/autocomplete/toggle', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ active: !isActive })
-            });
-
-            if (response.ok) {
-                this.config.active = !isActive;
-                this.updateAutocompleteStatus();
-                this.showToast(`Autocomplétion ${isActive ? 'désactivée' : 'activée'}`, 'success');
-            }
+            await this.apiPost('/api/autocomplete/toggle', { active: !isActive });
+            this.config.active = !isActive;
+            this.updateAutocompleteStatus();
+            this.showSuccess(`Autocomplétion ${isActive ? 'désactivée' : 'activée'}`);
         } catch (error) {
             console.error('Erreur toggle autocomplete:', error);
+            this.showToastError('Erreur lors du changement d\'état');
         }
     }
 
     async saveConfig() {
-        const form = document.getElementById('autocomplete-form');
+        const form = this.$('#autocomplete-form');
+        if (!form) return;
+        
         const formData = new FormData(form);
         const config = Object.fromEntries(formData);
 
@@ -610,24 +614,19 @@ export class AutocompleteSection {
         config.field_mappings = this.config.field_mappings || [];
 
         try {
-            const response = await fetch('/api/autocomplete/config', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(config)
-            });
-
-            if (response.ok) {
-                this.config = config;
-                this.showToast('Configuration sauvegardée', 'success');
-            }
+            await this.apiPost('/api/autocomplete/config', config);
+            this.config = config;
+            this.showSuccess('Configuration sauvegardée');
         } catch (error) {
             console.error('Erreur sauvegarde config:', error);
-            this.showToast('Erreur sauvegarde', 'error');
+            this.showToastError('Erreur sauvegarde');
         }
     }
 
     async saveProfile() {
-        const form = document.getElementById('profile-form');
+        const form = this.$('#profile-form');
+        if (!form) return;
+        
         const formData = new FormData(form);
         const profileId = form.dataset.profileId;
 
@@ -640,28 +639,23 @@ export class AutocompleteSection {
         try {
             profile.data = JSON.parse(formData.get('data'));
         } catch (e) {
-            this.showToast('Données JSON invalides', 'error');
+            this.showToastError('Données JSON invalides');
             return;
         }
 
         try {
-            const url = profileId ? `/api/autocomplete/profiles/${profileId}` : '/api/autocomplete/profiles';
-            const method = profileId ? 'PUT' : 'POST';
-
-            const response = await fetch(url, {
-                method,
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(profile)
-            });
-
-            if (response.ok) {
-                this.hideProfileModal();
-                await this.loadProfiles();
-                this.showToast(profileId ? 'Profil modifié' : 'Profil créé', 'success');
+            if (profileId) {
+                await this.apiPut(`/api/autocomplete/profiles/${profileId}`, profile);
+            } else {
+                await this.apiPost('/api/autocomplete/profiles', profile);
             }
+            
+            this.hideProfileModal();
+            await this.loadProfiles();
+            this.showSuccess(profileId ? 'Profil modifié' : 'Profil créé');
         } catch (error) {
             console.error('Erreur sauvegarde profil:', error);
-            this.showToast('Erreur sauvegarde', 'error');
+            this.showToastError('Erreur sauvegarde');
         }
     }
 
@@ -685,21 +679,19 @@ export class AutocompleteSection {
         if (!confirm('Supprimer ce profil ?')) return;
 
         try {
-            const response = await fetch(`/api/autocomplete/profiles/${profileId}`, {
-                method: 'DELETE'
-            });
-
-            if (response.ok) {
-                await this.loadProfiles();
-                this.showToast('Profil supprimé', 'success');
-            }
+            await this.apiDelete(`/api/autocomplete/profiles/${profileId}`);
+            await this.loadProfiles();
+            this.showSuccess('Profil supprimé');
         } catch (error) {
             console.error('Erreur suppression profil:', error);
+            this.showToastError('Erreur suppression');
         }
     }
 
     async saveMapping() {
-        const form = document.getElementById('mapping-form');
+        const form = this.$('#mapping-form');
+        if (!form) return;
+        
         const formData = new FormData(form);
         const mapping = Object.fromEntries(formData);
 
@@ -708,19 +700,13 @@ export class AutocompleteSection {
         this.config.field_mappings = mappings;
 
         try {
-            const response = await fetch('/api/autocomplete/config', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(this.config)
-            });
-
-            if (response.ok) {
-                this.hideMappingModal();
-                this.loadMappings();
-                this.showToast('Mappage ajouté', 'success');
-            }
+            await this.apiPost('/api/autocomplete/config', this.config);
+            this.hideMappingModal();
+            this.loadMappings();
+            this.showSuccess('Mappage ajouté');
         } catch (error) {
             console.error('Erreur ajout mappage:', error);
+            this.showToastError('Erreur ajout mappage');
         }
     }
 
@@ -730,32 +716,28 @@ export class AutocompleteSection {
         this.config.field_mappings = mappings;
 
         try {
-            const response = await fetch('/api/autocomplete/config', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(this.config)
-            });
-
-            if (response.ok) {
-                this.loadMappings();
-                this.showToast('Mappage supprimé', 'success');
-            }
+            await this.apiPost('/api/autocomplete/config', this.config);
+            this.loadMappings();
+            this.showSuccess('Mappage supprimé');
         } catch (error) {
             console.error('Erreur suppression mappage:', error);
+            this.showToastError('Erreur suppression mappage');
         }
     }
 
     async testAutofill() {
-        const profileId = document.getElementById('test-profile-select')?.value;
+        const profileId = this.$('#test-profile-select')?.value;
         if (!profileId) {
-            this.showToast('Sélectionnez un profil', 'warning');
+            this.showWarning('Sélectionnez un profil');
             return;
         }
 
         const profile = this.profiles.find(p => p.id === profileId);
         if (!profile) return;
 
-        const form = document.getElementById('test-form');
+        const form = this.$('#test-form');
+        if (!form) return;
+        
         const fields = form.querySelectorAll('[data-autocomplete]');
 
         for (const field of fields) {
@@ -768,7 +750,7 @@ export class AutocompleteSection {
             }
         }
 
-        this.showToast('Test terminé', 'success');
+        this.showSuccess('Test terminé');
     }
 
     async simulateTyping(field, text) {
@@ -781,10 +763,6 @@ export class AutocompleteSection {
             const randomDelay = delay + Math.random() * variation;
             await new Promise(resolve => setTimeout(resolve, randomDelay));
         }
-    }
-
-    showToast(message, type = 'info') {
-        console.log(`[${type}] ${message}`);
     }
 }
 

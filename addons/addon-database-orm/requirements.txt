@@ -1,0 +1,13 @@
+# Core ORM
+sqlalchemy>=2.0.0
+
+# PostgreSQL drivers (choose one)
+# psycopg2-binary  # Sync driver
+# asyncpg          # Async driver
+
+# MySQL drivers (choose one)
+# pymysql          # Sync driver
+# aiomysql         # Async driver
+
+# SQLite async driver (optional)
+# aiosqlite

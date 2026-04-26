@@ -35,3 +35,10 @@ jobs:
 
       - name: Coverage report
         run: coverage report -m
+
+      - name: Security scan (Bandit)
+        run: |
+          pip install bandit
+          bandit -r src/ addons/ -ll --skip B101,B404,B603 -f json -o bandit-report.json || true
+          bandit -r src/ addons/ -ll --skip B101,B404,B603
+        continue-on-error: true

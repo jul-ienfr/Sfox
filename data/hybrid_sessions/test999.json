@@ -1,0 +1,13 @@
+{
+  "session_id": "test999",
+  "domain": "example.com",
+  "start_url": "https://example.com",
+  "profile_name": "TestProfile",
+  "status": "in_progress",
+  "started_at": "2026-02-18T02:22:09.254821",
+  "last_update": "2026-02-18T02:22:09.256173",
+  "learned_items": [],
+  "steps_to_remove": [],
+  "healing_log": {},
+  "diagnostics": []
+}

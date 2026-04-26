@@ -1,0 +1,553 @@
+/**
+ * Styles Mobile pour Dashboard SwiftFox
+ * Design responsive optimisé pour smartphones et tablettes
+ */
+
+/* =========================
+   VARIABLES MOBILE
+   ========================= */
+:root {
+    --mobile-nav-height: 60px;
+    --mobile-bottom-nav-height: 56px;
+    --mobile-padding: 12px;
+    --mobile-gap: 8px;
+    --touch-target-min: 44px;
+}
+
+/* =========================
+   MEDIA QUERIES - TABLET
+   ========================= */
+@media (max-width: 1024px) {
+    .dashboard-content {
+        padding: 16px;
+    }
+    
+    .nav-tabs {
+        gap: 4px;
+    }
+    
+    .nav-tab .tab-label {
+        font-size: 12px;
+    }
+    
+    .card {
+        padding: 16px;
+    }
+    
+    .kpi-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    
+    /* Tableau responsive */
+    .table-responsive {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+    
+    .table-responsive table {
+        min-width: 600px;
+    }
+}
+
+/* =========================
+   MEDIA QUERIES - MOBILE
+   ========================= */
+@media (max-width: 768px) {
+    /* Navigation mobile */
+    .dashboard-nav {
+        flex-wrap: wrap;
+        padding: 8px 12px;
+        gap: 8px;
+    }
+    
+    .nav-brand {
+        width: 100%;
+        justify-content: center;
+    }
+    
+    .nav-tabs {
+        width: 100%;
+        overflow-x: auto;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+        gap: 2px;
+        padding-bottom: 4px;
+    }
+    
+    .nav-tabs::-webkit-scrollbar {
+        display: none;
+    }
+    
+    .nav-tab {
+        flex-shrink: 0;
+        padding: 8px 12px;
+        min-height: var(--touch-target-min);
+    }
+    
+    .nav-tab .tab-icon {
+        font-size: 18px;
+    }
+    
+    .nav-tab .tab-label {
+        display: none;
+    }
+    
+    .nav-controls {
+        width: 100%;
+        justify-content: center;
+        gap: 12px;
+    }
+    
+    /* Contenu */
+    .dashboard-content {
+        padding: var(--mobile-padding);
+        padding-bottom: calc(var(--mobile-bottom-nav-height) + 20px);
+    }
+    
+    .tab-header h2 {
+        font-size: 20px;
+    }
+    
+    .tab-description {
+        font-size: 13px;
+    }
+    
+    /* Cards */
+    .card {
+        padding: 12px;
+        margin-bottom: 12px;
+    }
+    
+    .card-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+    }
+    
+    /* KPIs en colonne sur mobile */
+    .kpi-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+    }
+    
+    .kpi-card {
+        padding: 12px;
+    }
+    
+    .kpi-value {
+        font-size: 24px;
+    }
+    
+    .kpi-label {
+        font-size: 11px;
+    }
+    
+    /* Boutons */
+    .btn {
+        min-height: var(--touch-target-min);
+        padding: 12px 16px;
+        font-size: 14px;
+    }
+    
+    .btn-group {
+        flex-direction: column;
+        width: 100%;
+    }
+    
+    .btn-group .btn {
+        width: 100%;
+    }
+    
+    /* Formulaires */
+    .form-group {
+        margin-bottom: 16px;
+    }
+    
+    .form-input,
+    .form-select {
+        min-height: var(--touch-target-min);
+        font-size: 16px; /* Évite le zoom sur iOS */
+        padding: 12px;
+    }
+    
+    /* Tables */
+    .table-container {
+        margin: 0 -12px;
+        width: calc(100% + 24px);
+    }
+    
+    .table-responsive {
+        border-radius: 0;
+    }
+    
+    table th,
+    table td {
+        padding: 10px 8px;
+        font-size: 13px;
+    }
+    
+    /* Modals */
+    .modal-content {
+        width: 95%;
+        max-height: 90vh;
+        margin: 5vh auto;
+        border-radius: 12px;
+    }
+    
+    .modal-header {
+        padding: 16px;
+    }
+    
+    .modal-body {
+        padding: 16px;
+        max-height: 60vh;
+    }
+    
+    .modal-footer {
+        padding: 12px 16px;
+        flex-direction: column;
+        gap: 8px;
+    }
+    
+    .modal-footer .btn {
+        width: 100%;
+    }
+    
+    /* Grille de profils */
+    .profiles-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .profile-card {
+        padding: 16px;
+    }
+    
+    /* Filtres */
+    .filters-bar {
+        flex-direction: column;
+        gap: 8px;
+    }
+    
+    .filters-bar .filter-group {
+        width: 100%;
+    }
+    
+    .filters-bar input,
+    .filters-bar select {
+        width: 100%;
+    }
+    
+    /* Charts */
+    .chart-container {
+        height: 200px;
+    }
+    
+    /* Footer */
+    .dashboard-footer {
+        display: none;
+    }
+}
+
+/* =========================
+   MEDIA QUERIES - SMALL MOBILE
+   ========================= */
+@media (max-width: 480px) {
+    .nav-tabs {
+        justify-content: flex-start;
+    }
+    
+    .nav-tab {
+        padding: 8px 10px;
+    }
+    
+    .kpi-grid {
+        grid-template-columns: 1fr 1fr;
+    }
+    
+    .kpi-value {
+        font-size: 20px;
+    }
+    
+    h2 {
+        font-size: 18px;
+    }
+    
+    h3 {
+        font-size: 16px;
+    }
+}
+
+/* =========================
+   BOTTOM NAVIGATION (Mobile)
+   ========================= */
+.mobile-bottom-nav {
+    display: none;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: var(--mobile-bottom-nav-height);
+    background: var(--bg-primary);
+    border-top: 1px solid var(--border-color);
+    z-index: 1000;
+    box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
+}
+
+@media (max-width: 768px) {
+    .mobile-bottom-nav {
+        display: flex;
+        justify-content: space-around;
+        align-items: center;
+    }
+    
+    .mobile-nav-item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 8px 12px;
+        color: var(--text-secondary);
+        text-decoration: none;
+        min-width: 60px;
+        transition: color 0.2s;
+    }
+    
+    .mobile-nav-item.active {
+        color: var(--color-primary);
+    }
+    
+    .mobile-nav-item .nav-icon {
+        font-size: 20px;
+        margin-bottom: 2px;
+    }
+    
+    .mobile-nav-item .nav-label {
+        font-size: 10px;
+        font-weight: 500;
+    }
+}
+
+/* =========================
+   PULL TO REFRESH
+   ========================= */
+.pull-to-refresh {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transform: translateY(-100%);
+    transition: transform 0.3s;
+    background: var(--bg-secondary);
+    z-index: 100;
+}
+
+.pull-to-refresh.visible {
+    transform: translateY(0);
+}
+
+.pull-to-refresh .spinner {
+    width: 24px;
+    height: 24px;
+    border: 2px solid var(--border-color);
+    border-top-color: var(--color-primary);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+/* =========================
+   TOUCH INTERACTIONS
+   ========================= */
+@media (hover: none) and (pointer: coarse) {
+    /* Désactiver les effets hover sur tactile */
+    .btn:hover,
+    .card:hover,
+    .nav-tab:hover {
+        transform: none;
+        box-shadow: none;
+    }
+    
+    /* Active states pour tactile */
+    .btn:active {
+        transform: scale(0.98);
+        opacity: 0.9;
+    }
+    
+    .card:active {
+        background: var(--bg-secondary);
+    }
+    
+    /* Désactiver les tooltips sur tactile */
+    [data-tooltip]:hover::after,
+    [data-tooltip]:hover::before {
+        display: none;
+    }
+}
+
+/* =========================
+   SWIPE ACTIONS
+   ========================= */
+.swipe-container {
+    overflow: hidden;
+    position: relative;
+}
+
+.swipe-item {
+    display: flex;
+    transition: transform 0.3s ease;
+}
+
+.swipe-item.swiping {
+    transition: none;
+}
+
+.swipe-actions {
+    position: absolute;
+    right: 0;
+    top: 0;
+    height: 100%;
+    display: flex;
+    transform: translateX(100%);
+}
+
+.swipe-action {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 80px;
+    height: 100%;
+    color: white;
+    font-size: 20px;
+}
+
+.swipe-action.delete {
+    background: var(--color-danger);
+}
+
+.swipe-action.edit {
+    background: var(--color-primary);
+}
+
+/* =========================
+   WIDGETS MOBILE
+   ========================= */
+@media (max-width: 768px) {
+    .widget {
+        width: 100% !important;
+        margin-bottom: 12px;
+    }
+    
+    .widget-grid {
+        display: flex;
+        flex-direction: column;
+    }
+    
+    .widget-header {
+        padding: 12px;
+    }
+    
+    .widget-body {
+        padding: 12px;
+    }
+    
+    .widget-picker-content {
+        width: 95%;
+        max-height: 80vh;
+    }
+    
+    .widget-picker-body {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+/* =========================
+   SAFE AREA (iPhone X+)
+   ========================= */
+@supports (padding-bottom: env(safe-area-inset-bottom)) {
+    .dashboard-content {
+        padding-bottom: calc(var(--mobile-bottom-nav-height) + env(safe-area-inset-bottom) + 20px);
+    }
+    
+    .mobile-bottom-nav {
+        height: calc(var(--mobile-bottom-nav-height) + env(safe-area-inset-bottom));
+        padding-bottom: env(safe-area-inset-bottom);
+    }
+    
+    .modal-content {
+        padding-bottom: env(safe-area-inset-bottom);
+    }
+}
+
+/* =========================
+   LANDSCAPE MODE
+   ========================= */
+@media (max-width: 768px) and (orientation: landscape) {
+    .dashboard-nav {
+        flex-wrap: nowrap;
+        padding: 4px 12px;
+    }
+    
+    .nav-brand {
+        width: auto;
+    }
+    
+    .nav-tabs {
+        width: auto;
+        flex: 1;
+    }
+    
+    .nav-controls {
+        width: auto;
+    }
+    
+    .mobile-bottom-nav {
+        height: 48px;
+    }
+    
+    .dashboard-content {
+        padding-bottom: 68px;
+    }
+}
+
+/* =========================
+   DARK MODE MOBILE
+   ========================= */
+@media (max-width: 768px) {
+    [data-theme="dark"] .mobile-bottom-nav {
+        background: var(--bg-primary);
+        border-top-color: var(--border-color);
+    }
+    
+    [data-theme="dark"] .pull-to-refresh {
+        background: var(--bg-secondary);
+    }
+}
+
+/* =========================
+   PRINT STYLES
+   ========================= */
+@media print {
+    .dashboard-nav,
+    .dashboard-footer,
+    .mobile-bottom-nav,
+    .btn,
+    .nav-controls {
+        display: none !important;
+    }
+    
+    .dashboard-content {
+        padding: 0;
+    }
+    
+    .card {
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+}

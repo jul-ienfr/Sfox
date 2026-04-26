@@ -66,6 +66,24 @@ Voir **Démarrage rapide**, **Scripts** et **Dépannage** dans [docs/guide.md](d
 - Launcher [6] pour installer ou réparer les dépendances
 - **Locale** : variable d'environnement `LOCALE=fr` (défaut) ou `LOCALE=en` pour l'interface en anglais (addon-i18n)
 
+### Browser Use (optionnel)
+
+L'addon `addon-browser-use` ajoute le **self-healing de sélecteurs CSS** et l'**auto-exploration de sites** via un agent LLM. Il est inactif par défaut et nécessite des dépendances supplémentaires :
+
+```bash
+pip install browser-use langchain-anthropic   # avec Anthropic/Claude
+# ou
+pip install browser-use langchain-openai      # avec OpenAI
+```
+
+Puis configurer une clé API dans `data/addon_ai_assistant_config.json` (addon-ai-assistant).
+
+Activation au lancement :
+```bash
+python scripts/run_checkout.py --browser-use
+```
+Ou dans le site config : `"browser_use_enabled": true`.
+
 ## Tests
 
 Depuis la racine : `python -m unittest discover -s tests -p test_*.py` (ajoutez `-v` pour le mode verbeux). Ou Launcher [15]. Sous Windows : double-cliquer sur `run_tests.bat` ou `run_tests_with_coverage.bat` (tests + rapport de couverture). Suite : **70 tests** (addons, migration, i18n, captcha). **Couverture** : `pip install -r requirements-dev.txt` (ou `pip install coverage`) puis `coverage run -m unittest discover -s tests -p test_*.py` et `coverage report -m` (ou `run_tests_with_coverage.bat`). Le fichier `.coveragerc` limite le rapport à `src/`, `addons/` et `scripts/`. **CI** : les tests (avec rapport de couverture) sont exécutés automatiquement sur GitHub Actions à chaque push et pull request (branches `main` / `master`) ; voir `.github/workflows/tests.yml`. Un second workflow **config-check** (`.github/workflows/config-check.yml`) exécute `python scripts/cli.py verify-env --site-configs` et le lint des `site_configs/*.json`.

@@ -22,9 +22,28 @@ from typing import Dict, Any, Optional, List
 
 # OPTIMISATION: Regex pré-compilées au niveau module
 _LIMITED_EDITION_PATTERN = re.compile(r'(\d+)\s*-?(pcs|pièces)', re.IGNORECASE)
+_PROXY_CREDS_PATTERN = re.compile(r'(://)[^@/]+:[^@/]+(@)')
+
+# Position du bord droit de la console (set par hybrid_checkout pour positionner le navigateur)
+_CONSOLE_RIGHT_EDGE = 0
+
+import subprocess  # Production: subprocess au lieu de os.system
 
 from core import Colors, UI_WIDTH, PROFILES_DIR, display_profiles, print_header, print_separator, resize_console
 from core import BASE_DIR, DATA_DIR, SITE_CONFIGS_DIR
+
+# Chemin vers le binaire Camoufox local (Navigateur/)
+CAMOUFOX_LOCAL_PATH = BASE_DIR / "Navigateur" / "Camoufox" / "camoufox.exe"
+
+# Imports des modules core avec vérification explicite (fail-fast si manquants)
+try:
+    from core.exceptions import CheckoutError, CheckoutTimeoutError, SelectorNotFound, ConfigurationError
+    from core.result import Result, Ok, Err
+except ImportError as _core_import_err:
+    print(f"[CRITICAL] Missing core modules: {_core_import_err}")
+    print("Please ensure src/core/ directory contains exceptions.py and result.py")
+    import sys
+    sys.exit(1)
 
 try:
     from addons_loader import load_addons, emit_hook, get_i18n_message
@@ -35,6 +54,713 @@ except ImportError:
         return default if default is not None else key
     def emit_hook(*args, **kwargs):
         pass
+
+
+# ========== MODULE CHECKOUT - Import depuis les modules extraits ==========
+# Ces fonctions sont maintenant importées depuis le module checkout modulaire
+# Les définitions originales dans ce fichier peuvent être supprimées progressivement
+try:
+    from checkout import (
+        # Progress tracking
+        update_checkout_progress,
+        get_checkout_progress,
+        clear_checkout_progress,
+        # Stealth
+        pre_warm_page,
+        apply_stealth_fingerprint,
+        execute_stealth_behavior,
+        # Fingerprint
+        get_fingerprint_for_browser,
+        # Utils
+        load_json,
+        load_site_config,
+        clean_digits,
+        resolve_template,
+        load_country_codes,
+        load_urls_from_file,
+        parse_url_line,
+        save_last_run,
+        load_last_run,
+        clear_last_run_if_profiles_deleted,
+        ensure_urls_txt_exists,
+        LAST_RUN_FILE,
+        # Config helpers
+        get_timezone_from_country,
+        get_timezone_for_profile,
+        get_public_ip_via_proxy,
+        get_public_ip_no_proxy,
+        get_timezone_from_ip,
+        get_proxy_string,
+        _build_base_camoufox_config,
+        _add_webgl_to_config,
+        _desktop_webgl_for_platform,
+        _get_headless_value,
+        # UI helpers
+        wrap_text,
+        display_urls as checkout_display_urls,
+        # Browser helpers
+        _move_browser_window_top_right,
+    )
+    _CHECKOUT_MODULE_AVAILABLE = True
+except ImportError as e:
+    # Fallback si le module checkout n'est pas disponible
+    import logging as _log
+    _log.getLogger(__name__).warning(
+        "Module checkout non disponible: %s. Les fonctions locales seront utilisées.", e
+    )
+    _CHECKOUT_MODULE_AVAILABLE = False
+    # Définir LAST_RUN_FILE localement comme fallback
+    LAST_RUN_FILE = DATA_DIR / "last_run.json"
+    # Les fonctions seront définies localement ci-dessous
+
+# #43 - PageErrorMonitor : capture erreurs JS et reseau pour diagnostic
+# #61 - PSP Detection : detection automatique du processeur de paiement
+try:
+    from checkout.resilience import PageErrorMonitor
+    from checkout.psp_detection import detect_psp, get_psp_config
+except ImportError:
+    PageErrorMonitor = None
+    detect_psp = None
+    get_psp_config = None
+
+# #13/#14/#32/#46 - Validation pre/post checkout, panier vide, blocage tracking
+try:
+    from checkout.validation import (
+        pre_checkout_validation, post_checkout_verification,
+        check_cart_still_valid, setup_request_blocking,
+    )
+except ImportError:
+    pre_checkout_validation = None
+    post_checkout_verification = None
+    check_cart_still_valid = None
+    setup_request_blocking = None
+
+# #33/#35/#53 - Screenshot manager, rapport, keepalive
+try:
+    from checkout.session_utils import (
+        print_checkout_report, SessionKeepAlive, verify_price_before_payment,
+    )
+except ImportError:
+    print_checkout_report = None
+    SessionKeepAlive = None
+    verify_price_before_payment = None
+
+# #29/#63 - State machine, BIN routing
+try:
+    from checkout.advanced import CheckoutStateMachine, BINRouter
+except ImportError:
+    CheckoutStateMachine = None
+    BINRouter = None
+
+# #65/#68/#69 - Payment method auto-selection, Shopify/PrestaShop handlers
+try:
+    from checkout.platform_handlers import (
+        detect_available_payment_methods, select_payment_method,
+        ShopifyHandler, PrestaShopHandler,
+    )
+except ImportError:
+    detect_available_payment_methods = None
+    select_payment_method = None
+    ShopifyHandler = None
+    PrestaShopHandler = None
+
+# #6/#7/#9/#27/#45 - Robustness: backoff, page alive, HTTP errors, anti-bot, element stability
+try:
+    from checkout.robustness import (
+        retry_with_backoff, check_page_alive, check_page_alive_with_recovery,
+        HTTPErrorTracker, check_antibot_challenge, wait_for_antibot_resolution,
+    )
+except ImportError:
+    retry_with_backoff = None
+    check_page_alive = None
+    check_page_alive_with_recovery = None
+    HTTPErrorTracker = None
+    check_antibot_challenge = None
+    wait_for_antibot_resolution = None
+
+# #25/#49/#50 - PSP redirect, timeout budget, pending requests
+try:
+    from checkout.network import PSPRedirectWatcher, PendingRequestTracker
+    from checkout.timing import TimeoutBudget, HumanizedTiming
+except ImportError:
+    PSPRedirectWatcher = None
+    PendingRequestTracker = None
+    TimeoutBudget = None
+    HumanizedTiming = None
+
+# #55/#66/#67/#70 - reCAPTCHA v3, anti-fraud, country rules, WooCommerce
+try:
+    from checkout.robustness import detect_recaptcha_v3, check_recaptcha_v3_rejection
+except ImportError:
+    detect_recaptcha_v3 = None
+    check_recaptcha_v3_rejection = None
+try:
+    from checkout.antifraud import adapt_behavior_for_antifraud, simulate_human_browsing
+except ImportError:
+    adapt_behavior_for_antifraud = None
+    simulate_human_browsing = None
+try:
+    from checkout.country_rules import normalize_phone_for_country, get_country_rules
+except ImportError:
+    normalize_phone_for_country = None
+    get_country_rules = None
+try:
+    from checkout.platform_handlers import WooCommerceHandler
+except ImportError:
+    WooCommerceHandler = None
+
+# #8/#11/#12/#28 - Circuit breaker, adaptive timeouts, crash recovery, cookie consent
+try:
+    from checkout.resilience_ext import (
+        CircuitBreaker, AdaptiveTimeouts, CheckoutState,
+        dismiss_cookie_consent,
+    )
+except ImportError:
+    CircuitBreaker = None
+    AdaptiveTimeouts = None
+    CheckoutState = None
+    dismiss_cookie_consent = None
+
+# #21/#34/#44/#47 - Country detect, funnel analytics, shadow DOM, memory
+try:
+    from checkout.country_rules import detect_selected_country
+except ImportError:
+    detect_selected_country = None
+try:
+    from checkout.analytics import CheckoutAnalytics
+except ImportError:
+    CheckoutAnalytics = None
+try:
+    from checkout.shadow_dom import has_shadow_dom
+except ImportError:
+    has_shadow_dom = None
+try:
+    from checkout.memory import MemoryManager
+except ImportError:
+    MemoryManager = None
+
+# #48/#57 - Image blocking, storage cleanup
+try:
+    from checkout.resource_control import setup_image_blocking, clean_browser_state
+except ImportError:
+    setup_image_blocking = None
+    clean_browser_state = None
+
+# #52 - Select2/Chosen/Tom Select
+try:
+    from checkout.custom_select import is_custom_select, handle_custom_select
+except ImportError:
+    is_custom_select = None
+    handle_custom_select = None
+
+# #72 - Config auto-enrichment
+try:
+    from checkout.config_enrichment import ConfigAutoEnricher, load_enrichments
+except ImportError:
+    ConfigAutoEnricher = None
+    load_enrichments = None
+
+# #10/#24/#31/#36/#37 - OTP, payment tokens, snapshot, proxy rotation, pre-check
+try:
+    from checkout.otp_handler import detect_otp_page, wait_for_otp_supervised, inject_otp_code
+except ImportError:
+    detect_otp_page = None
+    wait_for_otp_supervised = None
+    inject_otp_code = None
+try:
+    from checkout.payment_tokens import check_payment_token_validity, refresh_payment_session
+except ImportError:
+    check_payment_token_validity = None
+    refresh_payment_session = None
+try:
+    from checkout.snapshot import CheckoutSnapshot
+except ImportError:
+    CheckoutSnapshot = None
+try:
+    from checkout.connectivity import pre_check_connectivity, ProxyRotator
+except ImportError:
+    pre_check_connectivity = None
+    ProxyRotator = None
+
+# #15/#59 - Browser fallback, browser pool
+try:
+    from checkout.browser_pool import get_next_browser_fallback, should_fallback_browser, BrowserPool
+except ImportError:
+    get_next_browser_fallback = None
+    should_fallback_browser = None
+    BrowserPool = None
+
+# #18/#19 - Prefetch selectors, frame cache
+try:
+    from checkout.prefetch import start_prefetch, check_prefetch_results, FrameCache
+except ImportError:
+    start_prefetch = None
+    check_prefetch_results = None
+    FrameCache = None
+
+
+# Default timeouts (standardized)
+_DEFAULT_DOM_TIMEOUT_MS = 5000
+_DEFAULT_DOM_TIMEOUT_FP_MS = 2000  # Fingerprint test: intentionally faster
+
+# ========== CHECKOUT PROGRESS TRACKING ==========
+_checkout_progress = {}
+_progress_lock = threading.Lock()
+
+
+def update_checkout_progress(checkout_id: str, step: str, progress: int, message: str = "") -> None:
+    """
+    Met à jour la progression d'un checkout.
+    Cette fonction peut être appelée depuis n'importe quelle phase du checkout.
+    
+    Args:
+        checkout_id: Identifiant unique du checkout (typiquement profile_name + timestamp)
+        step: Nom de l'étape actuelle (ex: "loading", "login", "cart", "payment", "confirmation")
+        progress: Pourcentage de progression (0-100)
+        message: Message optionnel pour l'UI
+    """
+    with _progress_lock:
+        _checkout_progress[checkout_id] = {
+            "step": step,
+            "progress": progress,
+            "message": message,
+            "updated_at": datetime.datetime.now().isoformat()
+        }
+    # Émettre un hook pour que le dashboard puisse être notifié
+    emit_hook("checkout_progress", checkout_id=checkout_id, step=step, progress=progress, message=message)
+
+
+def get_checkout_progress(checkout_id: str) -> dict:
+    """Récupère la progression d'un checkout."""
+    with _progress_lock:
+        return _checkout_progress.get(checkout_id, {"step": "unknown", "progress": 0})
+
+
+def clear_checkout_progress(checkout_id: str) -> None:
+    """Efface la progression d'un checkout terminé."""
+    with _progress_lock:
+        _checkout_progress.pop(checkout_id, None)
+
+
+# ========== RESULT<T, E> PATTERN HELPERS ==========
+
+class CheckoutSession:
+    """
+    Container pour le résultat d'un checkout réussi.
+    
+    Attrs:
+        profile_name: Nom du profil utilisé
+        url: URL traitée
+        success: État du checkout
+        message: Message de résultat
+    """
+    def __init__(self, profile_name: str, url: str, success: bool = True, message: str = ""):
+        self.profile_name = profile_name
+        self.url = url
+        self.success = success
+        self.message = message
+    
+    def __repr__(self) -> str:
+        status = "OK" if self.success else "KO"
+        return f"CheckoutSession({self.profile_name}, {self.url[:30]}..., {status})"
+
+
+def validate_config(url: str) -> Result[dict, CheckoutError]:
+    """
+    Valide et charge la configuration pour une URL donnée.
+    
+    Args:
+        url: L'URL du site
+        
+    Returns:
+        Ok(config) si succès, Err(CheckoutError) si erreur
+        
+    Example:
+        result = validate_config("https://example.com/product")
+        if result.is_ok():
+            config = result.unwrap()
+        else:
+            error = result.unwrap_err()
+    """
+    config = load_site_config(url)
+    if not config:
+        return Err(ConfigurationError(
+            f"Pas de configuration pour {url}",
+            {"url": url}
+        ))
+    return Ok(config)
+
+
+def load_profile_manager(profile_name: str, device_key: str = None) -> Result['ProfileManager', CheckoutError]:
+    """
+    Charge un ProfileManager depuis le nom du profil.
+    
+    Args:
+        profile_name: Nom du profil
+        device_key: Optionnel, "desktop" ou "mobile"
+        
+    Returns:
+        Ok(ProfileManager) si succès, Err(CheckoutError) si erreur
+    """
+    try:
+        pm = ProfileManager(profile_name, device_key)
+        return Ok(pm)
+    except FileNotFoundError as e:
+        return Err(ConfigurationError(
+            f"Profil non trouvé: {profile_name}",
+            {"profile_name": profile_name, "device_key": device_key, "details": str(e)}
+        ))
+    except Exception as e:
+        return Err(CheckoutError(
+            f"Erreur lors du chargement du profil {profile_name}: {e}",
+            {"profile_name": profile_name, "exception": str(e)}
+        ))
+
+
+def run_checkout_with_result(profile_name: str, urls: List[str], device_key: str = None) -> Result[CheckoutSession, CheckoutError]:
+    """
+    Version Result-based de execute_profile.
+    
+    Cette fonction démontre l'utilisation du pattern Result<T, E> pour
+    une gestion d'erreurs explicite et un chaînage fonctionnel.
+    
+    Args:
+        profile_name: Nom du profil à utiliser
+        urls: Liste des URLs à traiter
+        device_key: Optionnel, "desktop" ou "mobile"
+        
+    Returns:
+        Ok(CheckoutSession) si succès, Err(CheckoutError) si erreur
+        
+    Example:
+        result = run_checkout_with_result("mon_profil", ["https://example.com/product"])
+        
+        # Pattern matching (Python 3.10+)
+        match result:
+            case Ok(session):
+                print(f"Checkout réussi: {session}")
+            case Err(error):
+                print(f"Erreur: {error.message}")
+        
+        # Ou style classique
+        if result.is_ok():
+            session = result.unwrap()
+        else:
+            error = result.unwrap_err()
+            logger.write("ERR", error.message, "RED")
+    """
+    # Chaînage avec and_then: chargement du profil -> validation config -> exécution
+    pm_result = load_profile_manager(profile_name, device_key)
+    
+    if pm_result.is_err():
+        return Err(pm_result.unwrap_err())
+    
+    pm = pm_result.unwrap()
+    
+    # Valider la configuration pour la première URL
+    if not urls:
+        return Err(ConfigurationError("Aucune URL fournie", {"profile_name": profile_name}))
+    
+    config_result = validate_config(urls[0])
+    if config_result.is_err():
+        return Err(config_result.unwrap_err())
+    
+    config = config_result.unwrap()
+    
+    # Lancer le checkout (version booléenne existante)
+    try:
+        success = execute_profile(profile_name, urls, device_key)
+        session = CheckoutSession(
+            profile_name=profile_name,
+            url=urls[0],
+            success=success,
+            message="Checkout terminé avec succès" if success else "Checkout échoué"
+        )
+        return Ok(session)
+    except CheckoutError as e:
+        return Err(e)
+    except Exception as e:
+        return Err(CheckoutError(
+            f"Erreur inattendue lors du checkout: {e}",
+            {"profile_name": profile_name, "urls": urls}
+        ))
+
+
+# ========== PRE-WARM & STEALTH FUNCTIONALITY ==========
+import random
+
+# Import stealth addon functions (optional, graceful fallback)
+_stealth_addon = None
+_stealth_execute_prewarm = None
+_stealth_execute_behavior = None
+_stealth_apply_fingerprint = None
+_stealth_get_config = None
+
+def _load_stealth_addon():
+    """Load stealth addon functions lazily."""
+    global _stealth_addon, _stealth_execute_prewarm, _stealth_execute_behavior
+    global _stealth_apply_fingerprint, _stealth_get_config
+    
+    if _stealth_addon is not None:
+        return _stealth_addon
+    
+    try:
+        from importlib import util as importlib_util
+        addon_path = BASE_DIR.parent / "addons" / "addon-card-checker-stealth" / "__init__.py"
+        if addon_path.exists():
+            spec = importlib_util.spec_from_file_location("addon_stealth", addon_path)
+            module = importlib_util.module_from_spec(spec)
+            spec.loader.exec_module(module)
+            
+            _stealth_addon = module
+            _stealth_execute_prewarm = getattr(module, 'execute_prewarm', None)
+            _stealth_execute_behavior = getattr(module, 'execute_behavior', None)
+            _stealth_apply_fingerprint = getattr(module, 'apply_fingerprint', None)
+            _stealth_get_config = getattr(module, 'get_stealth_config', None)
+            return module
+    except Exception as e:
+        print(f"{Colors.YELLOW}[i] Stealth addon not loaded: {e}{Colors.RESET}")
+    
+    _stealth_addon = False  # Mark as attempted but failed
+    return None
+
+
+def pre_warm_page(page, logger, config: Dict[str, Any], app_config_data: Dict[str, Any]) -> bool:
+    """
+    Pre-warm the page with human-like browsing behavior before checkout.
+    
+    This simulates a real user browsing the site before making a purchase,
+    making the session appear more natural to anti-fraud systems.
+    
+    Uses stealth addon if available for advanced pre-warming.
+    
+    Args:
+        page: Playwright page object
+        logger: Logger instance
+        config: Site configuration
+        app_config_data: Global settings from data/settings.json
+        
+    Returns:
+        True if pre-warm succeeded, False otherwise
+    """
+    # Check stealth mode settings first
+    stealth_config = app_config_data.get("stealth_mode", {})
+    stealth_enabled = stealth_config.get("enabled", False)
+    stealth_prewarm = stealth_config.get("pre_warming", {})
+    
+    # Check pre_warm settings (legacy)
+    pre_warm_settings = app_config_data.get("pre_warm", {})
+    
+    # Determine if pre-warm is enabled (stealth takes priority)
+    if stealth_enabled and stealth_prewarm.get("enabled", True):
+        # Use stealth addon for advanced pre-warming
+        addon = _load_stealth_addon()
+        if addon and _stealth_execute_prewarm:
+            strategy_name = stealth_prewarm.get("strategy", "normal")
+            try:
+                # Map strategy name to enum
+                PreWarmingStrategy = getattr(addon, 'PreWarmingStrategy')
+                strategy_map = {
+                    "minimal": PreWarmingStrategy.MINIMAL,
+                    "normal": PreWarmingStrategy.NORMAL,
+                    "thorough": PreWarmingStrategy.THOROUGH,
+                    "realistic": PreWarmingStrategy.REALISTIC,
+                }
+                strategy = strategy_map.get(strategy_name, PreWarmingStrategy.NORMAL)
+                
+                # Generate and execute plan
+                pre_warmer = getattr(addon, 'pre_warmer')
+                plan = pre_warmer.get_warm_up_plan(strategy, config)
+                
+                if plan:
+                    logger.write("INFO", f"Stealth pre-warming: {strategy_name} ({len(plan)} actions)", "CYAN")
+                    return _stealth_execute_prewarm(page, plan, logger)
+                else:
+                    logger.write("INFO", "Stealth pre-warming: no plan generated", "CYAN")
+                    return True
+                    
+            except Exception as e:
+                logger.write("WARN", f"Stealth pre-warm failed, using fallback: {e}", "YELLOW")
+                # Fall through to basic pre-warm
+    
+    # Check if basic pre-warm is enabled
+    if not pre_warm_settings.get("enabled", False):
+        return True  # Skip pre-warm but don't fail
+    
+    # Get strategy (can be overridden by site config)
+    strategy = config.get("pre_warm_strategy", pre_warm_settings.get("strategy", "normal"))
+    strategy_config = pre_warm_settings.get(strategy, pre_warm_settings.get("normal", {}))
+    
+    if not strategy_config:
+        logger.write("WARN", f"Pre-warm strategy '{strategy}' not found, skipping", "YELLOW")
+        return True
+    
+    logger.write("INFO", f"Pre-warming session (strategy: {strategy})", "CYAN")
+    
+    try:
+        # Step 1: Scroll the page naturally
+        scroll_count = random.randint(
+            strategy_config.get("scroll_min", 1),
+            strategy_config.get("scroll_max", 3)
+        )
+        
+        for i in range(scroll_count):
+            # Random scroll distance (10-50% of viewport)
+            scroll_percent = random.uniform(0.1, 0.5)
+            viewport_height = page.viewport_size.get("height", 900)
+            scroll_amount = int(viewport_height * scroll_percent)
+            
+            page.mouse.wheel(0, scroll_amount)
+            
+            # Random pause between scrolls
+            pause_min = strategy_config.get("pause_min_ms", 500)
+            pause_max = strategy_config.get("pause_max_ms", 2000)
+            time.sleep(random.uniform(pause_min / 1000, pause_max / 1000))
+        
+        # Step 2: Visit other pages (optional, for thorough strategies)
+        visit_pages = strategy_config.get("visit_pages", 0)
+        if visit_pages > 0:
+            # Find internal links
+            links = page.query_selector_all("a[href^='/'], a[href*='" + page.url.split('/')[2] + "']")
+            if links:
+                links_to_visit = random.sample(links, min(visit_pages, len(links)))
+                original_url = page.url
+                
+                for link in links_to_visit:
+                    try:
+                        href = link.get_attribute("href")
+                        if href and not any(x in href.lower() for x in ["logout", "signout", "cart", "checkout", "payment"]):
+                            link.click()
+                            page.wait_for_load_state("domcontentloaded", timeout=10000)
+                            time.sleep(random.uniform(1, 3))
+
+                            # Scroll on this page too
+                            page.mouse.wheel(0, random.randint(100, 400))
+                            time.sleep(random.uniform(0.5, 1.5))
+                    except Exception as _prewarm_err:
+                        logger.write("WARN", f"Pre-warm link visit skipped: {_prewarm_err}", "YELLOW")
+                
+                # Go back to original page
+                page.goto(original_url, wait_until="domcontentloaded")
+        
+        # Step 3: Move mouse randomly (for all strategies)
+        mouse_movements = strategy_config.get("mouse_movements", 3)
+        viewport_width = page.viewport_size.get("width", 1200)
+        viewport_height = page.viewport_size.get("height", 900)
+        
+        for _ in range(mouse_movements):
+            x = random.randint(100, viewport_width - 100)
+            y = random.randint(100, viewport_height - 100)
+            page.mouse.move(x, y)
+            time.sleep(random.uniform(0.1, 0.3))
+        
+        # Step 4: Final wait before checkout
+        wait_before = strategy_config.get("wait_before_checkout_ms", 1000)
+        time.sleep(wait_before / 1000)
+        
+        logger.write("OK", f"Pre-warm completed ({scroll_count} scrolls, {mouse_movements} mouse moves)", "GREEN")
+        return True
+        
+    except Exception as e:
+        logger.write("WARN", f"Pre-warm error (continuing anyway): {e}", "YELLOW")
+        return True  # Don't fail the checkout if pre-warm fails
+
+
+def apply_stealth_fingerprint(
+    camoufox_config: Dict[str, Any],
+    profile_identity: Dict[str, Any],
+    app_config_data: Dict[str, Any],
+    logger=None
+) -> Dict[str, Any]:
+    """
+    Apply stealth fingerprint rotation if enabled.
+    
+    Args:
+        camoufox_config: Existing Camoufox config dict
+        profile_identity: Profile identity dict (with country, etc.)
+        app_config_data: Global settings
+        logger: Optional logger
+        
+    Returns:
+        Updated Camoufox config
+    """
+    stealth_config = app_config_data.get("stealth_mode", {})
+    if not stealth_config.get("enabled", False):
+        return camoufox_config
+    
+    fp_config = stealth_config.get("fingerprint_rotation", {})
+    if not fp_config.get("enabled", True):
+        return camoufox_config
+    
+    addon = _load_stealth_addon()
+    if not addon:
+        return camoufox_config
+    
+    try:
+        fingerprint_rotator = getattr(addon, 'fingerprint_rotator', None)
+        apply_fp = _stealth_apply_fingerprint
+        
+        if fingerprint_rotator and apply_fp:
+            # Get country from profile
+            country = profile_identity.get("country", "FR")
+            
+            # Generate matching fingerprint
+            if fp_config.get("match_card_country", True):
+                profile = fingerprint_rotator.match_profile_to_card(country)
+            else:
+                profile = fingerprint_rotator.generate_profile(country)
+            
+            # Apply to config
+            updated_config = apply_fp(None, profile, camoufox_config, logger)
+            
+            if logger:
+                logger.write("INFO", f"Stealth fingerprint: {profile.platform} / {profile.timezone}", "CYAN")
+            
+            return updated_config
+            
+    except Exception as e:
+        if logger:
+            logger.write("WARN", f"Stealth fingerprint failed: {e}", "YELLOW")
+    
+    return camoufox_config
+
+
+def execute_stealth_behavior(
+    page,
+    action_type: str,
+    text: str = "",
+    element=None,
+    logger=None
+) -> bool:
+    """
+    Execute a stealth behavior action during checkout.
+    
+    Args:
+        page: Playwright page
+        action_type: 'type', 'click', 'scroll'
+        text: Text to type (for 'type' action)
+        element: Target element
+        logger: Optional logger
+        
+    Returns:
+        True if successful
+    """
+    addon = _load_stealth_addon()
+    if not addon or not _stealth_execute_behavior:
+        return False  # Let caller use fallback
+    
+    try:
+        behavior_sim = getattr(addon, 'behavior_simulator', None)
+        return _stealth_execute_behavior(
+            page,
+            text=text,
+            target_element=element,
+            behavior_type=action_type,
+            behavior_sim=behavior_sim,
+            logger_instance=logger
+        )
+    except Exception:
+        return False
 
 
 # ========== GESTION FINGERPRINT PAR NAVIGATEUR ==========
@@ -140,6 +866,21 @@ class AppConfig:
         current = cls.get_nested('checkout', 'test_mode', default=False)
         new_value = not current
         cls.set_nested('checkout', 'test_mode', value=new_value)
+        # Mutuellement exclusif avec preflight
+        if new_value:
+            cls.set_nested('checkout', 'preflight_mode', value=False)
+        cls.save()
+        return new_value
+
+    @classmethod
+    def toggle_preflight_mode(cls) -> bool:
+        """Bascule le mode preflight et retourne le nouvel état."""
+        current = cls.get_nested('checkout', 'preflight_mode', default=False)
+        new_value = not current
+        cls.set_nested('checkout', 'preflight_mode', value=new_value)
+        # Mutuellement exclusif avec test_mode
+        if new_value:
+            cls.set_nested('checkout', 'test_mode', value=False)
         cls.save()
         return new_value
 
@@ -155,6 +896,11 @@ class AppConfig:
     def get_test_mode(cls) -> bool:
         """Retourne l'état du mode test."""
         return cls.get_nested('checkout', 'test_mode', default=False)
+
+    @classmethod
+    def get_preflight_mode(cls) -> bool:
+        """Retourne l'état du mode preflight (tout sauf validation finale)."""
+        return cls.get_nested('checkout', 'preflight_mode', default=False)
 
     @classmethod
     def get_speed_profile(cls, profile_name: str) -> dict:
@@ -297,8 +1043,11 @@ class ProfileManager:
             self.device_key = device_key
             
             devices = self.data.get("devices", {})
+            if device_key not in devices:
+                available = list(devices.keys())
+                raise ValueError(f"Device '{device_key}' not found in profile. Available: {available}")
             device_data = devices.get(device_key, {})
-            
+
             # Reconstituer la structure "classique" pour la compatibilité RUNTIME (pas sauvegardé)
             self.fingerprint = device_data.get("fingerprint")
             if not self.fingerprint:
@@ -442,114 +1191,9 @@ class ProfileManager:
 
     @staticmethod
     def list_profiles():
-        """Liste tous les profils disponibles. Gère les profils unifiés (devices) et anciens."""
-        profiles = []
-        if not PROFILES_DIR.is_dir():
-            return []
-        for p in PROFILES_DIR.iterdir():
-            if not p.is_dir() or not (p / "metadata.json").exists():
-                continue
-            try:
-                with open(p / "metadata.json", 'r', encoding='utf-8') as f:
-                    data = json.load(f)
-                ident = data.get("identity", {})
-                is_real = p.name.startswith("Real_")
-                
-                # Détecter si c'est un profil unifié (avec devices)
-                devices = data.get("devices")
-                if devices:
-                    # Profil unifié : créer une entrée par device
-                    for dev_key, dev_data in devices.items():
-                        screen_str = dev_data.get("screen", "1920x1080")
-                        device_type = dev_data.get("device_type", dev_key)
-                        last_used = dev_data.get("last_used") or "Jamais"
-                        
-                        # Infos supplémentaires pour profils Real_
-                        extra_info = None
-                        if is_real:
-                            livraison = ident.get("livraison", {})
-                            liv_type = livraison.get("type", "domicile")
-                            liv_point = livraison.get("point_relais_preference", "")
-                            payment_data = data.get("payment", {})
-                            card_titre = payment_data.get("card_titre", "")
-                            if not card_titre:
-                                card_num = payment_data.get("card_number", "")
-                                card_titre = f"****{card_num[-4:]}" if len(card_num) >= 4 else "????"
-                            extra_info = {
-                                "address": ident.get("address", ""),
-                                "city": ident.get("city", ""),
-                                "zip_code": ident.get("zip_code", ""),
-                                "livraison_type": liv_type,
-                                "livraison_point": liv_point,
-                                "card_titre": card_titre
-                            }
-                        
-                        profiles.append({
-                            "name": p.name,
-                            "device_key": dev_key,
-                            "country": ident.get("country", "??"),
-                            "entity": ident.get("entity_type", "individual"),
-                            "last_used": last_used,
-                            "screen": screen_str,
-                            "device_type": device_type,
-                            "has_card": "OK" if data.get("payment", {}).get("card_number") else "NO",
-                            "has_proxy": "YES" if data.get("proxy", {}).get("enabled") else "NO",
-                            "is_real": is_real,
-                            "is_unified": True,
-                            "extra_info": extra_info
-                        })
-                else:
-                    # Ancien format : profil simple
-                    screen_str = ident.get("screen", "1920x1080")
-                    device_type = ident.get("device_type", "desktop")
-                    if device_type != "mobile" and ident.get("os") == "android":
-                        device_type = "mobile"
-                    if device_type != "mobile" and "x" in screen_str:
-                        try:
-                            w, h = map(int, screen_str.split("x"))
-                            if w <= 500 and h <= 1000:
-                                device_type = "mobile"
-                        except ValueError:
-                            pass
-                    
-                    # Infos supplémentaires pour profils Real_
-                    extra_info = None
-                    if is_real:
-                        livraison = ident.get("livraison", {})
-                        liv_type = livraison.get("type", "domicile")
-                        liv_point = livraison.get("point_relais_preference", "")
-                        payment_data = data.get("payment", {})
-                        card_titre = payment_data.get("card_titre", "")
-                        if not card_titre:
-                            card_num = payment_data.get("card_number", "")
-                            card_titre = f"****{card_num[-4:]}" if len(card_num) >= 4 else "????"
-                        extra_info = {
-                            "address": ident.get("address", ""),
-                            "city": ident.get("city", ""),
-                            "zip_code": ident.get("zip_code", ""),
-                            "livraison_type": liv_type,
-                            "livraison_point": liv_point,
-                            "card_titre": card_titre
-                        }
-                    
-                    profiles.append({
-                        "name": p.name,
-                        "device_key": None,
-                        "country": ident.get("country", "??"),
-                        "entity": ident.get("entity_type", "individual"),
-                        "last_used": data.get("last_used") or "Jamais",
-                        "screen": screen_str,
-                        "device_type": device_type,
-                        "has_card": "OK" if data.get("payment", {}).get("card_number") else "NO",
-                        "has_proxy": "YES" if data.get("proxy", {}).get("enabled") else "NO",
-                        "is_real": is_real,
-                        "is_unified": False,
-                        "extra_info": extra_info
-                    })
-            except (OSError, json.JSONDecodeError) as e:
-                print(f"{Colors.YELLOW}[!] Profil ignoré '{p.name}': {e}{Colors.RESET}", file=sys.stderr)
-                continue
-        return sorted(profiles, key=lambda x: (x["name"], x.get("device_key") or ""))
+        """Liste tous les profils disponibles. Délègue à core.list_profiles_for_display()."""
+        from core import list_profiles_for_display
+        return list_profiles_for_display()
 
 # ========== UTILS ==========
 def load_json(path: Path) -> Dict[str, Any]:
@@ -557,19 +1201,71 @@ def load_json(path: Path) -> Dict[str, Any]:
     with open(path, 'r', encoding='utf-8') as f:
         return json.load(f)
 
-def load_site_config(url: str) -> Optional[Dict[str, Any]]:
-    """Charge la config JSON selon l'URL"""
+def validate_site_config(config: Dict[str, Any], config_name: str = "") -> List[str]:
+    """Valide les champs requis d'une site_config. Retourne la liste des erreurs."""
+    errors = []
+    required_fields = ["domains", "phases_order", "injection_phases", "selectors"]
+    for field in required_fields:
+        if field not in config:
+            errors.append(f"Champ requis manquant: '{field}'")
+    # Vérifier la cohérence phases_order / injection_phases
+    phases_order = config.get("phases_order", [])
+    injection_phases = config.get("injection_phases", {})
+    for phase in phases_order:
+        if phase not in injection_phases:
+            errors.append(f"Phase '{phase}' dans phases_order mais absente de injection_phases")
+    # Vérifier que les steps référencés existent dans selectors ou checkboxes
+    selectors = config.get("selectors", {})
+    checkboxes = config.get("checkboxes", {})
+    for phase, steps in injection_phases.items():
+        if not isinstance(steps, list):
+            errors.append(f"injection_phases['{phase}'] devrait être une liste")
+            continue
+        for step in steps:
+            if step not in selectors and step not in checkboxes:
+                errors.append(f"Step '{step}' (phase '{phase}') absent de selectors et checkboxes")
+    return errors
+
+
+def load_site_config(url: str, supervised: bool = False) -> Optional[Dict[str, Any]]:
+    """Charge la config JSON selon l'URL.
+
+    Priorite: config manuelle > config auto-generee > fallback universel.
+    """
     from urllib.parse import urlparse
     domain = urlparse(url).netloc.replace("www.", "")
+
+    manual_match = None
+    auto_match = None
 
     for config_file in SITE_CONFIGS_DIR.glob("*.json"):
         try:
             config = load_json(config_file)
             if any(d in domain for d in config.get("domains", [])):
-                return config
+                if config.get("_auto_generated"):
+                    auto_match = config
+                else:
+                    manual_match = config
+                    break  # Config manuelle trouvee, prioritaire
         except (OSError, json.JSONDecodeError) as e:
             print(f"{Colors.YELLOW}[!] Impossible de charger {config_file.name}: {e}{Colors.RESET}", file=sys.stderr)
             continue
+
+    # Priorite 1: config manuelle
+    if manual_match:
+        return manual_match
+    # Priorite 2: config auto-generee
+    if auto_match:
+        return auto_match
+    # Priorite 3: fallback universel
+    try:
+        from universal_checkout import generate_universal_config
+        universal = generate_universal_config(url, supervised=supervised)
+        if universal:
+            return universal
+    except ImportError:
+        pass
+
     return None
 
 def clean_digits(value: Any) -> str:
@@ -746,6 +1442,105 @@ def get_timezone_from_ip(ip: str, timeout: float = 5.0) -> Optional[str]:
     except Exception:
         return None
 
+def _build_base_camoufox_config(fingerprint: dict, ident: dict, country: str) -> dict:
+    """
+    Construit la configuration de base pour Camoufox.
+    
+    Args:
+        fingerprint: Fingerprint adapté au navigateur
+        ident: Identité du profil
+        country: Code pays
+        
+    Returns:
+        Dict de configuration pour Camoufox
+    """
+    screen_config = fingerprint.get("screen", {})
+    window_config = fingerprint.get("window", {})
+    
+    return {
+        "navigator.userAgent": fingerprint.get("userAgent"),
+        "navigator.platform": fingerprint.get("platform"),
+        "navigator.hardwareConcurrency": fingerprint.get("hardwareConcurrency"),
+        "navigator.maxTouchPoints": fingerprint.get("maxTouchPoints", 0),
+        "screen.width": screen_config.get("width", 1920),
+        "screen.height": screen_config.get("height", 1080),
+        "screen.availWidth": screen_config.get("availWidth", 1920),
+        "screen.availHeight": screen_config.get("availHeight", 1040),
+        "screen.colorDepth": screen_config.get("colorDepth", 24),
+        "screen.pixelDepth": screen_config.get("pixelDepth", 24),
+        "window.outerWidth": window_config.get("outerWidth", 1920),
+        "window.outerHeight": window_config.get("outerHeight", 1080),
+        "window.innerWidth": window_config.get("innerWidth", 1900),
+        "window.innerHeight": window_config.get("innerHeight", 980),
+        "window.devicePixelRatio": fingerprint.get("devicePixelRatio", 1.0),
+        "locale:language": ident.get("locale", "fr-FR").split('-')[0],
+        "locale:region": country,
+    }
+
+
+def _add_webgl_to_config(camoufox_config: dict, fingerprint: dict) -> None:
+    """Ajoute les infos WebGL au config Camoufox si présentes."""
+    if fingerprint.get("webGl:vendor"):
+        camoufox_config["webGl:vendor"] = fingerprint["webGl:vendor"]
+    if fingerprint.get("webGl:renderer"):
+        camoufox_config["webGl:renderer"] = fingerprint["webGl:renderer"]
+
+
+def _build_camoufox_kwargs(
+    fingerprint: dict,
+    ident: dict,
+    proxy_str: Optional[str],
+    camoufox_config: dict,
+    browser_cfg: dict,
+    profile_name: str = ""
+) -> dict:
+    """
+    Construit les kwargs pour Camoufox.
+    
+    Args:
+        fingerprint: Fingerprint adapté
+        ident: Identité du profil
+        proxy_str: Proxy formaté ou None
+        camoufox_config: Config déjà construite
+        browser_cfg: Config browser depuis AppConfig
+        profile_name: Nom du profil pour seed WebGL
+        
+    Returns:
+        Dict kwargs pour Camoufox()
+    """
+    headless = _get_headless_value(browser_cfg)
+    humanize_val = browser_cfg.get("humanize", True)
+    block_images = browser_cfg.get("block_images", False)
+    
+    is_mobile = fingerprint.get("maxTouchPoints", 0) > 0 or "Android" in (fingerprint.get("userAgent") or "")
+    
+    camoufox_kw = dict(
+        headless=headless,
+        humanize=humanize_val,
+        geoip=bool(proxy_str),
+        proxy=proxy_str,
+        config=camoufox_config,
+        i_know_what_im_doing=True,
+        block_images=block_images,
+    )
+    
+    if is_mobile:
+        camoufox_kw["os"] = "linux"
+        camoufox_kw["webgl_config"] = ("Mesa", "llvmpipe, or similar")
+    else:
+        if fingerprint.get("webGl:vendor") and fingerprint.get("webGl:renderer"):
+            os_from_ident = (ident.get("os") or "windows").lower()
+            os_platform = "macos" if os_from_ident == "macos" else ("windows" if os_from_ident == "windows" else "linux")
+            camoufox_kw["os"] = os_platform
+            camoufox_kw["webgl_config"] = (fingerprint["webGl:vendor"], fingerprint["webGl:renderer"])
+        else:
+            os_platform, webgl_platform = _desktop_webgl_for_platform(profile_name)
+            camoufox_kw["os"] = os_platform
+            camoufox_kw["webgl_config"] = webgl_platform
+    
+    return camoufox_kw
+
+
 def _desktop_webgl_for_platform(profile_seed: str = "") -> tuple:
     """Fallback : (os, webgl_config) pour desktop quand le fingerprint n'a pas encore webGl (anciens profils)."""
     seed = hash(profile_seed) & 0x7FFFFFFF
@@ -775,6 +1570,13 @@ def _get_headless_value(browser_cfg: dict):
     if raw in (True, "true", "yes", 1):
         return True
     return False
+
+def _mask_proxy_credentials(proxy_str: str) -> str:
+    """Masque les credentials dans une URL proxy pour les logs. Ex: http://user:pass@host -> http://***:***@host"""
+    if not proxy_str:
+        return proxy_str
+    return _PROXY_CREDS_PATTERN.sub(r'\1***:***\2', proxy_str)
+
 
 def get_proxy_string(proxy_data: Any) -> Optional[str]:
     """Convertit les données proxy en format Camoufox.
@@ -819,15 +1621,13 @@ def get_proxy_string(proxy_data: Any) -> Optional[str]:
     return None
 
 def _move_browser_window_top_right() -> None:
-    """Place la fenêtre du navigateur (Firefox/Camoufox) le plus en haut à droite possible. Windows uniquement."""
+    """Place la fenêtre du navigateur à droite de la console (ou en haut à droite par défaut). Windows uniquement."""
     if sys.platform != "win32":
         return
     try:
-        # OPTIMISATION: ctypes importé au niveau module
         from ctypes import wintypes
         user32 = ctypes.windll.user32
-        SM_CXSCREEN = 0
-        screen_width = user32.GetSystemMetrics(SM_CXSCREEN)
+        screen_width = user32.GetSystemMetrics(0)
         found_hwnd = []
 
         def enum_cb(hwnd, _):
@@ -843,21 +1643,26 @@ def _move_browser_window_top_right() -> None:
         if not found_hwnd:
             return
         hwnd = found_hwnd[0]
-        class RECT(ctypes.Structure):
-            _fields_ = [("left", wintypes.LONG), ("top", wintypes.LONG),
-                        ("right", wintypes.LONG), ("bottom", wintypes.LONG)]
-        rect = RECT()
-        if not user32.GetWindowRect(hwnd, ctypes.byref(rect)):
-            return
-        w = rect.right - rect.left
-        # Coller en haut à droite : bord droit de la fenêtre = bord droit de l'écran, bord haut = 0
-        new_x = max(0, screen_width - w)
-        new_y = 0
-        SWP_NOSIZE = 0x0001
+
         SWP_NOACTIVATE = 0x0010
-        user32.SetWindowPos(hwnd, None, new_x, new_y, 0, 0, SWP_NOSIZE | SWP_NOACTIVATE)
-    except Exception:
-        pass
+        if _CONSOLE_RIGHT_EDGE > 0:
+            # Mode hybride : coller à droite de la console, pas de SWP_NOSIZE
+            new_x = _CONSOLE_RIGHT_EDGE
+            user32.SetWindowPos(hwnd, None, new_x, 0, 0, 0, 0x0001 | SWP_NOACTIVATE)
+        else:
+            # Mode standard : coller en haut à droite de l'écran
+            class RECT(ctypes.Structure):
+                _fields_ = [("left", wintypes.LONG), ("top", wintypes.LONG),
+                            ("right", wintypes.LONG), ("bottom", wintypes.LONG)]
+            rect = RECT()
+            if not user32.GetWindowRect(hwnd, ctypes.byref(rect)):
+                return
+            w = rect.right - rect.left
+            new_x = max(0, screen_width - w)
+            user32.SetWindowPos(hwnd, None, new_x, 0, 0, 0, 0x0001 | SWP_NOACTIVATE)
+    except (OSError, ctypes.WinError, ValueError) as e:
+        import logging as _log
+        _log.getLogger(__name__).debug("Window positioning failed (non-fatal): %s", e)
 
 
 # Design unifié — print_header, print_separator, display_profiles importés depuis common
@@ -926,6 +1731,15 @@ def _emit_step_failure(page, step_name, phase, s_data, config, merged_config, lo
     return "stop"
 
 
+# Timeout global pour une session checkout (secondes)
+_MAX_CHECKOUT_SESSION_SECONDS = 600  # 10 minutes par défaut
+
+
+class _CheckoutSessionTimeout(Exception):
+    """Raised when the checkout session exceeds the maximum allowed duration."""
+    pass
+
+
 def execute_profile(profile_name: str, urls: List[str], device_key: str = None, on_step_failed_callback=None) -> bool:
     """Exécute un checkout avec identité FIXE du profil.
     - device_key: pour les profils unifiés, "desktop" ou "mobile"
@@ -938,7 +1752,8 @@ def execute_profile(profile_name: str, urls: List[str], device_key: str = None, 
     # Variable pour stocker le résultat avant la fermeture du navigateur
     # (la fermeture peut échouer sur Windows/libuv sans que le processus ait échoué)
     _checkout_success = None
-    
+    _session_start_time = time.monotonic()
+
     try:
         pm = ProfileManager(profile_name, device_key)
     except FileNotFoundError as e:
@@ -947,14 +1762,45 @@ def execute_profile(profile_name: str, urls: List[str], device_key: str = None, 
 
     logger = Logger(profile_name)
 
+    # Timeout global de session (configurable via settings.json)
+    max_session_sec = (AppConfig.DATA or {}).get("global_settings", {}).get(
+        "max_checkout_session_seconds", _MAX_CHECKOUT_SESSION_SECONDS
+    )
+
     main_url = urls[0]
     config = load_site_config(main_url)
     if not config:
         logger.write("ERR", f"Pas de configuration pour {main_url}", "RED")
         return False
 
+    # Validation de la config (warnings, non bloquants pour les configs auto/universelles)
+    if not config.get("_auto_generated") and not config.get("settings", {}).get("universal_mode"):
+        config_errors = validate_site_config(config)
+        if config_errors:
+            critical_errors = [e for e in config_errors if "selectors" in e.lower() or "phases_order" in e.lower()]
+            non_critical_errors = [e for e in config_errors if e not in critical_errors]
+            for err in non_critical_errors:
+                logger.write("WARN", f"Config validation: {err}", "YELLOW")
+            if critical_errors:
+                for err in critical_errors:
+                    logger.write("ERR", f"Config validation critique: {err}", "RED")
+                return False
+
+    # Log du mode utilise
+    if config.get("settings", {}).get("universal_mode"):
+        logger.write("INFO", "Mode universel active - detection automatique des champs", "CYAN")
+        if config.get("settings", {}).get("supervised_mode"):
+            logger.write("INFO", "Mode supervise : corrections en temps reel activees", "CYAN")
+    elif config.get("_auto_generated"):
+        logger.write("INFO", "Config auto-generee utilisee", "CYAN")
+
     emit_hook("config_loaded", config=config)
     emit_hook("before_run", profile_name=profile_name, urls=urls, config=config)
+    
+    # Générer un ID unique pour le suivi de progression
+    checkout_id = f"{profile_name}_{datetime.datetime.now().strftime('%Y%m%d_%H%M%S')}"
+    update_checkout_progress(checkout_id, "initializing", 5, "Configuration chargée")
+    
     # Proxy override (addon-proxy peut avoir défini config["_proxy_override"])
     proxy_override = config.get("_proxy_override")
 
@@ -1012,40 +1858,31 @@ def execute_profile(profile_name: str, urls: List[str], device_key: str = None, 
     # Assurer que le chemin système inclut le répertoire du script pour l'import de 'engine'
     sys.path.insert(0, str(BASE_DIR))
     try:
-        from injection_engine import run_injection, signal_checkout_done, StopRequested
+        from injection_engine import run_injection, signal_checkout_done, StopRequested, _selector_healing_log
     except ImportError:
         logger.write("ERR", "Module 'injection_engine.py' introuvable. Assurez-vous qu'il est dans src/.", "RED")
         return False
 
     try:
         country = ident.get("country", "FR")
-
-        screen_config = fingerprint.get("screen", {})
         window_config = fingerprint.get("window", {})
-
         is_mobile = fingerprint.get("maxTouchPoints", 0) > 0 or "Android" in (fingerprint.get("userAgent") or "")
 
         proxy_str = (proxy_override if proxy_override else get_proxy_string(pm.data.get("proxy")))
         timezone = get_timezone_for_profile(ident)
-        camoufox_config = {
-            "navigator.userAgent": fingerprint.get("userAgent"),
-            "navigator.platform": fingerprint.get("platform"),
-            "navigator.hardwareConcurrency": fingerprint.get("hardwareConcurrency"),
-            "navigator.maxTouchPoints": fingerprint.get("maxTouchPoints", 0),
-            "screen.width": screen_config.get("width", 1920),
-            "screen.height": screen_config.get("height", 1080),
-            "screen.availWidth": screen_config.get("availWidth", 1920),
-            "screen.availHeight": screen_config.get("availHeight", 1040),
-            "screen.colorDepth": screen_config.get("colorDepth", 24),
-            "screen.pixelDepth": screen_config.get("pixelDepth", 24),
-            "window.outerWidth": window_config.get("outerWidth", 1920),
-            "window.outerHeight": window_config.get("outerHeight", 1080),
-            "window.innerWidth": window_config.get("innerWidth", 1900),
-            "window.innerHeight": window_config.get("innerHeight", 980),
-            "window.devicePixelRatio": fingerprint.get("devicePixelRatio", 1.0),
-            "locale:language": ident.get("locale", "fr-FR").split('-')[0],
-            "locale:region": country,
-        }
+        
+        # OPTIMISATION: Utilisation du helper pour construire la config de base
+        camoufox_config = _build_base_camoufox_config(fingerprint, ident, country)
+        _add_webgl_to_config(camoufox_config, fingerprint)
+        
+        # Apply stealth fingerprint if enabled (before proxy/timezone adjustments)
+        camoufox_config = apply_stealth_fingerprint(
+            camoufox_config,
+            ident,
+            AppConfig.DATA,
+            logger
+        )
+        
         # Camoufox ne supporte pas navigator.deviceMemory dans config → on ne l'injecte pas
         if not proxy_str:
             # Cohérence IP / timezone : le site voit l'IP réelle, on aligne le timezone JS sur cette IP.
@@ -1066,7 +1903,7 @@ def execute_profile(profile_name: str, urls: List[str], device_key: str = None, 
         used_ip = None
         
         if proxy_str:
-            logger.write("INFO", f"Proxy: {proxy_str}", "CYAN")
+            logger.write("INFO", f"Proxy: {_mask_proxy_credentials(proxy_str)}", "CYAN")
             ip_service = (AppConfig.DATA or {}).get("global_settings", {}).get("public_ip_service", "https://api.ipify.org?format=text")
             ip_timeout = (AppConfig.DATA or {}).get("global_settings", {}).get("default_timeouts", {}).get("public_ip_check", 10) / 1000.0
             webrtc_ip = get_public_ip_via_proxy(proxy_str, ip_service, timeout=ip_timeout)
@@ -1130,9 +1967,33 @@ def execute_profile(profile_name: str, urls: List[str], device_key: str = None, 
                 os_platform, webgl_platform = _desktop_webgl_for_platform(pm.name)
                 camoufox_kw["os"] = os_platform
                 camoufox_kw["webgl_config"] = webgl_platform
+        # Si console positionnée (hybrid mode), adapter la taille de la fenêtre navigateur
+        if _CONSOLE_RIGHT_EDGE > 0 and not is_mobile:
+            try:
+                screen_w = ctypes.windll.user32.GetSystemMetrics(0)
+                screen_h = ctypes.windll.user32.GetSystemMetrics(1)
+                outer_w = screen_w - _CONSOLE_RIGHT_EDGE
+                outer_h = screen_h
+                camoufox_kw["window"] = (outer_w, outer_h)
+            except Exception:
+                pass
+
+        # Binaire local (Navigateur/Camoufox/)
+        if CAMOUFOX_LOCAL_PATH.exists():
+            camoufox_kw["executable_path"] = str(CAMOUFOX_LOCAL_PATH)
+
         with Camoufox(**camoufox_kw) as browser:
             inner_w = window_config.get("innerWidth", 1900)
             inner_h = window_config.get("innerHeight", 980)
+            # Adapter le viewport si la fenêtre est contrainte
+            if _CONSOLE_RIGHT_EDGE > 0 and not is_mobile:
+                try:
+                    screen_w = ctypes.windll.user32.GetSystemMetrics(0)
+                    outer_w = screen_w - _CONSOLE_RIGHT_EDGE
+                    inner_w = max(outer_w - 40, 800)
+                    inner_h = max(ctypes.windll.user32.GetSystemMetrics(1) - 130, 600)
+                except Exception:
+                    pass
             record_video_dir = config.get("_record_video_dir")
             if is_mobile:
                 # Contexte mobile : touch, viewport = fingerprint (cohérence smartphone)
@@ -1152,11 +2013,102 @@ def execute_profile(profile_name: str, urls: List[str], device_key: str = None, 
                     page = browser.new_page()
                     page.set_viewport_size({"width": inner_w, "height": inner_h})
 
-            # Fenêtre navigateur le plus en haut à droite possible (Windows) — court délai pour création fenêtre
+            # #43 - PageErrorMonitor : capturer erreurs JS et reseau pour diagnostic
+            _page_error_monitor = None
+            if PageErrorMonitor is not None:
+                try:
+                    _page_error_monitor = PageErrorMonitor(page, logger=logger)
+                except Exception as _pem_err:
+                    logger.write("WARN", f"PageErrorMonitor init failed: {_pem_err}", "YELLOW")
+
+            # #9 - HTTPErrorTracker : detecter 403/429/5xx pendant le checkout
+            _http_error_tracker = None
+            if HTTPErrorTracker is not None:
+                try:
+                    _http_error_tracker = HTTPErrorTracker(logger=logger)
+                    _http_error_tracker.setup(page)
+                    config["_http_error_tracker"] = _http_error_tracker
+                except Exception as _het_err:
+                    logger.write("WARN", f"HTTPErrorTracker init failed: {_het_err}", "YELLOW")
+
+            # #25 - PSPRedirectWatcher : detecter redirections vers PSP hosted
+            _psp_redirect_watcher = None
+            if PSPRedirectWatcher is not None:
+                try:
+                    _psp_redirect_watcher = PSPRedirectWatcher(page, logger=logger)
+                    config["_psp_redirect_watcher"] = _psp_redirect_watcher
+                except Exception as _prw_err:
+                    logger.write("WARN", f"PSPRedirectWatcher init failed: {_prw_err}", "YELLOW")
+
+            # #50 - PendingRequestTracker : suivre les requetes en cours
+            _pending_tracker = None
+            if PendingRequestTracker is not None:
+                try:
+                    _pending_tracker = PendingRequestTracker(page, logger=logger)
+                    config["_pending_request_tracker"] = _pending_tracker
+                except Exception as _prt_err:
+                    logger.write("WARN", f"PendingRequestTracker init failed: {_prt_err}", "YELLOW")
+
+            # #4 - Handling popups/onglets paiement (PayPal, 3DS bank pages)
+            _payment_popups = []
+
+            def _on_popup(popup_page):
+                """Capture les popups de paiement pour interaction."""
+                try:
+                    popup_url = popup_page.url or ""
+                    _payment_popups.append(popup_page)
+                    logger.write("POPUP", f"Nouvelle fenetre detectee: {popup_url[:80]}", "CYAN")
+                    # Attendre le chargement de la popup
+                    try:
+                        popup_page.wait_for_load_state("domcontentloaded", timeout=15000)
+                    except Exception:
+                        pass
+                    # Stocker dans la config pour que injection_engine puisse y acceder
+                    config["_payment_popups"] = _payment_popups
+                except Exception as _pop_err:
+                    logger.write("WARN", f"Popup handler error: {_pop_err}", "YELLOW")
+
             try:
-                page.wait_for_load_state("domcontentloaded", timeout=AppConfig.get_timeout("domcontentloaded_timeout_ms", 3000))
+                page.context.on("page", _on_popup)
+            except Exception as _pop_setup_err:
+                logger.write("WARN", f"Popup listener setup failed: {_pop_setup_err}", "YELLOW")
+
+            # #46 - Blocage requetes inutiles (analytics, tracking, pub)
+            _block_tracking = (AppConfig.DATA or {}).get("global_settings", {}).get("block_tracking", False)
+            if _block_tracking and setup_request_blocking is not None:
+                try:
+                    setup_request_blocking(page, enabled=True, logger=logger)
+                except Exception as _blk_err:
+                    logger.write("WARN", f"Request blocking failed: {_blk_err}", "YELLOW")
+
+            # #5.6 - Crash recovery : détecter un crash navigateur et abort proprement
+            _page_crashed = threading.Event()
+            def _on_page_crash():
+                _page_crashed.set()
+                logger.write("ERROR", "Page crash détecté — checkout interrompu", "RED")
+            try:
+                page.on("crash", _on_page_crash)
+                page.on("close", lambda: _page_crashed.set())
+            except Exception as _crash_setup_err:
+                logger.write("WARN", f"Crash handler setup failed: {_crash_setup_err}", "YELLOW")
+            config["_page_crashed"] = _page_crashed
+
+            # #5.5 - Health check : vérifier que navigator.webdriver est bien masqué (Camoufox stealth)
+            try:
+                _wd_value = page.evaluate("() => navigator.webdriver")
+                if _wd_value:
+                    logger.write("WARN", "navigator.webdriver=true détecté — stealth possiblement insuffisant", "YELLOW")
+                else:
+                    logger.write("DEBUG", "navigator.webdriver=false — stealth OK", "CYAN")
             except Exception:
-                pass
+                pass  # Page pas encore chargée, vérification différée
+
+            # Fenêtre navigateur le plus en haut à droite possible (Windows) — court délai pour création fenêtre
+            _dom_timeout = AppConfig.get_timeout("domcontentloaded_timeout_ms", _DEFAULT_DOM_TIMEOUT_MS)
+            try:
+                page.wait_for_load_state("domcontentloaded", timeout=_dom_timeout)
+            except (TimeoutError, Exception) as _dom_err:
+                logger.write("WARN", f"Timeout domcontentloaded ({_dom_timeout}ms) avant positionnement fenêtre : {_dom_err}", "YELLOW")
             time.sleep(0.15)
             _move_browser_window_top_right()
 
@@ -1174,8 +2126,8 @@ def execute_profile(profile_name: str, urls: List[str], device_key: str = None, 
                             hwnd = kernel32.GetConsoleWindow()
                             if hwnd:
                                 user32.SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE)
-                    except Exception:
-                        pass
+                    except (OSError, ValueError) as e:
+                        logger.write("WARN", f"Console topmost failed (non-fatal): {e}", "YELLOW")
                 t = threading.Thread(target=_keep_console_on_top, daemon=True)
                 t.start()
 
@@ -1190,13 +2142,16 @@ def execute_profile(profile_name: str, urls: List[str], device_key: str = None, 
                             page.context.add_cookies(storage_state["cookies"])
                             had_cookies_before_navigation = True
                             logger.write("OK", f"Cookies chargés ({len(storage_state['cookies'])} cookies)", "GREEN")
+                    except json.JSONDecodeError as e:
+                        logger.write("ERR", f"Cookies corrompus ({cookies_path}) : {e}", "RED")
                     except Exception as e:
-                        logger.write("WARN", f"Impossible de charger les cookies : {e}", "YELLOW")
+                        logger.write("ERR", f"Impossible de charger les cookies : {e}", "RED")
 
                 logger.write("INFO", f"Navigation vers {main_url}", "CYAN")
+                update_checkout_progress(checkout_id, "navigating", 15, f"Navigation vers {main_url}")
                 
                 # Retry logic configurable : settings globaux + surcharge par site
-                global_retry = AppConfig.get("global_settings", {}).get("retry", {})
+                global_retry = (AppConfig.get("global_settings") or {}).get("retry", {})
                 site_retry = config.get("retry", {})  # Surcharge par site si définie
                 
                 nav_max_attempts = site_retry.get("navigation_max_attempts", 
@@ -1207,6 +2162,16 @@ def execute_profile(profile_name: str, urls: List[str], device_key: str = None, 
                 nav_timeout = config.get("settings", {}).get("navigation_timeout_ms",
                                global_retry.get("navigation_timeout_ms", 60000))
                 
+                # #37 - Pre-check connectivity : verifier avant de naviguer
+                if pre_check_connectivity is not None:
+                    try:
+                        _proxy_cfg = config.get("proxy")
+                        _conn = pre_check_connectivity(main_url, proxy=_proxy_cfg, timeout=8, logger=logger)
+                        if not _conn.get("dns"):
+                            logger.write("ERR", f"DNS resolution echouee pour {main_url}", "RED")
+                    except Exception:
+                        pass
+
                 navigation_success = False
                 for attempt in range(1, nav_max_attempts + 1):
                     try:
@@ -1215,20 +2180,217 @@ def execute_profile(profile_name: str, urls: List[str], device_key: str = None, 
                         page.goto(main_url, timeout=nav_timeout, wait_until="domcontentloaded")
                         navigation_success = True
                         break
-                    except Exception as nav_error:
+                    except (TimeoutError, Exception) as nav_error:
                         if attempt < nav_max_attempts:
                             logger.write("WARN", f"Tentative {attempt}/{nav_max_attempts} échouée, rechargement...", "YELLOW")
+                            _reload_timeout = AppConfig.get_timeout("page_reload_timeout_ms", 30000)
                             try:
-                                page.reload(timeout=AppConfig.get_timeout("page_reload_timeout_ms", 30000), wait_until="domcontentloaded")
-                            except:
-                                pass
+                                page.reload(timeout=_reload_timeout, wait_until="domcontentloaded")
+                            except (TimeoutError, Exception) as _reload_err:
+                                logger.write("WARN", f"Timeout reload ({_reload_timeout}ms) tentative {attempt}/{nav_max_attempts} : {_reload_err}", "YELLOW")
                             time.sleep(nav_delay)
                         else:
                             logger.write("ERR", f"Échec navigation après {nav_max_attempts} tentatives : {nav_error}", "RED")
                             raise nav_error
                 
                 if not navigation_success:
-                    raise Exception(f"Navigation échouée après {nav_max_attempts} tentatives")
+                    raise CheckoutError(f"Navigation échouée après {nav_max_attempts} tentatives")
+
+                # Validation post-navigation : vérifier que la page a bien chargé
+                try:
+                    page_title = page.title() or ""
+                    page_url = page.url or ""
+                    # Détecter les pages d'erreur courantes
+                    error_indicators = ["404", "403", "500", "502", "503", "not found", "access denied", "server error"]
+                    title_lower = page_title.lower()
+                    if any(err in title_lower for err in error_indicators):
+                        logger.write("WARN", f"Page potentiellement en erreur - titre: '{page_title}'", "YELLOW")
+                    elif "about:blank" in page_url or not page_url.startswith("http"):
+                        logger.write("WARN", f"Navigation incomplète - URL: {page_url}", "YELLOW")
+                    else:
+                        logger.write("OK", f"Page chargée: {page_title[:60]}", "GREEN")
+                except Exception as _nav_check_err:
+                    logger.write("WARN", f"Impossible de valider la navigation: {_nav_check_err}", "YELLOW")
+
+                # #13 - Validation pre-checkout : verifier que la page est prete
+                if pre_checkout_validation is not None:
+                    try:
+                        _pre_val = pre_checkout_validation(page, config, logger=logger)
+                        if not _pre_val["ready"]:
+                            for _err in _pre_val["errors"]:
+                                logger.write("ERR", f"Pre-checkout: {_err}", "RED")
+                    except Exception as _pv_err:
+                        logger.write("WARN", f"Pre-checkout validation error: {_pv_err}", "YELLOW")
+
+                # Pre-warm: simulate human browsing before checkout (configurable in settings.json)
+                pre_warm_page(page, logger, config, AppConfig.DATA)
+
+                # #61 - PSP Detection : identifier le processeur de paiement pour adapter la strategie
+                if detect_psp is not None:
+                    try:
+                        psp_name, psp_confidence, psp_methods = detect_psp(page, logger=logger)
+                        if psp_name != "native" and psp_confidence >= 40:
+                            config["_detected_psp"] = psp_name
+                            config["_psp_confidence"] = psp_confidence
+                            config["_psp_config"] = get_psp_config(psp_name)
+                            logger.write("PSP", f"Strategie adaptee pour {psp_name} (confiance {psp_confidence}%)", "GREEN")
+                    except Exception as _psp_err:
+                        logger.write("WARN", f"PSP detection failed: {_psp_err}", "YELLOW")
+
+                # #29 - State machine : initialiser pour suivre le flux checkout
+                if CheckoutStateMachine is not None:
+                    _state_machine = CheckoutStateMachine(config)
+                    config["_state_machine"] = _state_machine
+
+                # #63 - BIN routing : identifier le PSP optimal pour cette carte
+                if BINRouter is not None:
+                    try:
+                        _bin_router = BINRouter(str(DATA_DIR / "bin_psp_matrix.json"))
+                        if _bin_router.is_loaded:
+                            card_number = pm.data.get("card_number", "")
+                            if card_number:
+                                best_psp = _bin_router.get_best_psp(card_number)
+                                if best_psp:
+                                    config["_bin_best_psp"] = best_psp
+                                    logger.write("BIN", f"PSP optimal pour BIN {card_number[:6]}: {best_psp['psp']} ({best_psp['success_rate']}%)", "CYAN")
+                                if _bin_router.expects_3ds(card_number):
+                                    config["_bin_expects_3ds"] = True
+                                    logger.write("BIN", f"BIN {card_number[:6]}: 3DS probable", "YELLOW")
+                    except Exception as _bin_err:
+                        logger.write("WARN", f"BIN routing error: {_bin_err}", "YELLOW")
+
+                # #68/#69 - Platform-specific handlers : detecter Shopify/PrestaShop et stocker le handler
+                if ShopifyHandler is not None and ShopifyHandler.is_shopify(page):
+                    _shopify = ShopifyHandler(page, logger=logger)
+                    config["_platform_handler"] = _shopify
+                    config["_detected_platform"] = "shopify"
+                    _version = _shopify.detect_checkout_version()
+                    config["_platform_version"] = _version
+                    logger.write("PLATFORM", f"Shopify detecte (checkout {_version})", "CYAN")
+                elif PrestaShopHandler is not None and PrestaShopHandler.is_prestashop(page):
+                    _presta = PrestaShopHandler(page, logger=logger)
+                    config["_platform_handler"] = _presta
+                    config["_detected_platform"] = "prestashop"
+                    _version = _presta.detect_version()
+                    config["_platform_version"] = _version
+                    logger.write("PLATFORM", f"PrestaShop detecte (v{_version})", "CYAN")
+                elif WooCommerceHandler is not None and WooCommerceHandler.is_woocommerce(page):
+                    _woo = WooCommerceHandler(page, logger=logger)
+                    config["_platform_handler"] = _woo
+                    config["_detected_platform"] = "woocommerce"
+                    logger.write("PLATFORM", "WooCommerce detecte", "CYAN")
+
+                # #55 - reCAPTCHA v3 : detecter la presence pour ajuster le comportement
+                if detect_recaptcha_v3 is not None:
+                    try:
+                        _v3 = detect_recaptcha_v3(page)
+                        if _v3:
+                            config["_recaptcha_v3"] = True
+                            logger.write("CAPTCHA", f"reCAPTCHA v3 detecte (score silencieux)", "CYAN")
+                    except Exception:
+                        pass
+
+                # #66 - Anti-fraud : adapter le comportement selon les systemes detectes
+                if adapt_behavior_for_antifraud is not None:
+                    _antifraud_systems = config.get("_detected_antifraud", [])
+                    if _antifraud_systems:
+                        adapt_behavior_for_antifraud(config, _antifraud_systems, logger=logger)
+                        if simulate_human_browsing is not None:
+                            try:
+                                simulate_human_browsing(page, config, logger=logger)
+                            except Exception:
+                                pass
+
+                # #67 - Country rules : stocker les regles du pays dans le config
+                if get_country_rules is not None:
+                    _country = config.get("country", (config.get("identity") or {}).get("country", ""))
+                    if _country:
+                        config["_country_rules"] = get_country_rules(_country)
+
+                # #65 - Payment method auto-selection : detecter les methodes disponibles
+                if detect_available_payment_methods is not None:
+                    try:
+                        _payment_methods = detect_available_payment_methods(page, logger=logger)
+                        config["_available_payment_methods"] = _payment_methods
+                    except Exception:
+                        pass
+
+                # #8 - Circuit breaker : initialiser pour ce run
+                if CircuitBreaker is not None:
+                    config["_circuit_breaker"] = CircuitBreaker(failure_threshold=5, reset_timeout=300)
+
+                # #11 - Adaptive timeouts : initialiser le tracker
+                if AdaptiveTimeouts is not None:
+                    config["_adaptive_timeouts"] = AdaptiveTimeouts(base_timeout_ms=5000)
+
+                # #12 - Checkout state : sauvegarder l'etat pour recovery
+                if CheckoutState is not None:
+                    config["_checkout_state"] = CheckoutState()
+
+                # #28 - Cookie consent : fermer le bandeau avant de commencer
+                if dismiss_cookie_consent is not None:
+                    try:
+                        dismiss_cookie_consent(page, logger=logger)
+                    except Exception:
+                        pass
+
+                # #21 - Country detect : detecter le pays depuis le formulaire
+                if detect_selected_country is not None:
+                    try:
+                        _detected_country = detect_selected_country(page)
+                        if _detected_country:
+                            config["_detected_country"] = _detected_country
+                            logger.write("INFO", f"Pays detecte dans le formulaire : {_detected_country}", "CYAN")
+                    except Exception:
+                        pass
+
+                # #34 - Funnel analytics : initialiser le tracker
+                if CheckoutAnalytics is not None:
+                    _site_name = config.get("site_name", config.get("name", ""))
+                    _profile_name = pm.name if pm else ""
+                    _psp_name = (config.get("_detected_psp") or {}).get("name", "")
+                    config["_analytics"] = CheckoutAnalytics(site=_site_name, profile=_profile_name, psp=_psp_name)
+
+                # #44 - Shadow DOM : detecter si la page utilise des shadow DOMs
+                if has_shadow_dom is not None:
+                    try:
+                        if has_shadow_dom(page):
+                            config["_has_shadow_dom"] = True
+                            logger.write("INFO", "Shadow DOM detecte sur la page", "CYAN")
+                    except Exception:
+                        pass
+
+                # #47 - Memory manager : initialiser le gestionnaire memoire
+                if MemoryManager is not None:
+                    config["_memory_manager"] = MemoryManager(warning_mb=512, critical_mb=1024)
+
+                # #48 - Image blocking : bloquer images/media si configure
+                if setup_image_blocking is not None and config.get("block_images", False):
+                    try:
+                        setup_image_blocking(page)
+                        logger.write("PERF", "Blocage images/media active", "CYAN")
+                    except Exception:
+                        pass
+
+                # #72 - Config enrichment : charger les enrichissements existants et initialiser le tracker
+                if ConfigAutoEnricher is not None:
+                    _site_domain = config.get("_site_domain", "")
+                    if _site_domain:
+                        config["_config_enricher"] = ConfigAutoEnricher(domain=_site_domain)
+                        # Charger les enrichissements precedents
+                        if load_enrichments is not None:
+                            _existing = load_enrichments(_site_domain)
+                            if _existing:
+                                config["_auto_enrichments"] = _existing
+
+                # #31 - Snapshot : initialiser le snapshot manager
+                if CheckoutSnapshot is not None:
+                    _site_name = config.get("site_name", config.get("name", "unknown"))
+                    config["_snapshot"] = CheckoutSnapshot(site_name=_site_name)
+
+                # #19 - Frame cache : initialiser le cache d'iframes
+                if FrameCache is not None:
+                    config["_frame_cache"] = FrameCache()
 
                 # Mode hybride : forcer profil LENT pour permettre observation et intervention
                 if on_step_failed_callback:
@@ -1236,29 +2398,134 @@ def execute_profile(profile_name: str, urls: List[str], device_key: str = None, 
                     logger.write("INFO", "Mode hybride : profil vitesse LENT (observation / intervention)", "CYAN")
 
                 try:
+                    # Vérifier le timeout global de session avant de lancer l'injection
+                    elapsed = time.monotonic() - _session_start_time
+                    if elapsed > max_session_sec:
+                        raise _CheckoutSessionTimeout(
+                            f"Session timeout: {elapsed:.0f}s > {max_session_sec}s max"
+                        )
+
                     test_mode = AppConfig.get_test_mode()
-                    success = run_injection(page, pm, config, logger, country_codes, AppConfig, urls, had_cookies_before_navigation, test_mode, on_step_failed_callback=_step_failure_callback)
+                    preflight_mode = AppConfig.get_preflight_mode()
+                    update_checkout_progress(checkout_id, "processing", 30, "Exécution du checkout...")
+
+                    # #49 - TimeoutBudget : budget temps global pour le checkout
+                    if TimeoutBudget is not None:
+                        _timeout_budget = TimeoutBudget(total_seconds=max_session_sec)
+                        config["_timeout_budget"] = _timeout_budget
+
+                    # #26 - HumanizedTiming : variation realiste des delais
+                    if HumanizedTiming is not None:
+                        _speed = config.get("speed_profile", "moyen")
+                        config["_humanized_timing"] = HumanizedTiming(speed_profile=_speed)
+
+                    # #7 - Verifier que la page est vivante avant de lancer l'injection
+                    if check_page_alive is not None:
+                        _current_url = page.url or ""
+                        if not check_page_alive(page):
+                            logger.write("WARN", "Page non responsive avant injection, tentative recovery", "YELLOW")
+                            if check_page_alive_with_recovery is not None:
+                                check_page_alive_with_recovery(page, _current_url, logger=logger)
+
+                    # #27 - Verifier absence de challenge anti-bot avant de demarrer
+                    if check_antibot_challenge is not None:
+                        _ab_check = check_antibot_challenge(page, logger=logger)
+                        if _ab_check:
+                            logger.write("WARN", f"Challenge {_ab_check['provider']} detecte, attente resolution...", "YELLOW")
+                            if wait_for_antibot_resolution is not None:
+                                wait_for_antibot_resolution(page, timeout_sec=60, logger=logger)
+
+                    # #5.6 - Vérifier que le navigateur n'a pas crashé avant l'injection
+                    if _page_crashed.is_set():
+                        logger.write("ERROR", "Navigateur crashé avant l'injection — checkout abandonné", "RED")
+                        raise CheckoutError("Browser crash detected before injection")
+
+                    # #53 - Session keepalive : maintenir la session active pendant les operations longues
+                    _keepalive = None
+                    if SessionKeepAlive is not None:
+                        _keepalive = SessionKeepAlive(page, interval_sec=90, logger=logger)
+                        _keepalive.start()
+
+                    try:
+                        success = run_injection(page, pm, config, logger, country_codes, AppConfig, urls, had_cookies_before_navigation, test_mode, preflight_mode=preflight_mode, on_step_failed_callback=_step_failure_callback)
+                    finally:
+                        if _keepalive is not None:
+                            _keepalive.stop()
+
+                    # #14 - Post-checkout verification : confirmer le resultat
+                    if success and post_checkout_verification is not None:
+                        try:
+                            _post_result = post_checkout_verification(page, config, logger=logger)
+                            if _post_result["status"] == "failed":
+                                logger.write("ERR", f"Post-verification: echec ({_post_result['reason']})", "RED")
+                                success = False
+                            elif _post_result["order_id"]:
+                                logger.write("OK", f"Commande #{_post_result['order_id']}", "GREEN")
+                        except Exception as _pv_err:
+                            logger.write("WARN", f"Post-checkout verification error: {_pv_err}", "YELLOW")
+
+                    # #34 - Funnel analytics : finaliser le run
+                    _analytics = config.get("_analytics")
+                    if _analytics:
+                        try:
+                            _summary = _analytics.finalize(success)
+                            logger.write("ANALYTICS", f"Run: {_summary['result']} | {_summary['phases_completed']}/{_summary['phases_total']} phases | {_summary['fields_ok']}/{_summary['fields_total']} champs | {_summary['duration_ms']}ms", "CYAN")
+                        except Exception:
+                            pass
+
+                    # #47 - Memory manager : resume final
+                    _mem = config.get("_memory_manager")
+                    if _mem:
+                        try:
+                            _mem_summary = _mem.get_summary()
+                            if _mem_summary["delta_mb"] > 100:
+                                logger.write("MEM", f"Delta memoire: +{_mem_summary['delta_mb']}MB ({_mem_summary['gc_collections']} GC)", "YELLOW")
+                        except Exception:
+                            pass
+
+                    # #72 - Config enrichment : sauvegarder les enrichissements observes
+                    _enricher = config.get("_config_enricher")
+                    if _enricher:
+                        try:
+                            _enricher.save()
+                        except Exception:
+                            pass
+
+                    if success:
+                        update_checkout_progress(checkout_id, "completed", 100, "Checkout réussi!")
+                    else:
+                        update_checkout_progress(checkout_id, "failed", 100, "Checkout échoué")
+                except _CheckoutSessionTimeout as timeout_err:
+                    logger.write("ERR", f"Session expirée : {timeout_err}", "RED")
+                    update_checkout_progress(checkout_id, "timeout", 100, str(timeout_err))
+                    success = False
                 except StopRequested:
                     logger.write("STOP", "Arrêt demandé (touche S).", "YELLOW")
                     success = False
 
                 # Sauvegarder les cookies à la fin de la session
+                _cookies_saved = False
                 try:
                     cookies = page.context.cookies()
                     storage_state = {"cookies": cookies, "origins": []}
                     with open(cookies_path, 'w', encoding='utf-8') as f:
                         json.dump(storage_state, f, indent=2, ensure_ascii=False)
+                    _cookies_saved = True
                     logger.write("OK", f"Cookies sauvegardés ({len(cookies)} cookies)", "GREEN")
                 except Exception as e:
-                    logger.write("WARN", f"Impossible de sauvegarder les cookies : {e}", "YELLOW")
+                    logger.write("ERR", f"Impossible de sauvegarder les cookies : {e}", "RED")
 
                 if success:
-                    logger.write("OK", "Processus termine avec succes", "GREEN")
+                    _pf = AppConfig.get_preflight_mode()
+                    if _pf:
+                        logger.write("PREFLIGHT", "Preflight OK - tous les champs remplis, validation non effectuee", "GREEN")
+                    else:
+                        logger.write("OK", "Processus termine avec succes", "GREEN")
                     # Enregistrer la commande dans l'historique du profil
                     try:
                         site_domain = config.get("domains", ["unknown"])[0] if config else "unknown"
                         test_mode = AppConfig.get_test_mode()
-                        status = "test" if test_mode else "completed"
+                        status = "preflight" if _pf else ("test" if test_mode else "completed")
                         last_ip = pm.data.get("last_ip")
                         pm.add_order_to_history(site_domain, urls, status=status, ip=last_ip)
                         logger.write("OK", get_i18n_message("checkout_saved_history", "Commande enregistrée dans l'historique ({site})").format(site=site_domain), "GREEN")
@@ -1267,12 +2534,69 @@ def execute_profile(profile_name: str, urls: List[str], device_key: str = None, 
                 else:
                     logger.write("KO", get_i18n_message("checkout_errors_done", "Processus terminé avec erreurs"), "RED")
 
+                # #27 - Auto-healing : résumé des sélecteurs corrigés en runtime
+                if _selector_healing_log:
+                    logger.write("HEAL", f"{len(_selector_healing_log)} sélecteur(s) corrigé(s) en runtime :", "YELLOW")
+                    for fname, info in _selector_healing_log.items():
+                        logger.write("HEAL", f"  {fname}: '{info['primary'][:35]}' -> '{info['used'][:35]}' (x{info['count']})", "YELLOW")
+                    # Proposer la mise à jour du config
+                    try:
+                        config_path = config.get("_source_path", "")
+                        if config_path:
+                            logger.write("HEAL", f"Mettre à jour {config_path} avec les sélecteurs corrigés ? Lancer scripts/update_healed_selectors.py", "CYAN")
+                    except Exception:
+                        pass
+                    _selector_healing_log.clear()
+
+                # #43 - PageErrorMonitor : resume des erreurs JS/reseau de la session
+                if _page_error_monitor is not None:
+                    try:
+                        err_summary = _page_error_monitor.get_summary()
+                        if err_summary["js_errors"] > 0 or err_summary["failed_requests"] > 0:
+                            logger.write("DIAG", f"JS errors: {err_summary['js_errors']}, Network fails: {err_summary['failed_requests']}, Critical: {err_summary['has_critical']}", "YELLOW" if err_summary["has_critical"] else "CYAN")
+                        _page_error_monitor.cleanup()
+                    except Exception:
+                        pass
+
+                # #9 - HTTPErrorTracker : resume des erreurs HTTP de la session
+                if _http_error_tracker is not None:
+                    try:
+                        _http_summary = _http_error_tracker.get_summary()
+                        if _http_summary["total_errors"] > 0:
+                            logger.write("DIAG", f"HTTP errors: {_http_summary['total_errors']}, Blocked: {_http_summary['blocked']}, Rate limited: {_http_summary['rate_limited']}", "YELLOW" if _http_summary["blocked"] else "CYAN")
+                        _http_error_tracker.cleanup()
+                    except Exception:
+                        pass
+
+                # #35 - Rapport de fin de run structure
+                if print_checkout_report is not None:
+                    try:
+                        _run_duration = time.monotonic() - _session_start_time
+                        _analytics = {
+                            "site": config.get("domains", ["unknown"])[0] if config else "unknown",
+                            "status": "success" if success else "failed",
+                            "duration_sec": _run_duration,
+                            "psp": config.get("_detected_psp", "native"),
+                            "phases_completed": config.get("_phases_completed", 0),
+                            "phases_total": config.get("_phases_total", 0),
+                            "fields_ok": config.get("_fields_ok", 0),
+                            "fields_failed": config.get("_fields_failed", 0),
+                            "fields_skipped": config.get("_fields_skipped", 0),
+                            "fields_healed": config.get("_fields_healed", 0),
+                            "retries": config.get("_retries", 0),
+                            "js_errors": err_summary["js_errors"] if _page_error_monitor and err_summary else 0,
+                        }
+                        print_checkout_report(logger, _analytics)
+                    except Exception:
+                        pass
+
                 _checkout_success = success
                 emit_hook("after_run", success=success, profile_name=profile_name, urls=urls)
                 emit_hook("on_checkout_success" if success else "on_checkout_failure", profile_name=profile_name, urls=urls)
                 return success
             finally:
                 console_topmost_stop.set()
+                clear_checkout_progress(checkout_id)
 
     except Exception as e:
         # Erreur de fermeture du navigateur (Windows/libuv) : ne pas considérer comme échec
@@ -1304,52 +2628,25 @@ def run_fingerprint_test(profile_name: str, device_key: str = None) -> None:
     # Utiliser les attributs d'instance (compatibles profils unifiés et anciens)
     ident = pm.identity if hasattr(pm, 'identity') else pm.data.get("identity", {})
     raw_fingerprint = pm.fingerprint if hasattr(pm, 'fingerprint') else pm.data.get("fingerprint", {})
-    # Adapter le fingerprint pour Camoufox (nouvelle structure common/chrome/camoufox)
     fingerprint = get_fingerprint_for_browser(raw_fingerprint, "camoufox")
     country = ident.get("country", "FR")
-    screen_config = fingerprint.get("screen", {})
     window_config = fingerprint.get("window", {})
-
     is_mobile = fingerprint.get("maxTouchPoints", 0) > 0 or "Android" in (fingerprint.get("userAgent") or "")
     proxy_str = get_proxy_string(pm.data.get("proxy"))
 
-    camoufox_config = {
-        "navigator.userAgent": fingerprint.get("userAgent"),
-        "navigator.platform": fingerprint.get("platform"),
-        "navigator.hardwareConcurrency": fingerprint.get("hardwareConcurrency"),
-        "navigator.maxTouchPoints": fingerprint.get("maxTouchPoints", 0),
-        "screen.width": screen_config.get("width", 1920),
-        "screen.height": screen_config.get("height", 1080),
-        "screen.availWidth": screen_config.get("availWidth", 1920),
-        "screen.availHeight": screen_config.get("availHeight", 1040),
-        "screen.colorDepth": screen_config.get("colorDepth", 24),
-        "screen.pixelDepth": screen_config.get("pixelDepth", 24),
-        "window.outerWidth": window_config.get("outerWidth", 1920),
-        "window.outerHeight": window_config.get("outerHeight", 1080),
-        "window.innerWidth": window_config.get("innerWidth", 1900),
-        "window.innerHeight": window_config.get("innerHeight", 980),
-        "window.devicePixelRatio": fingerprint.get("devicePixelRatio", 1.0),
-        "locale:language": ident.get("locale", "fr-FR").split('-')[0],
-        "locale:region": country,
-    }
-    # Camoufox ne supporte pas navigator.deviceMemory dans config → on ne l'injecte pas
+    # OPTIMISATION: Utilisation des helpers pour construire la config
+    camoufox_config = _build_base_camoufox_config(fingerprint, ident, country)
+    _add_webgl_to_config(camoufox_config, fingerprint)
+    
+    # Gestion timezone selon proxy
     if not proxy_str:
-        # Cohérence IP / timezone : le site voit l'IP réelle, on aligne le timezone JS sur cette IP.
         public_ip = get_public_ip_no_proxy()
         if public_ip:
             tz = get_timezone_from_ip(public_ip)
-            if tz:
-                camoufox_config["timezone"] = tz
-            else:
-                camoufox_config["timezone"] = get_timezone_for_profile(ident)
+            camoufox_config["timezone"] = tz or get_timezone_for_profile(ident)
         else:
             camoufox_config["timezone"] = get_timezone_for_profile(ident)
-    if fingerprint.get("webGl:vendor"):
-        camoufox_config["webGl:vendor"] = fingerprint["webGl:vendor"]
-    if fingerprint.get("webGl:renderer"):
-        camoufox_config["webGl:renderer"] = fingerprint["webGl:renderer"]
-
-    if proxy_str:
+    else:
         ip_service = (AppConfig.DATA or {}).get("global_settings", {}).get("public_ip_service", "https://api.ipify.org?format=text")
         ip_timeout = (AppConfig.DATA or {}).get("global_settings", {}).get("default_timeouts", {}).get("public_ip_check", 10) / 1000.0
         webrtc_ip = get_public_ip_via_proxy(proxy_str, ip_service, timeout=ip_timeout)
@@ -1362,35 +2659,13 @@ def run_fingerprint_test(profile_name: str, device_key: str = None) -> None:
 
     test_url = (AppConfig.DATA or {}).get("global_settings", {}).get("fingerprint_test_url", "https://www.browserscan.net")
     browser_cfg = AppConfig.get("browser") or {}
-    headless = _get_headless_value(browser_cfg)
-    humanize_val = browser_cfg.get("humanize", True)
-    block_images = browser_cfg.get("block_images", False)
 
     from camoufox.sync_api import Camoufox
 
-    # Tous les profils : os + webgl_config depuis le fingerprint (fixe par profil) pour ne pas fuiter le GPU réel.
-    camoufox_kw = dict(
-        headless=headless,
-        humanize=humanize_val,
-        geoip=bool(proxy_str),
-        proxy=proxy_str,
-        config=camoufox_config,
-        i_know_what_im_doing=True,
-        block_images=block_images,
-    )
-    if is_mobile:
-        camoufox_kw["os"] = "linux"
-        camoufox_kw["webgl_config"] = ("Mesa", "llvmpipe, or similar")
-    else:
-        if fingerprint.get("webGl:vendor") and fingerprint.get("webGl:renderer"):
-            os_from_ident = (ident.get("os") or "windows").lower()
-            os_platform = "macos" if os_from_ident == "macos" else ("windows" if os_from_ident == "windows" else "linux")
-            camoufox_kw["os"] = os_platform
-            camoufox_kw["webgl_config"] = (fingerprint["webGl:vendor"], fingerprint["webGl:renderer"])
-        else:
-            os_platform, webgl_platform = _desktop_webgl_for_platform(profile_name)
-            camoufox_kw["os"] = os_platform
-            camoufox_kw["webgl_config"] = webgl_platform
+    # OPTIMISATION: Utilisation du helper pour construire les kwargs
+    camoufox_kw = _build_camoufox_kwargs(fingerprint, ident, proxy_str, camoufox_config, browser_cfg, profile_name)
+    if CAMOUFOX_LOCAL_PATH.exists():
+        camoufox_kw["executable_path"] = str(CAMOUFOX_LOCAL_PATH)
 
     inner_w = window_config.get("innerWidth", 1900)
     inner_h = window_config.get("innerHeight", 980)
@@ -1404,10 +2679,11 @@ def run_fingerprint_test(profile_name: str, device_key: str = None) -> None:
             page.set_viewport_size({"width": inner_w, "height": inner_h})
         page.goto(test_url, timeout=AppConfig.get_timeout("page_goto_timeout_ms", 60000))
         if not sys.platform.startswith("linux") or headless != "virtual":
+            _dom_timeout_fp = AppConfig.get_timeout("domcontentloaded_timeout_ms", _DEFAULT_DOM_TIMEOUT_MS)
             try:
-                page.wait_for_load_state("domcontentloaded", timeout=AppConfig.get_timeout("domcontentloaded_timeout_ms", 10000))
-            except Exception:
-                pass
+                page.wait_for_load_state("domcontentloaded", timeout=_dom_timeout_fp)
+            except (TimeoutError, Exception) as _dom_err:
+                print(f"{Colors.YELLOW}[WARN] Timeout domcontentloaded ({_dom_timeout_fp}ms) fingerprint test : {_dom_err}{Colors.RESET}")
             _move_browser_window_top_right()
         print(f"{Colors.GREEN}[OK] Consultez les résultats du test sur la page.{Colors.RESET}")
         print(f"{Colors.YELLOW}     Appuyez sur ENTRÉE pour fermer le navigateur...{Colors.RESET}\n")
@@ -1427,34 +2703,17 @@ def run_browser_only(profile_name: str, device_key: str = None) -> None:
     # Utiliser les attributs d'instance (compatibles profils unifiés et anciens)
     ident = pm.identity if hasattr(pm, 'identity') else pm.data.get("identity", {})
     raw_fingerprint = pm.fingerprint if hasattr(pm, 'fingerprint') else pm.data.get("fingerprint", {})
-    # Adapter le fingerprint pour Camoufox (nouvelle structure common/chrome/camoufox)
     fingerprint = get_fingerprint_for_browser(raw_fingerprint, "camoufox")
     country = ident.get("country", "FR")
-    screen_config = fingerprint.get("screen", {})
     window_config = fingerprint.get("window", {})
-
     is_mobile = fingerprint.get("maxTouchPoints", 0) > 0 or "Android" in (fingerprint.get("userAgent") or "")
     proxy_str = get_proxy_string(pm.data.get("proxy"))
 
-    camoufox_config = {
-        "navigator.userAgent": fingerprint.get("userAgent"),
-        "navigator.platform": fingerprint.get("platform"),
-        "navigator.hardwareConcurrency": fingerprint.get("hardwareConcurrency"),
-        "navigator.maxTouchPoints": fingerprint.get("maxTouchPoints", 0),
-        "screen.width": screen_config.get("width", 1920),
-        "screen.height": screen_config.get("height", 1080),
-        "screen.availWidth": screen_config.get("availWidth", 1920),
-        "screen.availHeight": screen_config.get("availHeight", 1040),
-        "screen.colorDepth": screen_config.get("colorDepth", 24),
-        "screen.pixelDepth": screen_config.get("pixelDepth", 24),
-        "window.outerWidth": window_config.get("outerWidth", 1920),
-        "window.outerHeight": window_config.get("outerHeight", 1080),
-        "window.innerWidth": window_config.get("innerWidth", 1900),
-        "window.innerHeight": window_config.get("innerHeight", 980),
-        "window.devicePixelRatio": fingerprint.get("devicePixelRatio", 1.0),
-        "locale:language": ident.get("locale", "fr-FR").split('-')[0],
-        "locale:region": country,
-    }
+    # OPTIMISATION: Utilisation des helpers pour construire la config
+    camoufox_config = _build_base_camoufox_config(fingerprint, ident, country)
+    _add_webgl_to_config(camoufox_config, fingerprint)
+    
+    # Gestion timezone selon proxy
     if not proxy_str:
         public_ip = get_public_ip_no_proxy()
         if public_ip:
@@ -1462,12 +2721,7 @@ def run_browser_only(profile_name: str, device_key: str = None) -> None:
             camoufox_config["timezone"] = tz or get_timezone_for_profile(ident)
         else:
             camoufox_config["timezone"] = get_timezone_for_profile(ident)
-    if fingerprint.get("webGl:vendor"):
-        camoufox_config["webGl:vendor"] = fingerprint["webGl:vendor"]
-    if fingerprint.get("webGl:renderer"):
-        camoufox_config["webGl:renderer"] = fingerprint["webGl:renderer"]
-
-    if proxy_str:
+    else:
         ip_service = (AppConfig.DATA or {}).get("global_settings", {}).get("public_ip_service", "https://api.ipify.org?format=text")
         ip_timeout = (AppConfig.DATA or {}).get("global_settings", {}).get("default_timeouts", {}).get("public_ip_check", 10) / 1000.0
         webrtc_ip = get_public_ip_via_proxy(proxy_str, ip_service, timeout=ip_timeout)
@@ -1479,38 +2733,17 @@ def run_browser_only(profile_name: str, device_key: str = None) -> None:
             camoufox_config["timezone"] = get_timezone_for_profile(ident)
 
     browser_cfg = AppConfig.get("browser") or {}
-    headless = _get_headless_value(browser_cfg)
-    humanize_val = browser_cfg.get("humanize", True)
-    block_images = browser_cfg.get("block_images", False)
 
     from camoufox.sync_api import Camoufox
 
-    camoufox_kw = dict(
-        headless=headless,
-        humanize=humanize_val,
-        geoip=bool(proxy_str),
-        proxy=proxy_str,
-        config=camoufox_config,
-        i_know_what_im_doing=True,
-        block_images=block_images,
-    )
-    if is_mobile:
-        camoufox_kw["os"] = "linux"
-        camoufox_kw["webgl_config"] = ("Mesa", "llvmpipe, or similar")
-    else:
-        if fingerprint.get("webGl:vendor") and fingerprint.get("webGl:renderer"):
-            os_from_ident = (ident.get("os") or "windows").lower()
-            os_platform = "macos" if os_from_ident == "macos" else ("windows" if os_from_ident == "windows" else "linux")
-            camoufox_kw["os"] = os_platform
-            camoufox_kw["webgl_config"] = (fingerprint["webGl:vendor"], fingerprint["webGl:renderer"])
-        else:
-            os_platform, webgl_platform = _desktop_webgl_for_platform(profile_name)
-            camoufox_kw["os"] = os_platform
-            camoufox_kw["webgl_config"] = webgl_platform
+    # OPTIMISATION: Utilisation du helper pour construire les kwargs
+    camoufox_kw = _build_camoufox_kwargs(fingerprint, ident, proxy_str, camoufox_config, browser_cfg, profile_name)
+    if CAMOUFOX_LOCAL_PATH.exists():
+        camoufox_kw["executable_path"] = str(CAMOUFOX_LOCAL_PATH)
 
     inner_w = window_config.get("innerWidth", 1900)
     inner_h = window_config.get("innerHeight", 980)
-    
+
     # Chemin du fichier cookies (séparé par device pour profils unifiés)
     if pm.is_unified and pm.device_key:
         cookies_path = pm.path / f"cookies_{pm.device_key}.json"
@@ -1525,10 +2758,11 @@ def run_browser_only(profile_name: str, device_key: str = None) -> None:
         else:
             page = browser.new_page()
             page.set_viewport_size({"width": inner_w, "height": inner_h})
+        _dom_timeout_free = AppConfig.get_timeout("domcontentloaded_timeout_ms", _DEFAULT_DOM_TIMEOUT_FP_MS)
         try:
-            page.wait_for_load_state("domcontentloaded", timeout=AppConfig.get_timeout("domcontentloaded_timeout_ms", 2000))
-        except Exception:
-            pass
+            page.wait_for_load_state("domcontentloaded", timeout=_dom_timeout_free)
+        except (TimeoutError, Exception) as _dom_err:
+            print(f"{Colors.YELLOW}[WARN] Timeout domcontentloaded ({_dom_timeout_free}ms) session libre : {_dom_err}{Colors.RESET}")
         time.sleep(0.1)
         _move_browser_window_top_right()
 
@@ -1539,8 +2773,8 @@ def run_browser_only(profile_name: str, device_key: str = None) -> None:
                 if storage_state.get("cookies"):
                     page.context.add_cookies(storage_state["cookies"])
                     print(f"{Colors.GREEN}[OK] Cookies chargés.{Colors.RESET}")
-            except Exception:
-                pass
+            except (OSError, json.JSONDecodeError) as e:
+                print(f"{Colors.YELLOW}[!] Impossible de charger les cookies : {e}{Colors.RESET}")
 
         page.goto("about:blank", timeout=AppConfig.get_timeout("about_blank_timeout_ms", 10000))
         print(f"{Colors.GREEN}[OK] Navigateur ouvert. Session libre : naviguez comme vous voulez.{Colors.RESET}")
@@ -1553,8 +2787,8 @@ def run_browser_only(profile_name: str, device_key: str = None) -> None:
             with open(cookies_path, 'w', encoding='utf-8') as f:
                 json.dump(storage_state, f, indent=2, ensure_ascii=False)
             print(f"{Colors.GREEN}[OK] Cookies sauvegardés.{Colors.RESET}")
-        except Exception:
-            pass
+        except (OSError, IOError) as e:
+            print(f"{Colors.YELLOW}[!] Impossible de sauvegarder les cookies : {e}{Colors.RESET}")
 
     print(f"{Colors.CYAN}[*] Navigateur fermé.{Colors.RESET}\n")
 
@@ -1562,10 +2796,10 @@ def run_browser_only(profile_name: str, device_key: str = None) -> None:
 def main():
     """Menu principal avec couleurs optimisé pour Windows CMD"""
     if sys.platform == "win32":
-        os.system("chcp 65001 > nul")
-        os.system("cls")
+        subprocess.run(["chcp", "65001"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, shell=True)
+        subprocess.run(["cls"], shell=True)
     else:
-        os.system("clear")
+        subprocess.run(["clear"])
 
     AppConfig.load()
     ensure_urls_txt_exists()
@@ -1614,27 +2848,30 @@ def main():
     print_header("Checkout - Selection profil et commande")
     print()
 
-    # Boucle pour permettre la bascule du mode test avec [T]
+    # Boucle pour permettre la bascule du mode test/preflight avec [T]/[F]
     while True:
-        # Afficher l'état du mode test
+        # Afficher l'état du mode
         test_mode = AppConfig.get_test_mode()
-        if test_mode:
+        preflight_mode = AppConfig.get_preflight_mode()
+        if preflight_mode:
+            print(f"{Colors.BOLD}{Colors.CYAN}  SELECTION DU PROFIL{Colors.RESET}   {Colors.CYAN}[MODE PREFLIGHT]{Colors.RESET} Tout sauf validation finale\n")
+        elif test_mode:
             print(f"{Colors.BOLD}{Colors.YELLOW}  SELECTION DU PROFIL{Colors.RESET}   {Colors.YELLOW}[MODE TEST]{Colors.RESET} Pause avant validation\n")
         else:
             # Gros avertissement MODE RÉEL bien visible
             print(f"{Colors.RED}  {'='*70}{Colors.RESET}")
             print(f"{Colors.RED}{Colors.BOLD}  !!!  ATTENTION : MODE REEL - PAIEMENTS REELS ACTIFS  !!!{Colors.RESET}")
             print(f"{Colors.RED}  {'='*70}{Colors.RESET}")
-            print(f"{Colors.YELLOW}  Appuyez sur [T] pour passer en mode TEST si necessaire{Colors.RESET}\n")
-        
+            print(f"{Colors.YELLOW}  Appuyez sur [T] ou [F] pour changer de mode{Colors.RESET}\n")
+
         display_profiles(profiles)
 
         print(f"\n  {Colors.GREEN}[A]{Colors.RESET} Tous   {Colors.GREEN}[P]{Colors.RESET} Plusieurs (ex: 1,2,3)   {Colors.GREEN}[L]{Colors.RESET} Relancer dernier")
-        print(f"  {Colors.MAGENTA}[M]{Colors.RESET} Modifier profil   {Colors.CYAN}[T]{Colors.RESET} Mode Test   {Colors.RED}[0]{Colors.RESET} Quitter")
+        print(f"  {Colors.MAGENTA}[M]{Colors.RESET} Modifier profil   {Colors.CYAN}[T]{Colors.RESET} Mode Test   {Colors.CYAN}[F]{Colors.RESET} Preflight   {Colors.RED}[0]{Colors.RESET} Quitter")
         print_separator()
 
         choice = input(f"\n{Colors.CYAN}  Choix profil : {Colors.RESET}").strip()
-        
+
         # Bascule mode test
         if choice.upper() == "T":
             new_state = AppConfig.toggle_test_mode()
@@ -1644,18 +2881,31 @@ def main():
                 print(f"\n{Colors.GREEN}[MODE REEL] Active - Le checkout validera le paiement automatiquement{Colors.RESET}")
             time.sleep(1)
             # Réafficher le menu
-            os.system('cls' if os.name == 'nt' else 'clear')
+            subprocess.run(["cls"] if os.name == "nt" else ["clear"], shell=(os.name == "nt"))
             print_header("Checkout - Selection profil et commande")
             print()
             continue
-        
+
+        # Bascule mode preflight
+        if choice.upper() == "F":
+            new_state = AppConfig.toggle_preflight_mode()
+            if new_state:
+                print(f"\n{Colors.CYAN}[MODE PREFLIGHT] Active - Tout sauf la validation finale{Colors.RESET}")
+            else:
+                print(f"\n{Colors.GREEN}[MODE REEL] Active - Le checkout validera le paiement automatiquement{Colors.RESET}")
+            time.sleep(1)
+            subprocess.run(["cls"] if os.name == "nt" else ["clear"], shell=(os.name == "nt"))
+            print_header("Checkout - Selection profil et commande")
+            print()
+            continue
+
         # Modifier un profil
         if choice.upper() == "M":
             # Importer et lancer le mode édition
             from profile_manager import mode_edit
             mode_edit()
             # Réafficher le menu après modification
-            os.system('cls' if os.name == 'nt' else 'clear')
+            subprocess.run(["cls"] if os.name == "nt" else ["clear"], shell=(os.name == "nt"))
             print_header("Checkout - Selection profil et commande")
             print()
             # Recharger les profils (ils ont peut-être changé)

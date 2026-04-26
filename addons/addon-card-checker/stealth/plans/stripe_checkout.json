@@ -1,0 +1,77 @@
+{
+  "name": "stripe_checkout",
+  "version": "1.0.0",
+  "description": "Plan spécialisé pour les checkouts Stripe",
+  "continue_on_error": true,
+  "prewarm_steps": [
+    {
+      "action": "wait",
+      "min_ms": 1000,
+      "max_ms": 2000,
+      "description": "Attente chargement Stripe Elements"
+    },
+    {
+      "action": "mouse_random",
+      "count": 3,
+      "description": "Mouvements naturels pendant chargement"
+    }
+  ],
+  "behavior_actions": [
+    {
+      "type": "scroll_to",
+      "params": {
+        "selector": ".__PrivateStripeElement, .StripeElement, #card-element",
+        "smooth": true
+      },
+      "timing": {
+        "delay_after_ms": 500
+      }
+    },
+    {
+      "type": "hover",
+      "params": {
+        "selector": ".__PrivateStripeElement iframe, .StripeElement iframe"
+      },
+      "timing": {
+        "delay_after_ms": 300
+      }
+    },
+    {
+      "type": "click",
+      "params": {
+        "selector": ".__PrivateStripeElement, .StripeElement"
+      },
+      "timing": {
+        "delay_after_ms": 200
+      },
+      "description": "Focus sur l'élément Stripe"
+    },
+    {
+      "type": "wait",
+      "params": {
+        "min_ms": 300,
+        "max_ms": 600
+      },
+      "description": "Pause avant saisie"
+    }
+  ],
+  "iframe_handling": {
+    "enabled": true,
+    "selectors": [
+      ".__PrivateStripeElement iframe",
+      ".StripeElement iframe",
+      "iframe[name^='__privateStripeFrame']"
+    ],
+    "fields": {
+      "card_number": "input[name='cardnumber']",
+      "expiry": "input[name='exp-date']",
+      "cvc": "input[name='cvc']",
+      "postal": "input[name='postal']"
+    }
+  },
+  "metadata": {
+    "gateway": "stripe",
+    "requires_iframe": true,
+    "notes": "Stripe utilise des iframes sécurisés - accès via frame.locator()"
+  }
+}

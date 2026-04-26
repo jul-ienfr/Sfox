@@ -6,13 +6,20 @@ Stocke les runs dans data/addon_monitoring_metrics.json.
 """
 
 import json
+import logging
 from pathlib import Path
 from datetime import datetime, timezone
 
-_ADDON_DIR = Path(__file__).resolve().parent
-_BASE_DIR = _ADDON_DIR.parent.parent
-_METRICS_PATH = _BASE_DIR / "data" / "addon_monitoring_metrics.json"
+# Utilisation des utilitaires communs
+from addons.common import get_addon_paths, load_json_file, save_json_file, setup_logger
+
+_paths = get_addon_paths(__file__)
+_ADDON_DIR = _paths["addon_dir"]
+_BASE_DIR = _paths["base_dir"]
+_DATA_DIR = _paths["data_dir"]
+_METRICS_PATH = _DATA_DIR / "addon_monitoring_metrics.json"
 _metrics = {"runs": [], "success_count": 0, "failure_count": 0}
+_logger = setup_logger("addon-monitoring")
 
 
 def _load_metrics():
@@ -21,8 +28,8 @@ def _load_metrics():
         try:
             with open(_METRICS_PATH, "r", encoding="utf-8") as f:
                 _metrics = json.load(f)
-        except Exception:
-            pass
+        except Exception as e:
+            _logger.warning(f"[monitoring] Erreur chargement métriques: {e}")
     _metrics.setdefault("runs", [])
     _metrics.setdefault("success_count", 0)
     _metrics.setdefault("failure_count", 0)
@@ -35,8 +42,8 @@ def _save_metrics():
     try:
         with open(_METRICS_PATH, "w", encoding="utf-8") as f:
             json.dump(_metrics, f, indent=2, ensure_ascii=False)
-    except Exception:
-        pass
+    except Exception as e:
+        _logger.error(f"[monitoring] CRITICAL - Erreur sauvegarde métriques: {e}")
 
 
 def _before_run(profile_name=None, urls=None, config=None, **kwargs):

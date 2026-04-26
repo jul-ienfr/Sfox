@@ -1,0 +1,10 @@
+{
+  "test_timeout_seconds": 300,
+  "benchmark_iterations": 10,
+  "performance_test_iterations": 10,
+  "output_truncation_chars": 5000,
+  "reports_dir": "data/test_reports",
+  "coverage_enabled": true,
+  "parallel_tests": false,
+  "max_parallel_workers": 4
+}

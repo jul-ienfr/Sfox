@@ -1,0 +1,49 @@
+{
+  "name": "addon-ai-assistant",
+  "version": "1.0.0",
+  "description": "Assistant IA multi-provider pour analyse, suggestions et chat",
+  "min_core_version": "1.0",
+  "hooks_used": [
+    "on_session_recorded",
+    "on_config_generated",
+    "on_step_failure",
+    "on_checkout_failure"
+  ],
+  "dashboard_integration": {
+    "tab_id": "ai-assistant",
+    "sections": [
+      {
+        "id": "ai-assistant",
+        "title": "AI Assistant",
+        "order": 1,
+        "component": "ai-assistant"
+      }
+    ]
+  },
+  "api_routes": {
+    "GET": [
+      "/api/ai-assistant/status",
+      "/api/ai-assistant/config",
+      "/api/ai-assistant/usage",
+      "/api/ai-assistant/providers",
+      "/api/ai-assistant/analyses",
+      "/api/ai-assistant/health",
+      "/api/ai-assistant/chat/stream",
+      "/api/ai-assistant/export"
+    ],
+    "POST": [
+      "/api/ai-assistant/chat",
+      "/api/ai-assistant/config",
+      "/api/ai-assistant/test-connection",
+      "/api/ai-assistant/analyze-session",
+      "/api/ai-assistant/review-config",
+      "/api/ai-assistant/feedback",
+      "/api/ai-assistant/import"
+    ]
+  },
+  "optional_dependencies": [
+    "anthropic>=0.40.0,<1.0.0",
+    "openai>=1.50.0,<2.0.0",
+    "google-genai>=1.0.0,<2.0.0"
+  ]
+}

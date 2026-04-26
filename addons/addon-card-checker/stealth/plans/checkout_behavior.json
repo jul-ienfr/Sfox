@@ -1,0 +1,141 @@
+{
+  "name": "checkout_behavior",
+  "version": "1.0.0",
+  "description": "Plan de comportement pour le formulaire de checkout",
+  "continue_on_error": true,
+  "behavior_actions": [
+    {
+      "type": "scroll_to",
+      "params": {
+        "selector": "{{form_selector}}",
+        "smooth": true
+      },
+      "timing": {
+        "random_pause": true,
+        "min_ms": 300,
+        "max_ms": 800
+      },
+      "description": "Scroll vers le formulaire"
+    },
+    {
+      "type": "hover",
+      "params": {
+        "selector": "{{email_field}}"
+      },
+      "timing": {
+        "delay_after_ms": 200
+      },
+      "description": "Survol du champ email"
+    },
+    {
+      "type": "type",
+      "params": {
+        "selector": "{{email_field}}",
+        "text": "{{email}}",
+        "clear_first": true,
+        "mistakes_rate": 0.01
+      },
+      "timing": {
+        "random_pause": true,
+        "min_ms": 200,
+        "max_ms": 500
+      },
+      "description": "Saisie email"
+    },
+    {
+      "type": "type",
+      "params": {
+        "selector": "{{card_number_field}}",
+        "text": "{{card_number}}",
+        "clear_first": true,
+        "mistakes_rate": 0
+      },
+      "timing": {
+        "random_pause": true,
+        "min_ms": 300,
+        "max_ms": 700
+      },
+      "description": "Saisie numéro de carte"
+    },
+    {
+      "type": "type",
+      "params": {
+        "selector": "{{expiry_field}}",
+        "text": "{{expiry}}",
+        "clear_first": true
+      },
+      "timing": {
+        "random_pause": true,
+        "min_ms": 150,
+        "max_ms": 400
+      },
+      "description": "Saisie date d'expiration"
+    },
+    {
+      "type": "type",
+      "params": {
+        "selector": "{{cvv_field}}",
+        "text": "{{cvv}}",
+        "clear_first": true
+      },
+      "timing": {
+        "random_pause": true,
+        "min_ms": 200,
+        "max_ms": 500
+      },
+      "description": "Saisie CVV"
+    },
+    {
+      "type": "scroll",
+      "params": {
+        "direction": "down",
+        "min_delta": 50,
+        "max_delta": 150
+      },
+      "timing": {
+        "random_pause": true,
+        "min_ms": 200,
+        "max_ms": 600
+      },
+      "description": "Petit scroll pour voir le bouton"
+    },
+    {
+      "type": "hover",
+      "params": {
+        "selector": "{{submit_button}}"
+      },
+      "timing": {
+        "delay_after_ms": 300
+      },
+      "description": "Survol du bouton submit"
+    },
+    {
+      "type": "wait",
+      "params": {
+        "min_ms": 500,
+        "max_ms": 1200
+      },
+      "description": "Pause réflexion avant validation"
+    }
+  ],
+  "variables": {
+    "form_selector": {
+      "default": "form, #checkout-form, .checkout-container"
+    },
+    "email_field": {
+      "default": "input[type='email'], input[name='email'], #email"
+    },
+    "card_number_field": {
+      "default": "input[name*='card'], input[name*='number'], #card-number"
+    },
+    "expiry_field": {
+      "default": "input[name*='expir'], input[name*='exp'], #expiry"
+    },
+    "cvv_field": {
+      "default": "input[name*='cvv'], input[name*='cvc'], #cvv"
+    },
+    "submit_button": {
+      "default": "button[type='submit'], input[type='submit'], .pay-button"
+    }
+  }
+}

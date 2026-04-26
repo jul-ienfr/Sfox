@@ -1,0 +1,23 @@
+{
+  "name": "addon-screenshots",
+  "version": "1.0.0",
+  "description": "Gestion screenshots : capture, galerie, extraction, cleanup automatique",
+  "author": "Camoufox Team",
+  "category": "debug",
+  "priority": 70,
+  "enabled": true,
+  "dependencies": [],
+  "hooks": [
+    "on_checkout_failed",
+    "on_error"
+  ],
+  "api_routes": [
+    "/api/screenshots/*"
+  ],
+  "settings": {
+    "screenshots_dir": "screenshots",
+    "auto_capture_on_error": true,
+    "retention_days": 14,
+    "max_screenshots": 500
+  }
+}

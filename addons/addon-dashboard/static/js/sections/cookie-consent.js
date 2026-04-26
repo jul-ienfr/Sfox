@@ -1,11 +1,15 @@
 /**
  * Cookie Consent Manager Section - Dashboard Integration
  * Gestion des consentements cookies et GDPR
+ * 
+ * @extends SectionBase
  */
 
-export class CookieConsentSection {
+class CookieConsentSection extends SectionBase {
     constructor(container) {
-        this.container = container;
+        super(container, 'cookie-consent', {
+            autoRefresh: false
+        });
         this.config = {};
         this.rules = [];
         this.stats = {};
@@ -289,8 +293,7 @@ export class CookieConsentSection {
 
     async loadConfig() {
         try {
-            const response = await fetch('/api/cookie-consent/config');
-            const data = await response.json();
+            const data = await this.apiGet('/api/cookie-consent/config');
             this.config = data.config || {};
             this.populateForm();
             this.updateConsentStatus();
@@ -301,7 +304,9 @@ export class CookieConsentSection {
     }
 
     populateForm() {
-        const form = document.getElementById('consent-form');
+        const form = this.$('#consent-form');
+        if (!form) return;
+        
         Object.keys(this.config).forEach(key => {
             const field = form.elements[key];
             if (field) {
@@ -315,22 +320,23 @@ export class CookieConsentSection {
     }
 
     updateConsentStatus() {
-        const status = document.getElementById('consent-status');
+        const status = this.$('#consent-status');
         if (status) {
             status.textContent = this.config.active ? 'Activé' : 'Désactivé';
         }
     }
 
     toggleCustomPreferences() {
-        const panel = document.getElementById('custom-preferences');
-        const action = document.querySelector('[name="default_action"]')?.value;
-        panel.classList.toggle('hidden', action !== 'custom');
+        const panel = this.$('#custom-preferences');
+        const action = this.$('[name="default_action"]')?.value;
+        if (panel) {
+            panel.classList.toggle('hidden', action !== 'custom');
+        }
     }
 
     async loadRules() {
         try {
-            const response = await fetch('/api/cookie-consent/rules');
-            const data = await response.json();
+            const data = await this.apiGet('/api/cookie-consent/rules');
             this.rules = data.rules || [];
             this.renderRules();
         } catch (error) {
@@ -339,7 +345,8 @@ export class CookieConsentSection {
     }
 
     renderRules() {
-        const list = document.getElementById('rules-list');
+        const list = this.$('#rules-list');
+        if (!list) return;
 
         if (this.rules.length === 0) {
             list.innerHTML = '<div class="empty-state">Aucune règle définie</div>';
@@ -347,12 +354,12 @@ export class CookieConsentSection {
         }
 
         list.innerHTML = this.rules.map(rule => `
-            <div class="rule-item ${rule.active ? 'active' : 'inactive'}" data-rule-id="${rule.id}">
+            <div class="rule-item ${rule.active ? 'active' : 'inactive'}" data-rule-id="${this.escapeHtml(rule.id)}">
                 <div class="rule-info">
-                    <div class="rule-domain">${rule.domain}</div>
+                    <div class="rule-domain">${this.escapeHtml(rule.domain)}</div>
                     <div class="rule-details">
                         <span class="rule-action">${this.getActionLabel(rule.action)}</span>
-                        ${rule.provider ? `<span class="rule-provider">${rule.provider}</span>` : ''}
+                        ${rule.provider ? `<span class="rule-provider">${this.escapeHtml(rule.provider)}</span>` : ''}
                     </div>
                 </div>
                 <div class="rule-status">
@@ -384,8 +391,7 @@ export class CookieConsentSection {
 
     async loadStats() {
         try {
-            const response = await fetch('/api/cookie-consent/stats');
-            const data = await response.json();
+            const data = await this.apiGet('/api/cookie-consent/stats');
             this.stats = data;
             this.updateStats();
             this.loadSelectorsInfo();
@@ -395,27 +401,38 @@ export class CookieConsentSection {
     }
 
     updateStats() {
-        document.getElementById('banners-handled').textContent = this.stats.banners_handled || 0;
-        document.getElementById('sites-configured').textContent = this.stats.sites_configured || 0;
-        document.getElementById('detection-rate').textContent = (this.stats.detection_rate || 0) + '%';
-        document.getElementById('avg-time').textContent = (this.stats.avg_time || 0) + ' ms';
+        const bannersHandled = this.$('#banners-handled');
+        const sitesConfigured = this.$('#sites-configured');
+        const detectionRate = this.$('#detection-rate');
+        const avgTime = this.$('#avg-time');
+        
+        if (bannersHandled) bannersHandled.textContent = this.stats.banners_handled || 0;
+        if (sitesConfigured) sitesConfigured.textContent = this.stats.sites_configured || 0;
+        if (detectionRate) detectionRate.textContent = (this.stats.detection_rate || 0) + '%';
+        if (avgTime) avgTime.textContent = (this.stats.avg_time || 0) + ' ms';
     }
 
     async loadSelectorsInfo() {
         try {
-            const response = await fetch('/api/cookie-consent/selectors');
-            const data = await response.json();
+            const data = await this.apiGet('/api/cookie-consent/selectors');
             
-            document.getElementById('known-selectors').textContent = data.count || 0;
-            document.getElementById('supported-providers').textContent = data.providers?.length || 0;
-            document.getElementById('selectors-update').textContent = 
-                data.last_update ? new Date(data.last_update).toLocaleDateString('fr-FR') : 'N/A';
+            const knownSelectors = this.$('#known-selectors');
+            const supportedProviders = this.$('#supported-providers');
+            const selectorsUpdate = this.$('#selectors-update');
+            
+            if (knownSelectors) knownSelectors.textContent = data.count || 0;
+            if (supportedProviders) supportedProviders.textContent = data.providers?.length || 0;
+            if (selectorsUpdate) {
+                selectorsUpdate.textContent = data.last_update 
+                    ? this.formatDate(data.last_update) 
+                    : 'N/A';
+            }
 
             // Render provider icons
-            const providersContainer = document.getElementById('selectors-providers');
-            if (data.providers) {
+            const providersContainer = this.$('#selectors-providers');
+            if (providersContainer && data.providers) {
                 providersContainer.innerHTML = data.providers.map(p => `
-                    <span class="provider-badge">${p}</span>
+                    <span class="provider-badge">${this.escapeHtml(p)}</span>
                 `).join('');
             }
         } catch (error) {
@@ -425,8 +442,7 @@ export class CookieConsentSection {
 
     async loadHistory() {
         try {
-            const response = await fetch('/api/cookie-consent/history?limit=20');
-            const data = await response.json();
+            const data = await this.apiGet('/api/cookie-consent/history?limit=20');
             this.history = data.history || [];
             this.renderHistory();
         } catch (error) {
@@ -435,7 +451,8 @@ export class CookieConsentSection {
     }
 
     renderHistory() {
-        const list = document.getElementById('history-list');
+        const list = this.$('#history-list');
+        if (!list) return;
 
         if (this.history.length === 0) {
             list.innerHTML = '<div class="empty-state">Aucune action enregistrée</div>';
@@ -446,9 +463,9 @@ export class CookieConsentSection {
             <div class="history-item ${entry.success ? 'success' : 'failed'}">
                 <div class="history-icon">${entry.success ? '✅' : '❌'}</div>
                 <div class="history-content">
-                    <div class="history-domain">${entry.domain}</div>
+                    <div class="history-domain">${this.escapeHtml(entry.domain)}</div>
                     <div class="history-action">${this.getActionLabel(entry.action)}</div>
-                    <div class="history-time">${new Date(entry.timestamp).toLocaleString('fr-FR')}</div>
+                    <div class="history-time">${this.formatDate(entry.timestamp)}</div>
                 </div>
                 <div class="history-duration">${entry.duration || '--'} ms</div>
             </div>
@@ -457,65 +474,62 @@ export class CookieConsentSection {
 
     setupEventListeners() {
         // Toggle consent manager
-        document.getElementById('toggle-cookie-consent')?.addEventListener('click', () => {
+        this.$('#toggle-cookie-consent')?.addEventListener('click', () => {
             this.toggleConsentManager();
         });
 
         // Save config
-        document.getElementById('consent-form')?.addEventListener('submit', (e) => {
+        this.$('#consent-form')?.addEventListener('submit', (e) => {
             e.preventDefault();
             this.saveConfig();
         });
 
         // Default action change
-        document.querySelector('[name="default_action"]')?.addEventListener('change', () => {
+        this.$('[name="default_action"]')?.addEventListener('change', () => {
             this.toggleCustomPreferences();
         });
 
         // Add rule
-        document.getElementById('add-rule-btn')?.addEventListener('click', () => {
+        this.$('#add-rule-btn')?.addEventListener('click', () => {
             this.showRuleModal();
         });
 
         // Close rule modal
-        document.getElementById('close-rule-modal')?.addEventListener('click', () => {
+        this.$('#close-rule-modal')?.addEventListener('click', () => {
             this.hideRuleModal();
         });
 
-        document.getElementById('cancel-rule')?.addEventListener('click', () => {
+        this.$('#cancel-rule')?.addEventListener('click', () => {
             this.hideRuleModal();
         });
 
         // Provider change
-        document.querySelector('[name="provider"]')?.addEventListener('change', (e) => {
+        this.$('[name="provider"]')?.addEventListener('change', (e) => {
             this.toggleCustomSelectors(e.target.value === 'custom');
         });
 
         // Rule form
-        document.getElementById('rule-form')?.addEventListener('submit', (e) => {
+        this.$('#rule-form')?.addEventListener('submit', (e) => {
             e.preventDefault();
             this.saveRule();
         });
 
         // Import selectors
-        document.getElementById('import-selectors')?.addEventListener('click', () => {
+        this.$('#import-selectors')?.addEventListener('click', () => {
             this.importSelectors();
         });
 
         // Refresh history
-        document.getElementById('refresh-history')?.addEventListener('click', () => {
+        this.$('#refresh-history')?.addEventListener('click', () => {
             this.loadHistory();
         });
 
-        // Rule actions
-        this.container.addEventListener('click', (e) => {
-            const action = e.target.closest('[data-action]');
-            if (!action) return;
-
-            const item = action.closest('[data-rule-id]');
+        // Rule actions (event delegation)
+        this.delegate('click', '[data-action]', (e, target) => {
+            const item = target.closest('[data-rule-id]');
             const ruleId = item?.dataset.ruleId;
 
-            switch (action.dataset.action) {
+            switch (target.dataset.action) {
                 case 'edit-rule':
                     this.editRule(ruleId);
                     break;
@@ -530,9 +544,11 @@ export class CookieConsentSection {
     }
 
     showRuleModal(rule = null) {
-        const modal = document.getElementById('rule-modal');
-        const form = document.getElementById('rule-form');
-        const title = document.getElementById('rule-modal-title');
+        const modal = this.$('#rule-modal');
+        const form = this.$('#rule-form');
+        const title = this.$('#rule-modal-title');
+
+        if (!modal || !form || !title) return;
 
         form.reset();
         
@@ -557,11 +573,11 @@ export class CookieConsentSection {
     }
 
     hideRuleModal() {
-        document.getElementById('rule-modal').classList.add('hidden');
+        this.$('#rule-modal')?.classList.add('hidden');
     }
 
     toggleCustomSelectors(show) {
-        this.container.querySelectorAll('.custom-selectors').forEach(el => {
+        this.$$('.custom-selectors').forEach(el => {
             el.classList.toggle('hidden', !show);
         });
     }
@@ -570,24 +586,20 @@ export class CookieConsentSection {
         const isActive = this.config.active;
 
         try {
-            const response = await fetch('/api/cookie-consent/toggle', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ active: !isActive })
-            });
-
-            if (response.ok) {
-                this.config.active = !isActive;
-                this.updateConsentStatus();
-                this.showToast(`Cookie Consent ${isActive ? 'désactivé' : 'activé'}`, 'success');
-            }
+            await this.apiPost('/api/cookie-consent/toggle', { active: !isActive });
+            this.config.active = !isActive;
+            this.updateConsentStatus();
+            this.showSuccess(`Cookie Consent ${isActive ? 'désactivé' : 'activé'}`);
         } catch (error) {
             console.error('Erreur toggle cookie consent:', error);
+            this.showToastError('Erreur lors du changement d\'état');
         }
     }
 
     async saveConfig() {
-        const form = document.getElementById('consent-form');
+        const form = this.$('#consent-form');
+        if (!form) return;
+        
         const formData = new FormData(form);
         const config = Object.fromEntries(formData);
 
@@ -600,31 +612,26 @@ export class CookieConsentSection {
         if (config.default_action === 'custom') {
             config.preferences = {
                 necessary: true,
-                analytics: document.querySelector('[name="pref_analytics"]')?.checked || false,
-                marketing: document.querySelector('[name="pref_marketing"]')?.checked || false,
-                functional: document.querySelector('[name="pref_functional"]')?.checked || false
+                analytics: this.$('[name="pref_analytics"]')?.checked || false,
+                marketing: this.$('[name="pref_marketing"]')?.checked || false,
+                functional: this.$('[name="pref_functional"]')?.checked || false
             };
         }
 
         try {
-            const response = await fetch('/api/cookie-consent/config', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(config)
-            });
-
-            if (response.ok) {
-                this.config = config;
-                this.showToast('Configuration sauvegardée', 'success');
-            }
+            await this.apiPost('/api/cookie-consent/config', config);
+            this.config = config;
+            this.showSuccess('Configuration sauvegardée');
         } catch (error) {
             console.error('Erreur sauvegarde config:', error);
-            this.showToast('Erreur sauvegarde', 'error');
+            this.showToastError('Erreur sauvegarde');
         }
     }
 
     async saveRule() {
-        const form = document.getElementById('rule-form');
+        const form = this.$('#rule-form');
+        if (!form) return;
+        
         const formData = new FormData(form);
         const ruleId = form.dataset.ruleId;
 
@@ -632,23 +639,18 @@ export class CookieConsentSection {
         rule.active = form.elements.active.checked;
 
         try {
-            const url = ruleId ? `/api/cookie-consent/rules/${ruleId}` : '/api/cookie-consent/rules';
-            const method = ruleId ? 'PUT' : 'POST';
-
-            const response = await fetch(url, {
-                method,
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(rule)
-            });
-
-            if (response.ok) {
-                this.hideRuleModal();
-                await this.loadRules();
-                this.showToast(ruleId ? 'Règle modifiée' : 'Règle créée', 'success');
+            if (ruleId) {
+                await this.apiPut(`/api/cookie-consent/rules/${ruleId}`, rule);
+            } else {
+                await this.apiPost('/api/cookie-consent/rules', rule);
             }
+
+            this.hideRuleModal();
+            await this.loadRules();
+            this.showSuccess(ruleId ? 'Règle modifiée' : 'Règle créée');
         } catch (error) {
             console.error('Erreur sauvegarde règle:', error);
-            this.showToast('Erreur sauvegarde', 'error');
+            this.showToastError('Erreur sauvegarde');
         }
     }
 
@@ -664,18 +666,12 @@ export class CookieConsentSection {
         if (!rule) return;
 
         try {
-            const response = await fetch(`/api/cookie-consent/rules/${ruleId}`, {
-                method: 'PATCH',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ active: !rule.active })
-            });
-
-            if (response.ok) {
-                await this.loadRules();
-                this.showToast('Règle mise à jour', 'success');
-            }
+            await this.apiPost(`/api/cookie-consent/rules/${ruleId}`, { active: !rule.active });
+            await this.loadRules();
+            this.showSuccess('Règle mise à jour');
         } catch (error) {
             console.error('Erreur toggle règle:', error);
+            this.showToastError('Erreur mise à jour');
         }
     }
 
@@ -683,37 +679,24 @@ export class CookieConsentSection {
         if (!confirm('Supprimer cette règle ?')) return;
 
         try {
-            const response = await fetch(`/api/cookie-consent/rules/${ruleId}`, {
-                method: 'DELETE'
-            });
-
-            if (response.ok) {
-                await this.loadRules();
-                this.showToast('Règle supprimée', 'success');
-            }
+            await this.apiDelete(`/api/cookie-consent/rules/${ruleId}`);
+            await this.loadRules();
+            this.showSuccess('Règle supprimée');
         } catch (error) {
             console.error('Erreur suppression règle:', error);
+            this.showToastError('Erreur suppression');
         }
     }
 
     async importSelectors() {
         try {
-            const response = await fetch('/api/cookie-consent/selectors/import', {
-                method: 'POST'
-            });
-
-            if (response.ok) {
-                await this.loadSelectorsInfo();
-                this.showToast('Sélecteurs importés', 'success');
-            }
+            await this.apiPost('/api/cookie-consent/selectors/import');
+            await this.loadSelectorsInfo();
+            this.showSuccess('Sélecteurs importés');
         } catch (error) {
             console.error('Erreur import selectors:', error);
-            this.showToast('Erreur import', 'error');
+            this.showToastError('Erreur import');
         }
-    }
-
-    showToast(message, type = 'info') {
-        console.log(`[${type}] ${message}`);
     }
 }
 

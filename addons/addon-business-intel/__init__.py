@@ -12,17 +12,23 @@ Fonctionnalités:
 """
 
 import json
+import logging
 from pathlib import Path
 from datetime import datetime, timedelta
 from typing import Dict, Any, List, Optional
 from collections import defaultdict
 import math
 
-_ADDON_DIR = Path(__file__).resolve().parent
-_BASE_DIR = _ADDON_DIR.parent.parent
-_DATA_DIR = _BASE_DIR / "data"
+# Utilisation des utilitaires communs
+from addons.common import get_addon_paths, load_config, save_config, setup_logger
+
+_paths = get_addon_paths(__file__)
+_ADDON_DIR = _paths["addon_dir"]
+_BASE_DIR = _paths["base_dir"]
+_DATA_DIR = _paths["data_dir"]
 _METRICS_PATH = _DATA_DIR / "addon_monitoring_metrics.json"
 _BI_CONFIG_PATH = _DATA_DIR / "business_intel_config.json"
+_logger = setup_logger("addon-business-intel")
 
 # Configuration par défaut
 _config: Dict[str, Any] = {
@@ -40,8 +46,8 @@ def _load_metrics() -> Dict:
         try:
             with open(_METRICS_PATH, "r", encoding="utf-8") as f:
                 return json.load(f)
-        except Exception:
-            pass
+        except Exception as e:
+            _logger.warning(f"[business-intel] Erreur chargement métriques: {e}")
     return {"runs": [], "success_count": 0, "failure_count": 0}
 
 
@@ -53,8 +59,8 @@ def _load_config():
             with open(_BI_CONFIG_PATH, "r", encoding="utf-8") as f:
                 loaded = json.load(f)
                 _config.update(loaded)
-        except Exception:
-            pass
+        except Exception as e:
+            _logger.warning(f"[business-intel] Erreur chargement config: {e}")
 
 
 def _save_config():

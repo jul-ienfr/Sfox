@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BIN Intelligence - SwiftFox</title>
+    <link rel="stylesheet" href="/static/css/main.css">
+    <link rel="stylesheet" href="/static/css/improvements.css">
+</head>
+<body>
+    <div class="improvements-page">
+        <div class="page-header">
+            <div class="header-left">
+                <a href="/dashboard/improvements" class="back-btn">← Retour</a>
+                <div class="header-title">
+                    <h1>💳 BIN Intelligence</h1>
+                    <p>Intelligence avancée sur les BINs de cartes</p>
+                </div>
+            </div>
+            <div class="header-right">
+                <button class="btn btn-secondary" id="refresh-btn">🔄 Actualiser</button>
+                <button class="btn btn-primary" id="search-btn">🔍 Rechercher BIN</button>
+            </div>
+        </div>
+
+        <!-- Stats -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-icon">💳</div>
+                <div class="stat-content">
+                    <div class="stat-value" id="total-bins">--</div>
+                    <div class="stat-label">BINs Total</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">✅</div>
+                <div class="stat-content">
+                    <div class="stat-value" id="analyzed-bins">--</div>
+                    <div class="stat-label">Analysés</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">🎯</div>
+                <div class="stat-content">
+                    <div class="stat-value" id="avg-score">--</div>
+                    <div class="stat-label">Score Moyen</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">📊</div>
+                <div class="stat-content">
+                    <div class="stat-value" id="success-rate">--</div>
+                    <div class="stat-label">Taux de Succès</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="content-grid">
+            <!-- BIN Lookup -->
+            <div class="content-panel">
+                <div class="panel-header">
+                    <h2>Recherche BIN</h2>
+                </div>
+                <div class="panel-body">
+                    <form id="bin-lookup-form">
+                        <div class="form-group">
+                            <label>BIN (6 premiers chiffres)</label>
+                            <input type="text" id="bin-input" class="form-control" placeholder="424242" maxlength="6" pattern="[0-9]{6}">
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-block">🔍 Rechercher</button>
+                    </form>
+
+                    <div id="bin-result" class="bin-result" style="display:none;">
+                        <!-- Populated via JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Top BINs -->
+            <div class="content-panel">
+                <div class="panel-header">
+                    <h2>Top BINs</h2>
+                </div>
+                <div class="panel-body">
+                    <table class="data-table" id="top-bins-table">
+                        <thead>
+                            <tr>
+                                <th>BIN</th>
+                                <th>Type</th>
+                                <th>Pays</th>
+                                <th>Succès</th>
+                                <th>Score</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Populated via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- BIN Statistics -->
+            <div class="content-panel full-width">
+                <div class="panel-header">
+                    <h2>Statistiques BIN</h2>
+                </div>
+                <div class="panel-body">
+                    <div id="bin-stats-container">
+                        <!-- Charts populated via JS -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/websocket-client.js"></script>
+    <script src="/static/js/bin-intelligence.js"></script>
+</body>
+</html>

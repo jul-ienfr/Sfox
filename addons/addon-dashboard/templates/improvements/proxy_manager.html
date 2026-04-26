@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Proxy Manager - SwiftFox</title>
+    <link rel="stylesheet" href="/static/css/main.css">
+    <link rel="stylesheet" href="/static/css/improvements.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+    <div class="improvements-page">
+        <div class="page-header">
+            <div class="header-left">
+                <a href="/dashboard/improvements" class="back-btn">← Retour</a>
+                <div class="header-title">
+                    <h1>🔌 Proxy Manager</h1>
+                    <p>Gestion intelligente et rotation automatique des proxies</p>
+                </div>
+            </div>
+            <div class="header-right">
+                <div class="live-indicator">
+                    <span class="live-dot"></span>
+                    <span>Temps réel</span>
+                </div>
+                <button class="btn btn-secondary" id="refresh-btn">🔄 Actualiser</button>
+                <button class="btn btn-primary" id="add-proxy-btn">➕ Ajouter Proxy</button>
+            </div>
+        </div>
+
+        <!-- Stats Overview -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-icon">🔌</div>
+                <div class="stat-content">
+                    <div class="stat-value" id="total-proxies">--</div>
+                    <div class="stat-label">Total Proxies</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">✅</div>
+                <div class="stat-content">
+                    <div class="stat-value" id="active-proxies">--</div>
+                    <div class="stat-label">Actifs</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">⚡</div>
+                <div class="stat-content">
+                    <div class="stat-value" id="proxy-health">--</div>
+                    <div class="stat-label">Santé Moyenne</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">🔄</div>
+                <div class="stat-content">
+                    <div class="stat-value" id="rotations">--</div>
+                    <div class="stat-label">Rotations/h</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content Grid -->
+        <div class="content-grid">
+            <!-- Proxy List -->
+            <div class="content-panel proxy-list-panel">
+                <div class="panel-header">
+                    <h2>Liste des Proxies</h2>
+                    <div class="panel-actions">
+                        <input type="text" id="search-proxy" placeholder="Rechercher..." class="search-input">
+                        <select id="filter-status" class="filter-select">
+                            <option value="all">Tous</option>
+                            <option value="active">Actifs</option>
+                            <option value="inactive">Inactifs</option>
+                            <option value="failed">En erreur</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="panel-body">
+                    <table class="data-table" id="proxies-table">
+                        <thead>
+                            <tr>
+                                <th>Statut</th>
+                                <th>Proxy</th>
+                                <th>Type</th>
+                                <th>Pays</th>
+                                <th>Santé</th>
+                                <th>Vitesse</th>
+                                <th>Utilisations</th>
+                                <th>Dernier test</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Populated via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Stats & Charts -->
+            <div class="content-panel">
+                <div class="panel-header">
+                    <h2>Statistiques de Performance</h2>
+                </div>
+                <div class="panel-body">
+                    <canvas id="proxy-performance-chart"></canvas>
+                </div>
+            </div>
+
+            <div class="content-panel">
+                <div class="panel-header">
+                    <h2>Répartition Géographique</h2>
+                </div>
+                <div class="panel-body">
+                    <canvas id="proxy-geo-chart"></canvas>
+                </div>
+            </div>
+
+            <!-- Rotation Settings -->
+            <div class="content-panel">
+                <div class="panel-header">
+                    <h2>Configuration de Rotation</h2>
+                </div>
+                <div class="panel-body">
+                    <form id="rotation-config-form">
+                        <div class="form-group">
+                            <label>Mode de rotation</label>
+                            <select id="rotation-mode" class="form-control">
+                                <option value="round-robin">Round Robin</option>
+                                <option value="random">Aléatoire</option>
+                                <option value="weighted">Pondéré</option>
+                                <option value="health-based">Basé sur la santé</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Intervalle de rotation (secondes)</label>
+                            <input type="number" id="rotation-interval" class="form-control" value="60" min="10">
+                        </div>
+                        <div class="form-group">
+                            <label>
+                                <input type="checkbox" id="auto-remove-failed">
+                                Retirer automatiquement les proxies défaillants
+                            </label>
+                        </div>
+                        <div class="form-group">
+                            <label>Seuil de santé minimum (%)</label>
+                            <input type="range" id="health-threshold" min="0" max="100" value="70">
+                            <span id="health-threshold-value">70%</span>
+                        </div>
+                        <button type="submit" class="btn btn-primary">💾 Sauvegarder</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Activity Log -->
+            <div class="content-panel">
+                <div class="panel-header">
+                    <h2>Journal d'activité</h2>
+                </div>
+                <div class="panel-body">
+                    <div class="activity-log" id="proxy-activity-log">
+                        <!-- Populated via JS -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Proxy Modal -->
+    <div id="add-proxy-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Ajouter un Proxy</h2>
+                <button class="modal-close">×</button>
+            </div>
+            <div class="modal-body">
+                <form id="add-proxy-form">
+                    <div class="form-group">
+                        <label>URL du Proxy *</label>
+                        <input type="text" id="proxy-url" class="form-control" placeholder="http://proxy.example.com:8080" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Type *</label>
+                        <select id="proxy-type" class="form-control" required>
+                            <option value="http">HTTP</option>
+                            <option value="https">HTTPS</option>
+                            <option value="socks5">SOCKS5</option>
+                        </select>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Nom d'utilisateur</label>
+                            <input type="text" id="proxy-username" class="form-control">
+                        </div>
+                        <div class="form-group">
+                            <label>Mot de passe</label>
+                            <input type="password" id="proxy-password" class="form-control">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Pays</label>
+                        <input type="text" id="proxy-country" class="form-control" placeholder="US, FR, etc.">
+                    </div>
+                    <div class="form-group">
+                        <label>
+                            <input type="checkbox" id="test-before-add">
+                            Tester avant d'ajouter
+                        </label>
+                    </div>
+                    <div class="modal-actions">
+                        <button type="button" class="btn btn-secondary" id="cancel-add-proxy">Annuler</button>
+                        <button type="submit" class="btn btn-primary">➕ Ajouter</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/websocket-client.js"></script>
+    <script src="/static/js/proxy-manager.js"></script>
+</body>
+</html>

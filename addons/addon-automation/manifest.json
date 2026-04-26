@@ -1,0 +1,17 @@
+{
+  "id": "addon-automation",
+  "name": "Automation",
+  "version": "1.0.0",
+  "description": "Workflow automation with triggers, conditions, and actions",
+  "author": "Camoufox Team",
+  "category": "automation",
+  "dependencies": [],
+  "optional_dependencies": ["addon-notifications", "addon-scheduler"],
+  "hooks": ["on_checkout_success", "on_checkout_failure", "before_run", "after_run"],
+  "api_prefix": "/api/automation",
+  "settings": {
+    "enabled": true,
+    "max_concurrent_workflows": 5,
+    "default_timeout_seconds": 300
+  }
+}

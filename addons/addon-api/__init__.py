@@ -17,13 +17,44 @@ from http.server import HTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 from typing import Optional
 
-_ADDON_DIR = Path(__file__).resolve().parent
-_BASE_DIR = _ADDON_DIR.parent.parent
-_server: Optional[HTTPServer] = None
+# Utilisation des utilitaires communs
+from addons.common import get_addon_paths, load_config, save_config, setup_logger
 
-# Rate limiting : 60 req/min par client (fenêtre glissante 60 s)
-_RATE_LIMIT_REQUESTS = 60
-_RATE_LIMIT_WINDOW = 60.0  # secondes
+_paths = get_addon_paths(__file__)
+_ADDON_DIR = _paths["addon_dir"]
+_BASE_DIR = _paths["base_dir"]
+_DATA_DIR = _paths["data_dir"]
+_CONFIG_PATH = _DATA_DIR / "addon_api_config.json"
+_server: Optional[HTTPServer] = None
+_logger = setup_logger("addon-api")
+
+# Configuration (chargée depuis fichier ou défauts)
+_config = {
+    "rate_limit_requests": 60,
+    "rate_limit_window_seconds": 60.0,
+    "port": 5001,
+    "host": "127.0.0.1"
+}
+
+
+def _load_config():
+    """Charge la configuration depuis le fichier JSON."""
+    global _config
+    if _CONFIG_PATH.exists():
+        try:
+            with open(_CONFIG_PATH, "r", encoding="utf-8") as f:
+                loaded = json.load(f)
+                _config.update(loaded)
+        except Exception:
+            pass
+
+
+# Charger la config au démarrage
+_load_config()
+
+# Rate limiting
+_RATE_LIMIT_REQUESTS = _config.get("rate_limit_requests", 60)
+_RATE_LIMIT_WINDOW = _config.get("rate_limit_window_seconds", 60.0)
 _client_timestamps: dict = defaultdict(list)
 _lock = threading.Lock()
 
@@ -140,5 +171,23 @@ def stop_api_server() -> None:
 
 
 def register(register_hook):
-    """Enregistrement add-on ; le serveur est démarré manuellement ou via Launcher [14]."""
-    pass
+    """
+    Enregistrement add-on API.
+    
+    Le serveur API n'est pas démarré automatiquement pour éviter les conflits de ports.
+    Utiliser start_api_server() pour le démarrer, ou via Launcher [14].
+    
+    Configuration:
+    - Port par défaut: 5001
+    - Rate limiting: 60 requêtes/minute par IP
+    """
+    import logging
+    logger = logging.getLogger("addon-api")
+    
+    # Vérifier si Flask est disponible
+    try:
+        import flask
+        from importlib.metadata import version as _pkg_version
+        logger.debug(f"Addon-api initialisé (Flask {_pkg_version('flask')})")
+    except ImportError:
+        logger.warning("Flask non installé - API non disponible")

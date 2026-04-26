@@ -1,0 +1,23 @@
+{
+    "name": "addon-card-checker-cooldown",
+    "version": "1.0.0",
+    "description": "Rate limiting and anti-velocity module for Card Checker",
+    "author": "Camoufox Team",
+    "tier": 1,
+    "dependencies": ["addon-card-checker"],
+    "provides": {
+        "features": [
+            "rate_limiting",
+            "anti_velocity",
+            "cooldown_management",
+            "site_throttling"
+        ]
+    },
+    "settings": {
+        "enabled": true,
+        "default_cooldown_ms": 5000,
+        "site_rate_limit_per_minute": 10,
+        "card_cooldown_after_fail_ms": 30000,
+        "velocity_detection": true
+    }
+}

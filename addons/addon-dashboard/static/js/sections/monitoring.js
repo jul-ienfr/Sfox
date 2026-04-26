@@ -1,27 +1,39 @@
 /**
  * Monitoring System Section - Dashboard Integration
  * Surveillance système: CPU, mémoire, réseau, disque
+ * 
+ * @extends SectionBase
  */
 
-export class MonitoringSection {
+class MonitoringSection extends SectionBase {
     constructor(container) {
-        this.container = container;
+        super(container, 'monitoring', {
+            autoRefresh: false, // We handle custom refresh intervals
+            refreshInterval: 5000
+        });
+        
         this.config = {};
         this.metrics = {};
         this.history = [];
-        this.refreshInterval = null;
+        this._metricsRefreshInterval = null;
+        this._processesRefreshInterval = null;
     }
 
-    async init() {
-        await this.render();
+    async loadData() {
         await this.loadConfig();
-        await this.loadMetrics();
-        this.setupEventListeners();
+        await Promise.all([
+            this.loadMetrics(),
+            this.loadProcesses(),
+            this.loadAlerts()
+        ]);
+    }
+
+    onInit() {
         this.startAutoRefresh();
     }
 
-    async render() {
-        this.container.innerHTML = `
+    renderContent() {
+        return `
             <div class="monitoring-section">
                 <div class="section-card">
                     <div class="section-header">
@@ -140,7 +152,7 @@ export class MonitoringSection {
                     <!-- Processes List -->
                     <div class="processes-panel">
                         <div class="subsection-header">
-                            <h4>🔧 Processus Camoufox</h4>
+                            <h4>🔧 Processus SwiftFox</h4>
                             <button class="btn-secondary" id="refresh-processes">🔄</button>
                         </div>
                         <div class="processes-list" id="processes-list">
@@ -165,8 +177,7 @@ export class MonitoringSection {
 
     async loadConfig() {
         try {
-            const response = await fetch('/api/monitoring/config');
-            const data = await response.json();
+            const data = await this.apiGet('/api/monitoring/config');
             this.config = data.config || {};
             this.populateForm();
         } catch (error) {
@@ -175,7 +186,9 @@ export class MonitoringSection {
     }
 
     populateForm() {
-        const form = document.getElementById('monitoring-form');
+        const form = this.$('#monitoring-form');
+        if (!form) return;
+        
         Object.keys(this.config).forEach(key => {
             const field = form.elements[key];
             if (field) {
@@ -190,8 +203,7 @@ export class MonitoringSection {
 
     async loadMetrics() {
         try {
-            const response = await fetch('/api/monitoring/metrics');
-            const data = await response.json();
+            const data = await this.apiGet('/api/monitoring/metrics');
             this.metrics = data.metrics || {};
             this.updateMetricsDisplay();
             this.addToHistory();
@@ -203,34 +215,47 @@ export class MonitoringSection {
     updateMetricsDisplay() {
         // CPU
         if (this.metrics.cpu) {
-            document.getElementById('cpu-value').textContent = this.metrics.cpu.percent + '%';
-            document.getElementById('cpu-bar').style.width = this.metrics.cpu.percent + '%';
-            document.getElementById('cpu-bar').className = 'metric-fill ' + this.getThresholdClass(this.metrics.cpu.percent, this.config.cpu_threshold || 80);
+            const cpuValue = this.$('#cpu-value');
+            const cpuBar = this.$('#cpu-bar');
+            if (cpuValue) cpuValue.textContent = this.metrics.cpu.percent + '%';
+            if (cpuBar) {
+                cpuBar.style.width = this.metrics.cpu.percent + '%';
+                cpuBar.className = 'metric-fill ' + this.getThresholdClass(this.metrics.cpu.percent, this.config.cpu_threshold || 80);
+            }
         }
 
         // Memory
         if (this.metrics.memory) {
             const usedGB = (this.metrics.memory.used / 1024 / 1024 / 1024).toFixed(1);
             const totalGB = (this.metrics.memory.total / 1024 / 1024 / 1024).toFixed(1);
-            document.getElementById('memory-value').textContent = `${usedGB} GB / ${totalGB} GB`;
-            document.getElementById('memory-bar').style.width = this.metrics.memory.percent + '%';
-            document.getElementById('memory-bar').className = 'metric-fill ' + this.getThresholdClass(this.metrics.memory.percent, this.config.memory_threshold || 85);
+            const memoryValue = this.$('#memory-value');
+            const memoryBar = this.$('#memory-bar');
+            if (memoryValue) memoryValue.textContent = `${usedGB} GB / ${totalGB} GB`;
+            if (memoryBar) {
+                memoryBar.style.width = this.metrics.memory.percent + '%';
+                memoryBar.className = 'metric-fill ' + this.getThresholdClass(this.metrics.memory.percent, this.config.memory_threshold || 85);
+            }
         }
 
         // Disk
         if (this.metrics.disk) {
             const usedGB = (this.metrics.disk.used / 1024 / 1024 / 1024).toFixed(1);
             const totalGB = (this.metrics.disk.total / 1024 / 1024 / 1024).toFixed(1);
-            document.getElementById('disk-value').textContent = `${usedGB} GB / ${totalGB} GB`;
-            document.getElementById('disk-bar').style.width = this.metrics.disk.percent + '%';
-            document.getElementById('disk-bar').className = 'metric-fill ' + this.getThresholdClass(this.metrics.disk.percent, this.config.disk_threshold || 90);
+            const diskValue = this.$('#disk-value');
+            const diskBar = this.$('#disk-bar');
+            if (diskValue) diskValue.textContent = `${usedGB} GB / ${totalGB} GB`;
+            if (diskBar) {
+                diskBar.style.width = this.metrics.disk.percent + '%';
+                diskBar.className = 'metric-fill ' + this.getThresholdClass(this.metrics.disk.percent, this.config.disk_threshold || 90);
+            }
         }
 
         // Network
         if (this.metrics.network) {
             const downloadSpeed = this.formatBytes(this.metrics.network.download_speed) + '/s';
             const uploadSpeed = this.formatBytes(this.metrics.network.upload_speed) + '/s';
-            document.getElementById('network-value').textContent = `↓${downloadSpeed} ↑${uploadSpeed}`;
+            const networkValue = this.$('#network-value');
+            if (networkValue) networkValue.textContent = `↓${downloadSpeed} ↑${uploadSpeed}`;
         }
     }
 
@@ -267,11 +292,11 @@ export class MonitoringSection {
     }
 
     updateChart() {
-        const canvas = document.getElementById('metrics-chart');
+        const canvas = this.$('#metrics-chart');
         const ctx = canvas?.getContext('2d');
         if (!ctx) return;
 
-        const metricType = document.getElementById('chart-metric')?.value || 'cpu';
+        const metricType = this.$('#chart-metric')?.value || 'cpu';
         
         // Clear canvas
         ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -321,8 +346,7 @@ export class MonitoringSection {
 
     async loadProcesses() {
         try {
-            const response = await fetch('/api/monitoring/processes');
-            const data = await response.json();
+            const data = await this.apiGet('/api/monitoring/processes');
             this.renderProcesses(data.processes || []);
         } catch (error) {
             console.error('Erreur chargement processus:', error);
@@ -330,7 +354,8 @@ export class MonitoringSection {
     }
 
     renderProcesses(processes) {
-        const list = document.getElementById('processes-list');
+        const list = this.$('#processes-list');
+        if (!list) return;
         
         if (processes.length === 0) {
             list.innerHTML = '<div class="empty-state">Aucun processus actif</div>';
@@ -340,7 +365,7 @@ export class MonitoringSection {
         list.innerHTML = processes.map(proc => `
             <div class="process-item">
                 <div class="process-info">
-                    <div class="process-name">${proc.name}</div>
+                    <div class="process-name">${this.escapeHtml(proc.name)}</div>
                     <div class="process-pid">PID: ${proc.pid}</div>
                 </div>
                 <div class="process-resources">
@@ -358,8 +383,7 @@ export class MonitoringSection {
 
     async loadAlerts() {
         try {
-            const response = await fetch('/api/monitoring/alerts');
-            const data = await response.json();
+            const data = await this.apiGet('/api/monitoring/alerts');
             this.renderAlerts(data.alerts || []);
         } catch (error) {
             console.error('Erreur chargement alertes:', error);
@@ -367,7 +391,8 @@ export class MonitoringSection {
     }
 
     renderAlerts(alerts) {
-        const list = document.getElementById('alerts-list');
+        const list = this.$('#alerts-list');
+        if (!list) return;
         
         if (alerts.length === 0) {
             list.innerHTML = '<div class="empty-state">Aucune alerte</div>';
@@ -378,8 +403,8 @@ export class MonitoringSection {
             <div class="alert-item ${alert.severity}">
                 <div class="alert-icon">${alert.severity === 'critical' ? '🔴' : '🟡'}</div>
                 <div class="alert-content">
-                    <div class="alert-message">${alert.message}</div>
-                    <div class="alert-time">${new Date(alert.timestamp).toLocaleString('fr-FR')}</div>
+                    <div class="alert-message">${this.escapeHtml(alert.message)}</div>
+                    <div class="alert-time">${this.formatDate(alert.timestamp)}</div>
                 </div>
             </div>
         `).join('');
@@ -387,87 +412,67 @@ export class MonitoringSection {
 
     setupEventListeners() {
         // Toggle monitoring
-        document.getElementById('toggle-monitoring')?.addEventListener('click', () => {
+        this.$('#toggle-monitoring')?.addEventListener('click', () => {
             this.toggleMonitoring();
         });
 
         // Refresh metrics
-        document.getElementById('refresh-metrics')?.addEventListener('click', () => {
+        this.$('#refresh-metrics')?.addEventListener('click', () => {
             this.loadMetrics();
         });
 
         // Refresh processes
-        document.getElementById('refresh-processes')?.addEventListener('click', () => {
+        this.$('#refresh-processes')?.addEventListener('click', () => {
             this.loadProcesses();
         });
 
         // Save config
-        document.getElementById('monitoring-form')?.addEventListener('submit', (e) => {
+        this.$('#monitoring-form')?.addEventListener('submit', (e) => {
             e.preventDefault();
             this.saveConfig();
         });
 
         // Chart metric change
-        document.getElementById('chart-metric')?.addEventListener('change', () => {
+        this.$('#chart-metric')?.addEventListener('change', () => {
             this.updateChart();
         });
 
         // Clear alerts
-        document.getElementById('clear-alerts')?.addEventListener('click', () => {
+        this.$('#clear-alerts')?.addEventListener('click', () => {
             this.clearAlerts();
         });
 
-        // Kill process
-        this.container.addEventListener('click', (e) => {
-            const action = e.target.closest('[data-action="kill"]');
-            if (action) {
-                const pid = action.dataset.pid;
-                this.killProcess(pid);
-            }
+        // Kill process using delegate
+        this.delegate('click', '[data-action="kill"]', (e, target) => {
+            const pid = target.dataset.pid;
+            this.killProcess(pid);
         });
     }
 
     async toggleMonitoring() {
-        const btn = document.getElementById('toggle-monitoring');
-        const status = document.getElementById('monitoring-status');
-        const isActive = status.textContent === 'Activé';
+        const status = this.$('#monitoring-status');
+        const isActive = status?.textContent === 'Activé';
 
         try {
-            const response = await fetch('/api/monitoring/toggle', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ active: !isActive })
-            });
-
-            if (response.ok) {
-                status.textContent = isActive ? 'Désactivé' : 'Activé';
-                this.showToast(`Monitoring ${isActive ? 'désactivé' : 'activé'}`, 'success');
-            }
+            await this.apiPost('/api/monitoring/toggle', { active: !isActive });
+            if (status) status.textContent = isActive ? 'Désactivé' : 'Activé';
+            this.showSuccess(`Monitoring ${isActive ? 'désactivé' : 'activé'}`);
         } catch (error) {
             console.error('Erreur toggle monitoring:', error);
-            this.showToast('Erreur lors du changement d\'état', 'error');
+            this.showToastError('Erreur lors du changement d\'état');
         }
     }
 
     async saveConfig() {
-        const form = document.getElementById('monitoring-form');
-        const formData = new FormData(form);
-        const config = Object.fromEntries(formData);
+        const formData = this.getFormData('#monitoring-form');
 
         try {
-            const response = await fetch('/api/monitoring/config', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(config)
-            });
-
-            if (response.ok) {
-                this.config = config;
-                this.showToast('Configuration sauvegardée', 'success');
-            }
+            await this.apiPost('/api/monitoring/config', formData);
+            this.config = formData;
+            this.showSuccess('Configuration sauvegardée');
         } catch (error) {
             console.error('Erreur sauvegarde config:', error);
-            this.showToast('Erreur sauvegarde', 'error');
+            this.showToastError('Erreur sauvegarde');
         }
     }
 
@@ -475,30 +480,20 @@ export class MonitoringSection {
         if (!confirm(`Terminer le processus ${pid} ?`)) return;
 
         try {
-            const response = await fetch(`/api/monitoring/processes/${pid}/kill`, {
-                method: 'POST'
-            });
-
-            if (response.ok) {
-                this.showToast('Processus terminé', 'success');
-                await this.loadProcesses();
-            }
+            await this.apiPost(`/api/monitoring/processes/${pid}/kill`);
+            this.showSuccess('Processus terminé');
+            await this.loadProcesses();
         } catch (error) {
             console.error('Erreur kill process:', error);
-            this.showToast('Erreur terminaison processus', 'error');
+            this.showToastError('Erreur terminaison processus');
         }
     }
 
     async clearAlerts() {
         try {
-            const response = await fetch('/api/monitoring/alerts/clear', {
-                method: 'POST'
-            });
-
-            if (response.ok) {
-                this.renderAlerts([]);
-                this.showToast('Alertes vidées', 'success');
-            }
+            await this.apiPost('/api/monitoring/alerts/clear');
+            this.renderAlerts([]);
+            this.showSuccess('Alertes vidées');
         } catch (error) {
             console.error('Erreur clear alerts:', error);
         }
@@ -506,24 +501,23 @@ export class MonitoringSection {
 
     startAutoRefresh() {
         const interval = (this.config.refresh_interval || 5) * 1000;
-        this.refreshInterval = setInterval(() => {
+        this._metricsRefreshInterval = setInterval(() => {
             this.loadMetrics();
         }, interval);
 
         // Also load processes and alerts periodically (less frequent)
-        setInterval(() => {
+        this._processesRefreshInterval = setInterval(() => {
             this.loadProcesses();
             this.loadAlerts();
         }, 15000);
     }
 
-    showToast(message, type = 'info') {
-        console.log(`[${type}] ${message}`);
-    }
-
-    destroy() {
-        if (this.refreshInterval) {
-            clearInterval(this.refreshInterval);
+    onDestroy() {
+        if (this._metricsRefreshInterval) {
+            clearInterval(this._metricsRefreshInterval);
+        }
+        if (this._processesRefreshInterval) {
+            clearInterval(this._processesRefreshInterval);
         }
     }
 }

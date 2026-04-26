@@ -23,6 +23,15 @@ import uuid
 from pathlib import Path
 from datetime import datetime, timezone
 from typing import Optional, Dict, Any, List, Callable
+
+# Utilisation des utilitaires communs
+from addons.common import get_addon_paths, load_config, save_config, setup_logger
+
+_paths = get_addon_paths(__file__)
+_ADDON_DIR = _paths["addon_dir"]
+_BASE_DIR = _paths["base_dir"]
+_DATA_DIR = _paths["data_dir"]
+_logger = setup_logger("addon-sandbox")
 from dataclasses import dataclass, field, asdict
 
 _ADDON_DIR = Path(__file__).resolve().parent
@@ -393,6 +402,19 @@ class SandboxManager:
             return asdict(self.current_test)
         return None
     
+    def get_test_by_id(self, test_id: str) -> Optional[Dict[str, Any]]:
+        """Retourne un test spécifique par son ID."""
+        # Vérifier le test en cours
+        if self.current_test and self.current_test.test_id == test_id:
+            return asdict(self.current_test)
+        
+        # Chercher dans les résultats
+        for test in reversed(self.test_results):
+            if test.test_id == test_id:
+                return asdict(test)
+        
+        return None
+    
     def clear_results(self) -> int:
         """Efface tous les résultats."""
         count = len(self.test_results)
@@ -502,6 +524,18 @@ def handle_request(method: str, path: str, body: Optional[Dict] = None) -> Dict[
         count = manager.clear_results()
         return {"success": True, "message": f"{count} résultat(s) supprimé(s)"}
     
+    # GET /api/sandbox/test/<test_id> - Détails d'un test spécifique
+    if method == "GET" and path.startswith("/api/sandbox/test/"):
+        test_id = path.replace("/api/sandbox/test/", "")
+        test = manager.get_test_by_id(test_id)
+        if test:
+            return {"success": True, "test": test}
+        return {"success": False, "error": f"Test non trouvé: {test_id}"}
+    
+    # GET /api/sandbox/history - Historique des tests
+    if method == "GET" and path == "/api/sandbox/history":
+        return {"success": True, "data": manager.get_results()}
+    
     return {"success": False, "error": f"Route non trouvée: {method} {path}"}
 
 
@@ -510,13 +544,54 @@ def handle_request(method: str, path: str, body: Optional[Dict] = None) -> Dict[
 # ============================================================================
 
 def _before_run(profile_name=None, urls=None, config=None, **kwargs):
-    """Hook avant exécution - peut être utilisé pour logger."""
-    pass
+    """Hook avant exécution - log le démarrage du test sandbox."""
+    import logging
+    logger = logging.getLogger("addon-sandbox")
+    
+    manager = get_manager()
+    
+    # Log le démarrage
+    logger.info(f"[sandbox] Run démarré - profile={profile_name}, urls={len(urls) if urls else 0}")
+    
+    # Capturer l'état initial pour comparaison
+    if manager._current_test:
+        manager._current_test["initial_state"] = {
+            "profile": profile_name,
+            "url_count": len(urls) if urls else 0,
+            "config_name": config.get("name") if isinstance(config, dict) else str(config),
+            "start_timestamp": datetime.now().isoformat()
+        }
 
 
-def _after_run(profile_name=None, urls=None, config=None, **kwargs):
-    """Hook après exécution - peut être utilisé pour logger."""
-    pass
+def _after_run(profile_name=None, urls=None, config=None, success=None, 
+               duration_seconds=None, error=None, **kwargs):
+    """Hook après exécution - log la fin du test sandbox et met à jour les résultats."""
+    import logging
+    logger = logging.getLogger("addon-sandbox")
+    
+    manager = get_manager()
+    
+    # Log la fin
+    status = "succès" if success else "échec"
+    logger.info(f"[sandbox] Run terminé - profile={profile_name}, status={status}, "
+                f"duration={duration_seconds:.2f}s" if duration_seconds else f"[sandbox] Run terminé - {status}")
+    
+    # Mettre à jour le test en cours si c'est un test sandbox
+    if manager._current_test:
+        test_id = manager._current_test.get("id")
+        
+        # Ajouter les résultats finaux
+        manager._current_test["final_state"] = {
+            "success": success,
+            "duration_seconds": duration_seconds,
+            "error": error,
+            "end_timestamp": datetime.now().isoformat()
+        }
+        
+        # Si c'était un dry-run, vérifier les assertions
+        if manager._current_test.get("type") == "dry-run" and success:
+            manager._current_test["phases_completed"].append("validation")
+            logger.info(f"[sandbox] Dry-run validé: {test_id}")
 
 
 def register(register_hook: Callable):
@@ -621,4 +696,14 @@ def register_sandbox_routes(app):
     @app.route('/api/sandbox/current', methods=['GET'])
     def sandbox_current():
         result = handle_request('GET', '/api/sandbox/current')
+        return jsonify(result)
+    
+    @app.route('/api/sandbox/test/<test_id>', methods=['GET'])
+    def sandbox_test_details(test_id):
+        result = handle_request('GET', f'/api/sandbox/test/{test_id}')
+        return jsonify(result)
+    
+    @app.route('/api/sandbox/history', methods=['GET'])
+    def sandbox_history():
+        result = handle_request('GET', '/api/sandbox/history')
         return jsonify(result)

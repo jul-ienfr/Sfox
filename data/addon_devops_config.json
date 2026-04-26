@@ -1,0 +1,10 @@
+{
+  "docker_build_timeout_seconds": 600,
+  "docker_run_timeout_seconds": 120,
+  "docker_push_timeout_seconds": 300,
+  "log_truncation_chars": 2000,
+  "health_check_interval_seconds": 60,
+  "min_disk_space_gb": 1,
+  "min_memory_mb": 512,
+  "ci_pipeline_timeout_seconds": 1800
+}

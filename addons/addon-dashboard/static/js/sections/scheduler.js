@@ -1,28 +1,40 @@
 /**
  * Scheduler Section - Dashboard Integration
  * Planification et gestion des tâches automatisées
+ * 
+ * @extends SectionBase
  */
 
-export class SchedulerSection {
+class SchedulerSection extends SectionBase {
     constructor(container) {
-        this.container = container;
+        super(container, 'scheduler', {
+            autoRefresh: true,
+            refreshInterval: 30000
+        });
+        
         this.config = {};
         this.tasks = [];
         this.history = [];
-        this.refreshInterval = null;
+        this.queue = [];
+        this.waits = [];
+        this.liveActive = false;
+        this.liveInterval = null;
+        
+        window.schedulerSection = this;
     }
 
-    async init() {
-        await this.render();
-        await this.loadConfig();
-        await this.loadTasks();
-        await this.loadHistory();
-        this.setupEventListeners();
-        this.startAutoRefresh();
+    async loadData() {
+        await Promise.all([
+            this.loadConfig(),
+            this.loadTasks(),
+            this.loadHistory(),
+            this.loadQueue(),
+            this.loadWaitMonitor()
+        ]);
     }
 
-    async render() {
-        this.container.innerHTML = `
+    renderContent() {
+        return `
             <div class="scheduler-section">
                 <div class="section-card">
                     <div class="section-header">
@@ -190,6 +202,106 @@ export class SchedulerSection {
                             <div class="loading">Chargement de l'historique...</div>
                         </div>
                     </div>
+
+                    <!-- Visual Queue -->
+                    <div class="queue-panel" style="margin-top: 1.5rem;">
+                        <div class="subsection-header">
+                            <h4>📋 File d'attente visuelle</h4>
+                            <div class="header-actions">
+                                <button class="btn-secondary btn-sm" id="batch-checkout-btn">
+                                    🚀 Batch Checkout
+                                </button>
+                                <button class="btn-secondary btn-sm" id="refresh-queue-btn">🔄</button>
+                            </div>
+                        </div>
+                        <div id="queue-stats" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; margin-bottom: 1rem;">
+                            <div style="text-align: center; padding: 0.5rem; background: var(--bg-secondary); border-radius: 4px;">
+                                <div style="font-size: 1.5rem; font-weight: bold;" id="scheduler-queue-total">0</div>
+                                <div style="font-size: 0.8rem; color: var(--text-secondary);">En queue</div>
+                            </div>
+                            <div style="text-align: center; padding: 0.5rem; background: var(--bg-secondary); border-radius: 4px;">
+                                <div style="font-size: 1.5rem; font-weight: bold;" id="scheduler-queue-running">0</div>
+                                <div style="font-size: 0.8rem; color: var(--text-secondary);">En cours</div>
+                            </div>
+                            <div style="text-align: center; padding: 0.5rem; background: var(--bg-secondary); border-radius: 4px;">
+                                <div style="font-size: 1.5rem; font-weight: bold;" id="scheduler-queue-avg-wait">--</div>
+                                <div style="font-size: 0.8rem; color: var(--text-secondary);">Attente moy.</div>
+                            </div>
+                            <div style="text-align: center; padding: 0.5rem; background: var(--bg-secondary); border-radius: 4px;">
+                                <div style="font-size: 1.5rem; font-weight: bold;" id="scheduler-queue-throughput">--</div>
+                                <div style="font-size: 0.8rem; color: var(--text-secondary);">Débit/h</div>
+                            </div>
+                        </div>
+                        <div id="visual-queue" style="min-height: 100px; border: 1px dashed var(--border-color); border-radius: 8px; padding: 1rem;">
+                            <div class="empty-state">Aucun élément en queue</div>
+                        </div>
+                    </div>
+
+                    <!-- Live View Monitor -->
+                    <div class="live-panel" style="margin-top: 1.5rem;">
+                        <div class="subsection-header">
+                            <h4>👁️ Monitoring Live</h4>
+                            <div class="header-actions">
+                                <button class="btn-secondary btn-sm" id="toggle-live-view">
+                                    <span id="live-status">⚪</span> Connecter
+                                </button>
+                            </div>
+                        </div>
+                        <div id="live-view-container" style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                            <div style="background: #000; border-radius: 8px; min-height: 200px; display: flex; align-items: center; justify-content: center; color: #fff;">
+                                <div id="live-preview" style="text-align: center;">
+                                    <div style="font-size: 3rem; opacity: 0.3;">📷</div>
+                                    <div style="margin-top: 0.5rem; color: var(--text-secondary);">Aucun aperçu disponible</div>
+                                </div>
+                            </div>
+                            <div id="live-timeline" style="max-height: 200px; overflow-y: auto;">
+                                <div style="padding: 0.5rem; color: var(--text-secondary);">Étapes du checkout en temps réel...</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Pre-purchase Wait Monitor -->
+                    <div class="wait-monitor-panel" style="margin-top: 1.5rem;">
+                        <div class="subsection-header">
+                            <h4>⏳ Pre-Purchase Wait Monitor</h4>
+                        </div>
+                        <div id="wait-monitor" style="display: grid; gap: 0.5rem;">
+                            <div class="empty-state">Aucune attente active</div>
+                        </div>
+                    </div>
+
+                    <!-- Batch Checkout Modal -->
+                    <div id="batch-modal" class="modal hidden">
+                        <div class="modal-content" style="max-width: 600px;">
+                            <div class="modal-header">
+                                <h4>🚀 Batch Checkout</h4>
+                                <button class="modal-close" onclick="document.getElementById('batch-modal').classList.add('hidden')">&times;</button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="form-group">
+                                    <label>Nombre de checkouts en parallèle</label>
+                                    <input type="number" id="batch-parallel" class="form-control" value="3" min="1" max="10">
+                                </div>
+                                <div class="form-group">
+                                    <label>URLs (une par ligne)</label>
+                                    <textarea id="batch-urls" class="form-control" rows="5" placeholder="https://example.com/product1&#10;https://example.com/product2"></textarea>
+                                </div>
+                                <div class="form-group">
+                                    <label>Priorité</label>
+                                    <select id="batch-priority" class="form-control">
+                                        <option value="low">🔵 Basse</option>
+                                        <option value="normal" selected>⚪ Normale</option>
+                                        <option value="high">🟠 Haute</option>
+                                        <option value="critical">🔴 Critique</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button class="btn-secondary" onclick="document.getElementById('batch-modal').classList.add('hidden')">Annuler</button>
+                                <button class="btn-primary" onclick="window.schedulerSection.runBatchCheckout()">🚀 Lancer</button>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
         `;
@@ -197,8 +309,7 @@ export class SchedulerSection {
 
     async loadConfig() {
         try {
-            const response = await fetch('/api/scheduler/config');
-            const data = await response.json();
+            const data = await this.apiGet('/api/scheduler/config');
             this.config = data.config || {};
             this.updateSchedulerStatus();
         } catch (error) {
@@ -207,7 +318,7 @@ export class SchedulerSection {
     }
 
     updateSchedulerStatus() {
-        const status = document.getElementById('scheduler-status');
+        const status = this.$('#scheduler-status');
         if (status) {
             status.textContent = this.config.active ? 'Activé' : 'Désactivé';
         }
@@ -215,8 +326,7 @@ export class SchedulerSection {
 
     async loadTasks() {
         try {
-            const response = await fetch('/api/scheduler/tasks');
-            const data = await response.json();
+            const data = await this.apiGet('/api/scheduler/tasks');
             this.tasks = data.tasks || [];
             this.renderTasks();
             this.updateStats();
@@ -226,8 +336,8 @@ export class SchedulerSection {
     }
 
     renderTasks() {
-        const list = document.getElementById('tasks-list');
-        const filter = document.getElementById('tasks-filter')?.value || 'all';
+        const list = this.$('#tasks-list');
+        const filter = this.$('#tasks-filter')?.value || 'all';
 
         let filteredTasks = this.tasks;
         if (filter === 'active') {
@@ -247,7 +357,7 @@ export class SchedulerSection {
             <div class="task-card ${task.active ? 'active' : 'inactive'} ${task.paused ? 'paused' : ''}" data-task-id="${task.id}">
                 <div class="task-header">
                     <div class="task-info">
-                        <div class="task-name">${task.name}</div>
+                        <div class="task-name">${this.escapeHtml(task.name)}</div>
                         <div class="task-type">${this.getActionTypeLabel(task.action_type)}</div>
                     </div>
                     <div class="task-status">
@@ -262,12 +372,12 @@ export class SchedulerSection {
                         <span class="schedule-text">${this.formatSchedule(task)}</span>
                     </div>
                     <div class="next-run">
-                        Prochaine: ${task.next_run ? new Date(task.next_run).toLocaleString('fr-FR') : 'Non planifiée'}
+                        Prochaine: ${task.next_run ? this.formatDate(task.next_run) : 'Non planifiée'}
                     </div>
                 </div>
                 <div class="task-stats">
                     <span class="run-count">Exécutions: ${task.run_count || 0}</span>
-                    <span class="last-run">Dernière: ${task.last_run ? new Date(task.last_run).toLocaleString('fr-FR') : 'Jamais'}</span>
+                    <span class="last-run">Dernière: ${task.last_run ? this.formatDate(task.last_run) : 'Jamais'}</span>
                 </div>
                 <div class="task-actions">
                     <button class="btn-secondary btn-sm" data-action="edit">✏️ Modifier</button>
@@ -295,7 +405,7 @@ export class SchedulerSection {
     formatSchedule(task) {
         switch (task.schedule_type) {
             case 'once':
-                return `Une fois le ${new Date(task.run_at).toLocaleString('fr-FR')}`;
+                return `Une fois le ${task.run_at ? this.formatDate(task.run_at) : 'N/A'}`;
             case 'interval':
                 return `Toutes les ${task.interval} minutes`;
             case 'cron':
@@ -311,13 +421,15 @@ export class SchedulerSection {
 
     updateStats() {
         const activeTasks = this.tasks.filter(t => t.active && !t.paused).length;
-        document.getElementById('active-tasks').textContent = activeTasks;
+        const activeTasksEl = this.$('#active-tasks');
+        if (activeTasksEl) activeTasksEl.textContent = activeTasks;
 
         const executedToday = this.history.filter(h => {
             const today = new Date().toDateString();
             return new Date(h.executed_at).toDateString() === today;
         }).length;
-        document.getElementById('executed-today').textContent = executedToday;
+        const executedTodayEl = this.$('#executed-today');
+        if (executedTodayEl) executedTodayEl.textContent = executedToday;
 
         // Next execution
         const nextRuns = this.tasks
@@ -325,22 +437,22 @@ export class SchedulerSection {
             .map(t => new Date(t.next_run))
             .sort((a, b) => a - b);
         
-        if (nextRuns.length > 0) {
-            document.getElementById('next-execution').textContent = 
-                nextRuns[0].toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+        const nextExecutionEl = this.$('#next-execution');
+        if (nextRuns.length > 0 && nextExecutionEl) {
+            nextExecutionEl.textContent = nextRuns[0].toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
         }
 
         // Success rate
         const total = this.history.length;
         const success = this.history.filter(h => h.status === 'success').length;
         const rate = total > 0 ? Math.round((success / total) * 100) : 0;
-        document.getElementById('success-rate').textContent = rate + '%';
+        const successRateEl = this.$('#success-rate');
+        if (successRateEl) successRateEl.textContent = rate + '%';
     }
 
     async loadHistory() {
         try {
-            const response = await fetch('/api/scheduler/history?limit=50');
-            const data = await response.json();
+            const data = await this.apiGet('/api/scheduler/history?limit=50');
             this.history = data.history || [];
             this.renderHistory();
         } catch (error) {
@@ -349,7 +461,8 @@ export class SchedulerSection {
     }
 
     renderHistory() {
-        const list = document.getElementById('history-list');
+        const list = this.$('#history-list');
+        if (!list) return;
 
         if (this.history.length === 0) {
             list.innerHTML = '<div class="empty-state">Aucune exécution dans l\'historique</div>';
@@ -362,9 +475,9 @@ export class SchedulerSection {
                     ${entry.status === 'success' ? '✅' : entry.status === 'failed' ? '❌' : '⏳'}
                 </div>
                 <div class="entry-content">
-                    <div class="entry-task">${entry.task_name}</div>
-                    <div class="entry-time">${new Date(entry.executed_at).toLocaleString('fr-FR')}</div>
-                    ${entry.error ? `<div class="entry-error">${entry.error}</div>` : ''}
+                    <div class="entry-task">${this.escapeHtml(entry.task_name)}</div>
+                    <div class="entry-time">${this.formatDate(entry.executed_at)}</div>
+                    ${entry.error ? `<div class="entry-error">${this.escapeHtml(entry.error)}</div>` : ''}
                 </div>
                 <div class="entry-duration">
                     ${entry.duration ? (entry.duration / 1000).toFixed(1) + 's' : '--'}
@@ -375,70 +488,82 @@ export class SchedulerSection {
 
     setupEventListeners() {
         // Add new task
-        document.getElementById('add-task-btn')?.addEventListener('click', () => {
+        this.$('#add-task-btn')?.addEventListener('click', () => {
             this.showModal();
         });
 
         // Toggle scheduler
-        document.getElementById('toggle-scheduler')?.addEventListener('click', () => {
+        this.$('#toggle-scheduler')?.addEventListener('click', () => {
             this.toggleScheduler();
         });
 
         // Close modal
-        document.getElementById('close-modal')?.addEventListener('click', () => {
+        this.$('#close-modal')?.addEventListener('click', () => {
             this.hideModal();
         });
 
-        document.getElementById('cancel-task')?.addEventListener('click', () => {
+        this.$('#cancel-task')?.addEventListener('click', () => {
             this.hideModal();
         });
 
         // Schedule type change
-        document.getElementById('schedule-type')?.addEventListener('change', (e) => {
+        this.$('#schedule-type')?.addEventListener('change', (e) => {
             this.updateScheduleFields(e.target.value);
         });
 
         // Tasks filter
-        document.getElementById('tasks-filter')?.addEventListener('change', () => {
+        this.$('#tasks-filter')?.addEventListener('change', () => {
             this.renderTasks();
         });
 
         // Refresh history
-        document.getElementById('refresh-history')?.addEventListener('click', () => {
+        this.$('#refresh-history')?.addEventListener('click', () => {
             this.loadHistory();
         });
 
         // Task form submission
-        document.getElementById('task-form')?.addEventListener('submit', (e) => {
+        this.$('#task-form')?.addEventListener('submit', (e) => {
             e.preventDefault();
             this.saveTask();
         });
 
-        // Task actions
-        this.container.addEventListener('click', (e) => {
-            const action = e.target.closest('[data-action]');
-            if (action) {
-                const card = action.closest('.task-card');
-                const taskId = card?.dataset.taskId;
-                
-                switch (action.dataset.action) {
-                    case 'edit':
-                        this.editTask(taskId);
-                        break;
-                    case 'pause':
-                        this.pauseTask(taskId);
-                        break;
-                    case 'resume':
-                        this.resumeTask(taskId);
-                        break;
-                    case 'run-now':
-                        this.runTaskNow(taskId);
-                        break;
-                    case 'delete':
-                        this.deleteTask(taskId);
-                        break;
-                }
+        // Task actions using delegate
+        this.delegate('click', '[data-action]', (e, target) => {
+            const card = target.closest('.task-card');
+            const taskId = card?.dataset.taskId;
+            
+            switch (target.dataset.action) {
+                case 'edit':
+                    this.editTask(taskId);
+                    break;
+                case 'pause':
+                    this.pauseTask(taskId);
+                    break;
+                case 'resume':
+                    this.resumeTask(taskId);
+                    break;
+                case 'run-now':
+                    this.runTaskNow(taskId);
+                    break;
+                case 'delete':
+                    this.deleteTask(taskId);
+                    break;
             }
+        });
+
+        // Batch checkout button
+        this.$('#batch-checkout-btn')?.addEventListener('click', () => {
+            this.openBatchModal();
+        });
+        
+        // Refresh queue button
+        this.$('#refresh-queue-btn')?.addEventListener('click', () => {
+            this.loadQueue();
+        });
+        
+        // Toggle live view
+        this.$('#toggle-live-view')?.addEventListener('click', () => {
+            this.toggleLiveView();
         });
 
         // Load site configs for dropdown
@@ -447,9 +572,8 @@ export class SchedulerSection {
 
     async loadSiteConfigs() {
         try {
-            const response = await fetch('/api/sites');
-            const data = await response.json();
-            const select = document.getElementById('site-config-select');
+            const data = await this.apiGet('/api/sites');
+            const select = this.$('#site-config-select');
             
             (data.sites || []).forEach(site => {
                 const option = document.createElement('option');
@@ -473,9 +597,9 @@ export class SchedulerSection {
     }
 
     showModal(task = null) {
-        const modal = document.getElementById('task-modal');
-        const form = document.getElementById('task-form');
-        const title = document.getElementById('modal-title');
+        const modal = this.$('#task-modal');
+        const form = this.$('#task-form');
+        const title = this.$('#modal-title');
 
         form.reset();
         
@@ -505,11 +629,11 @@ export class SchedulerSection {
     }
 
     hideModal() {
-        document.getElementById('task-modal').classList.add('hidden');
+        this.$('#task-modal').classList.add('hidden');
     }
 
     async saveTask() {
-        const form = document.getElementById('task-form');
+        const form = this.$('#task-form');
         const formData = new FormData(form);
         const taskId = form.dataset.taskId;
 
@@ -530,7 +654,7 @@ export class SchedulerSection {
             try {
                 task.params = JSON.parse(task.params);
             } catch (e) {
-                this.showToast('Paramètres JSON invalides', 'error');
+                this.showToastError('Paramètres JSON invalides');
                 return;
             }
         }
@@ -539,20 +663,18 @@ export class SchedulerSection {
             const url = taskId ? `/api/scheduler/tasks/${taskId}` : '/api/scheduler/tasks';
             const method = taskId ? 'PUT' : 'POST';
 
-            const response = await fetch(url, {
-                method,
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(task)
-            });
-
-            if (response.ok) {
-                this.hideModal();
-                await this.loadTasks();
-                this.showToast(taskId ? 'Tâche modifiée' : 'Tâche créée', 'success');
+            if (method === 'PUT') {
+                await this.apiPut(url, task);
+            } else {
+                await this.apiPost(url, task);
             }
+
+            this.hideModal();
+            await this.loadTasks();
+            this.showSuccess(taskId ? 'Tâche modifiée' : 'Tâche créée');
         } catch (error) {
             console.error('Erreur sauvegarde tâche:', error);
-            this.showToast('Erreur sauvegarde', 'error');
+            this.showToastError('Erreur sauvegarde');
         }
     }
 
@@ -573,16 +695,9 @@ export class SchedulerSection {
 
     async updateTaskStatus(taskId, update) {
         try {
-            const response = await fetch(`/api/scheduler/tasks/${taskId}`, {
-                method: 'PATCH',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(update)
-            });
-
-            if (response.ok) {
-                await this.loadTasks();
-                this.showToast('Tâche mise à jour', 'success');
-            }
+            await this.apiPost(`/api/scheduler/tasks/${taskId}`, update);
+            await this.loadTasks();
+            this.showSuccess('Tâche mise à jour');
         } catch (error) {
             console.error('Erreur mise à jour tâche:', error);
         }
@@ -592,17 +707,12 @@ export class SchedulerSection {
         if (!confirm('Exécuter cette tâche maintenant ?')) return;
 
         try {
-            const response = await fetch(`/api/scheduler/tasks/${taskId}/run`, {
-                method: 'POST'
-            });
-
-            if (response.ok) {
-                this.showToast('Tâche lancée', 'success');
-                setTimeout(() => this.loadHistory(), 2000);
-            }
+            await this.apiPost(`/api/scheduler/tasks/${taskId}/run`);
+            this.showSuccess('Tâche lancée');
+            setTimeout(() => this.loadHistory(), 2000);
         } catch (error) {
             console.error('Erreur exécution tâche:', error);
-            this.showToast('Erreur exécution', 'error');
+            this.showToastError('Erreur exécution');
         }
     }
 
@@ -610,14 +720,9 @@ export class SchedulerSection {
         if (!confirm('Supprimer cette tâche ?')) return;
 
         try {
-            const response = await fetch(`/api/scheduler/tasks/${taskId}`, {
-                method: 'DELETE'
-            });
-
-            if (response.ok) {
-                await this.loadTasks();
-                this.showToast('Tâche supprimée', 'success');
-            }
+            await this.apiDelete(`/api/scheduler/tasks/${taskId}`);
+            await this.loadTasks();
+            this.showSuccess('Tâche supprimée');
         } catch (error) {
             console.error('Erreur suppression tâche:', error);
         }
@@ -627,35 +732,329 @@ export class SchedulerSection {
         const isActive = this.config.active;
 
         try {
-            const response = await fetch('/api/scheduler/toggle', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ active: !isActive })
-            });
-
-            if (response.ok) {
-                this.config.active = !isActive;
-                this.updateSchedulerStatus();
-                this.showToast(`Scheduler ${isActive ? 'désactivé' : 'activé'}`, 'success');
-            }
+            await this.apiPost('/api/scheduler/toggle', { active: !isActive });
+            this.config.active = !isActive;
+            this.updateSchedulerStatus();
+            this.showSuccess(`Scheduler ${isActive ? 'désactivé' : 'activé'}`);
         } catch (error) {
             console.error('Erreur toggle scheduler:', error);
         }
     }
 
-    startAutoRefresh() {
-        this.refreshInterval = setInterval(() => {
-            this.loadTasks();
-        }, 30000);
+    // ========== VISUAL QUEUE ==========
+    
+    async loadQueue() {
+        try {
+            const data = await this.apiGet('/api/queue');
+            this.queue = data.queue || [];
+            this.renderQueue();
+            this.updateQueueStats();
+        } catch (error) {
+            // Simuler une queue pour démo
+            this.queue = [];
+            this.renderQueue();
+        }
+    }
+    
+    renderQueue() {
+        const container = this.$('#visual-queue');
+        if (!container) return;
+        
+        if (this.queue.length === 0) {
+            container.innerHTML = '<div class="empty-state">Aucun élément en queue</div>';
+            return;
+        }
+        
+        const priorityIcons = {
+            'critical': '🔴',
+            'high': '🟠',
+            'normal': '⚪',
+            'low': '🔵'
+        };
+        
+        container.innerHTML = this.queue.map((item, idx) => `
+            <div class="queue-item" draggable="true" data-queue-id="${item.id}" data-index="${idx}"
+                 style="display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem; background: var(--bg-secondary); border-radius: 8px; margin-bottom: 0.5rem; cursor: move;">
+                <span style="cursor: grab;">⋮⋮</span>
+                <span style="font-size: 1.2rem;">${priorityIcons[item.priority] || '⚪'}</span>
+                <div style="flex: 1;">
+                    <div style="font-weight: 500;">${this.escapeHtml(item.name || item.url || 'Checkout #' + item.id)}</div>
+                    <div style="font-size: 0.8rem; color: var(--text-secondary);">
+                        Ajouté: ${item.added_at ? this.formatDate(item.added_at) : 'N/A'}
+                    </div>
+                </div>
+                <div style="display: flex; gap: 0.25rem;">
+                    <button class="btn-sm btn-secondary" onclick="window.schedulerSection.changeQueuePriority('${item.id}', 'up')">⬆️</button>
+                    <button class="btn-sm btn-secondary" onclick="window.schedulerSection.changeQueuePriority('${item.id}', 'down')">⬇️</button>
+                    <button class="btn-sm btn-danger" onclick="window.schedulerSection.removeFromQueue('${item.id}')">🗑️</button>
+                </div>
+            </div>
+        `).join('');
+        
+        // Setup drag & drop
+        this.setupQueueDragDrop();
+    }
+    
+    setupQueueDragDrop() {
+        const container = this.$('#visual-queue');
+        if (!container) return;
+        
+        let draggedItem = null;
+        
+        container.querySelectorAll('.queue-item').forEach(item => {
+            item.addEventListener('dragstart', (e) => {
+                draggedItem = item;
+                item.style.opacity = '0.5';
+            });
+            
+            item.addEventListener('dragend', (e) => {
+                item.style.opacity = '1';
+                draggedItem = null;
+            });
+            
+            item.addEventListener('dragover', (e) => {
+                e.preventDefault();
+            });
+            
+            item.addEventListener('drop', (e) => {
+                e.preventDefault();
+                if (draggedItem && draggedItem !== item) {
+                    const items = [...container.querySelectorAll('.queue-item')];
+                    const draggedIdx = items.indexOf(draggedItem);
+                    const targetIdx = items.indexOf(item);
+                    
+                    if (draggedIdx < targetIdx) {
+                        item.parentNode.insertBefore(draggedItem, item.nextSibling);
+                    } else {
+                        item.parentNode.insertBefore(draggedItem, item);
+                    }
+                    
+                    this.saveQueueOrder();
+                }
+            });
+        });
+    }
+    
+    async saveQueueOrder() {
+        const container = this.$('#visual-queue');
+        const newOrder = [...container.querySelectorAll('.queue-item')].map((el, idx) => ({
+            id: el.dataset.queueId,
+            position: idx
+        }));
+        
+        try {
+            await this.apiPost('/api/queue/reorder', { order: newOrder });
+            this.showSuccess('Ordre de la queue mis à jour');
+        } catch (error) {
+            console.error('Erreur réorganisation queue:', error);
+        }
+    }
+    
+    async changeQueuePriority(itemId, direction) {
+        // Trouver et déplacer l'élément
+        const idx = this.queue.findIndex(q => q.id === itemId);
+        if (idx === -1) return;
+        
+        const newIdx = direction === 'up' ? Math.max(0, idx - 1) : Math.min(this.queue.length - 1, idx + 1);
+        if (newIdx === idx) return;
+        
+        const item = this.queue.splice(idx, 1)[0];
+        this.queue.splice(newIdx, 0, item);
+        
+        this.renderQueue();
+        await this.saveQueueOrder();
+    }
+    
+    async removeFromQueue(itemId) {
+        try {
+            await this.apiDelete(`/api/queue/${itemId}`);
+            this.queue = this.queue.filter(q => q.id !== itemId);
+            this.renderQueue();
+            this.showSuccess('Élément retiré de la queue');
+        } catch (error) {
+            console.error('Erreur suppression queue:', error);
+        }
+    }
+    
+    updateQueueStats() {
+        const total = this.queue.length;
+        const running = this.queue.filter(q => q.status === 'running').length;
+        
+        const totalEl = this.$('#scheduler-queue-total');
+        const runningEl = this.$('#scheduler-queue-running');
+        const avgWaitEl = this.$('#scheduler-queue-avg-wait');
+        const throughputEl = this.$('#scheduler-queue-throughput');
+        
+        if (totalEl) totalEl.textContent = total;
+        if (runningEl) runningEl.textContent = running;
+        
+        // Calculer temps d'attente moyen (simulation)
+        const avgWait = total > 0 ? Math.round(total * 2.5) : 0;
+        if (avgWaitEl) avgWaitEl.textContent = avgWait > 0 ? `${avgWait}min` : '--';
+        
+        // Calculer débit (basé sur historique)
+        const recentHistory = this.history.filter(h => {
+            const hourAgo = new Date(Date.now() - 3600000);
+            return new Date(h.executed_at) > hourAgo;
+        });
+        if (throughputEl) throughputEl.textContent = recentHistory.length || '--';
     }
 
-    showToast(message, type = 'info') {
-        console.log(`[${type}] ${message}`);
+    // ========== BATCH CHECKOUT ==========
+    
+    openBatchModal() {
+        this.$('#batch-modal')?.classList.remove('hidden');
+    }
+    
+    async runBatchCheckout() {
+        const parallel = parseInt(this.$('#batch-parallel')?.value || '3');
+        const urlsText = this.$('#batch-urls')?.value || '';
+        const priority = this.$('#batch-priority')?.value || 'normal';
+        
+        const urls = urlsText.split('\n').map(u => u.trim()).filter(u => u);
+        
+        if (urls.length === 0) {
+            this.showToastError('Aucune URL spécifiée');
+            return;
+        }
+        
+        try {
+            const data = await this.apiPost('/api/queue/batch', { urls, parallel, priority });
+            
+            if (data.success) {
+                this.$('#batch-modal')?.classList.add('hidden');
+                this.showSuccess(`${urls.length} checkouts ajoutés à la queue`);
+                await this.loadQueue();
+            }
+        } catch (error) {
+            console.error('Erreur batch checkout:', error);
+            this.showToastError('Erreur création batch');
+        }
     }
 
-    destroy() {
-        if (this.refreshInterval) {
-            clearInterval(this.refreshInterval);
+    // ========== LIVE VIEW ==========
+    
+    toggleLiveView() {
+        this.liveActive = !this.liveActive;
+        const status = this.$('#live-status');
+        const btn = this.$('#toggle-live-view');
+        
+        if (this.liveActive) {
+            if (status) status.textContent = '🟢';
+            if (btn) btn.innerHTML = '<span id="live-status">🟢</span> Connecté';
+            this.startLiveView();
+        } else {
+            if (status) status.textContent = '⚪';
+            if (btn) btn.innerHTML = '<span id="live-status">⚪</span> Connecter';
+            this.stopLiveView();
+        }
+    }
+    
+    startLiveView() {
+        // Simuler des mises à jour live
+        this.liveInterval = setInterval(() => {
+            this.updateLiveView();
+        }, 2000);
+    }
+    
+    stopLiveView() {
+        if (this.liveInterval) {
+            clearInterval(this.liveInterval);
+            this.liveInterval = null;
+        }
+    }
+    
+    updateLiveView() {
+        const timeline = this.$('#live-timeline');
+        if (!timeline) return;
+        
+        const steps = [
+            { icon: '🌐', text: 'Chargement page produit', status: 'done' },
+            { icon: '🛒', text: 'Ajout au panier', status: 'done' },
+            { icon: '📝', text: 'Remplissage formulaire', status: 'current' },
+            { icon: '💳', text: 'Paiement', status: 'pending' },
+            { icon: '✅', text: 'Confirmation', status: 'pending' }
+        ];
+        
+        timeline.innerHTML = steps.map(step => `
+            <div style="display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem; 
+                        ${step.status === 'current' ? 'background: var(--primary-color); color: white; border-radius: 4px;' : ''}
+                        ${step.status === 'pending' ? 'opacity: 0.5;' : ''}">
+                <span>${step.icon}</span>
+                <span>${step.text}</span>
+                ${step.status === 'done' ? '<span style="margin-left: auto;">✓</span>' : ''}
+                ${step.status === 'current' ? '<span style="margin-left: auto;" class="pulse">●</span>' : ''}
+            </div>
+        `).join('');
+    }
+
+    // ========== WAIT MONITOR ==========
+    
+    async loadWaitMonitor() {
+        try {
+            const data = await this.apiGet('/api/scheduler/waits');
+            this.waits = data.waits || [];
+            this.renderWaitMonitor();
+        } catch (error) {
+            this.waits = [];
+            this.renderWaitMonitor();
+        }
+    }
+    
+    renderWaitMonitor() {
+        const container = this.$('#wait-monitor');
+        if (!container) return;
+        
+        if (!this.waits || this.waits.length === 0) {
+            container.innerHTML = '<div class="empty-state">Aucune attente active</div>';
+            return;
+        }
+        
+        container.innerHTML = this.waits.map(wait => {
+            const now = Date.now();
+            const targetTime = new Date(wait.target_time).getTime();
+            const remaining = Math.max(0, targetTime - now);
+            const progress = wait.started_at 
+                ? ((now - new Date(wait.started_at).getTime()) / (targetTime - new Date(wait.started_at).getTime())) * 100
+                : 0;
+            
+            return `
+                <div style="padding: 0.75rem; background: var(--bg-secondary); border-radius: 8px;">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                        <span style="font-weight: 500;">${this.escapeHtml(wait.name || 'Attente')}</span>
+                        <span style="color: var(--text-secondary);">${this.formatRemaining(remaining)}</span>
+                    </div>
+                    <div style="height: 6px; background: var(--border-color); border-radius: 3px; overflow: hidden;">
+                        <div style="height: 100%; width: ${Math.min(progress, 100)}%; background: var(--primary-color); transition: width 1s;"></div>
+                    </div>
+                    <div style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 0.25rem;">
+                        Cible: ${this.formatDate(wait.target_time)}
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+    
+    formatRemaining(ms) {
+        if (ms <= 0) return 'Maintenant';
+        
+        const seconds = Math.floor(ms / 1000);
+        const minutes = Math.floor(seconds / 60);
+        const hours = Math.floor(minutes / 60);
+        
+        if (hours > 0) return `${hours}h ${minutes % 60}m`;
+        if (minutes > 0) return `${minutes}m ${seconds % 60}s`;
+        return `${seconds}s`;
+    }
+    
+    updateWaitMonitor() {
+        // Mettre à jour les compteurs d'attente
+        this.renderWaitMonitor();
+    }
+
+    onDestroy() {
+        if (this.liveInterval) {
+            clearInterval(this.liveInterval);
         }
     }
 }

@@ -1,0 +1,22 @@
+{
+  "name": "addon-errors",
+  "version": "1.0.0",
+  "description": "Analyse d'erreurs : patterns, suggestions de fix, timeline, grouping",
+  "author": "Camoufox Team",
+  "category": "debug",
+  "priority": 90,
+  "enabled": true,
+  "dependencies": [],
+  "hooks": [
+    "on_checkout_failed",
+    "on_error"
+  ],
+  "api_routes": [
+    "/api/errors/*"
+  ],
+  "settings": {
+    "retention_days": 30,
+    "auto_categorize": true,
+    "suggest_fixes": true
+  }
+}

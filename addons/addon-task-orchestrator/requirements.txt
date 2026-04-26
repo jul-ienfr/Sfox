@@ -1,0 +1,8 @@
+# Task Orchestrator Addon Requirements
+# Python 3.8+
+
+# Core dependencies - all standard library
+# No external dependencies required for basic functionality
+
+# Optional dependencies for enhanced features
+typing-extensions>=4.0.0  # Enhanced typing support

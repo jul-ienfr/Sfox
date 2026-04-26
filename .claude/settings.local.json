@@ -1,0 +1,32 @@
+{
+  "permissions": {
+    "allow": [
+      "WebFetch(domain:isdf.ensany.com)",
+      "Bash(python scripts/cli.py lint:*)",
+      "Bash(set PYTHONPATH=\\\\192.168.31.101PartageCODESwiftfox)",
+      "Bash(cd:*)",
+      "Bash(PYTHONPATH=\"//192.168.31.101/Partage/CODE/Swiftfox\" python:*)",
+      "Bash(PYTHONPATH=\"//192.168.31.101/Partage/CODE/Swiftfox\" python scripts/lint_config.py:*)",
+      "Bash(PYTHONPATH=\"//192.168.31.101/Partage/CODE/Swiftfox\" python scripts/validate_selectors.py:*)",
+      "Bash(PYTHONPATH=\"//192.168.31.101/Partage/CODE/Swiftfox\" python -m unittest:*)",
+      "Bash(PYTHONPATH=\"//192.168.31.101/Partage/CODE/Swiftfox\" PYTHONIOENCODING=utf-8 python:*)",
+      "Bash(PYTHONPATH=\"//192.168.31.101/Partage/CODE/Swiftfox\" PYTHONIOENCODING=utf-8 python -m unittest:*)",
+      "Bash(PYTHONPATH=\"//192.168.31.101/Partage/CODE/Swiftfox\" PYTHONIOENCODING=utf-8 python -m unittest discover -s tests -p \"test_*.py\")",
+      "Bash(python -m pytest tests/ -x -q --tb=short)",
+      "Bash(ls:*)",
+      "Bash(curl:*)",
+      "Bash(grep:*)",
+      "Bash(python:*)",
+      "Bash(python3 -m py_compile:*)",
+      "Bash(python3:*)",
+      "Bash(find:*)",
+      "Bash(while read file)",
+      "Bash(do python3 -m py_compile \"$file\")",
+      "Read(//tmp/**)",
+      "Bash(/mnt/c/Users/julie/AppData/Local/Programs/Python/Python312/python.exe -c \"import py_compile; py_compile.compile\\(''addons/addon-card-checker/real_test_executor.py'', doraise=True\\); print\\(''OK - syntax valid''\\)\")",
+      "Bash(test:*)",
+      "Bash(git check-ignore:*)",
+      "Bash(pip install:*)"
+    ]
+  }
+}

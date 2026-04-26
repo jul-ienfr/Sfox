@@ -18,109 +18,82 @@ from datetime import datetime, timedelta
 from typing import Dict, Any, List, Optional
 from dataclasses import dataclass, field, asdict
 
-_ADDON_DIR = Path(__file__).resolve().parent
-_BASE_DIR = _ADDON_DIR.parent.parent
-_DATA_DIR = _BASE_DIR / "data"
+# Utilisation des utilitaires communs
+from addons.common import get_addon_paths, load_json_file, save_json_file, setup_logger
+
+_paths = get_addon_paths(__file__)
+_ADDON_DIR = _paths["addon_dir"]
+_BASE_DIR = _paths["base_dir"]
+_DATA_DIR = _paths["data_dir"]
 _GAMIFICATION_PATH = _DATA_DIR / "gamification_data.json"
 _METRICS_PATH = _DATA_DIR / "addon_monitoring_metrics.json"
+_logger = setup_logger("addon-gamification")
+_CONFIG_PATH = _DATA_DIR / "addon_gamification_config.json"
 
-# Définitions des badges
-BADGES = {
-    "first_success": {
-        "id": "first_success",
-        "name": "Premier Succès",
-        "description": "Compléter votre premier checkout avec succès",
-        "icon": "🎯",
-        "xp": 100,
-        "rarity": "common"
-    },
-    "streak_3": {
-        "id": "streak_3",
-        "name": "En Feu",
-        "description": "3 succès consécutifs",
-        "icon": "🔥",
-        "xp": 150,
-        "rarity": "common"
-    },
-    "streak_10": {
-        "id": "streak_10",
-        "name": "Inarrêtable",
-        "description": "10 succès consécutifs",
-        "icon": "⚡",
-        "xp": 500,
-        "rarity": "rare"
-    },
-    "century": {
-        "id": "century",
-        "name": "Centurion",
-        "description": "100 checkouts complétés",
-        "icon": "💯",
-        "xp": 1000,
-        "rarity": "rare"
-    },
-    "perfectionist": {
-        "id": "perfectionist",
-        "name": "Perfectionniste",
-        "description": "Taux de succès > 90% (min 50 runs)",
-        "icon": "🏆",
-        "xp": 2000,
-        "rarity": "epic"
-    },
-    "speed_demon": {
-        "id": "speed_demon",
-        "name": "Speed Demon",
-        "description": "Checkout en moins de 30 secondes",
-        "icon": "🚀",
-        "xp": 300,
-        "rarity": "uncommon"
-    },
-    "night_owl": {
-        "id": "night_owl",
-        "name": "Noctambule",
-        "description": "Succès entre minuit et 5h",
-        "icon": "🦉",
-        "xp": 200,
-        "rarity": "uncommon"
-    },
-    "early_bird": {
-        "id": "early_bird",
-        "name": "Lève-tôt",
-        "description": "Succès entre 5h et 7h",
-        "icon": "🐦",
-        "xp": 200,
-        "rarity": "uncommon"
-    },
-    "multi_profile": {
-        "id": "multi_profile",
-        "name": "Maître des Profils",
-        "description": "Utiliser 5 profils différents",
-        "icon": "👥",
-        "xp": 400,
-        "rarity": "uncommon"
-    },
-    "legendary": {
-        "id": "legendary",
-        "name": "Légendaire",
-        "description": "1000 succès au total",
-        "icon": "👑",
-        "xp": 10000,
-        "rarity": "legendary"
+# Configuration par défaut (chargée depuis fichier si disponible)
+_gamification_config: Dict[str, Any] = {}
+
+# Définitions par défaut des badges (peuvent être surchargées par config)
+BADGES = {}
+
+# Niveaux par défaut
+LEVELS = []
+
+
+def _load_gamification_config():
+    """Charge la configuration de gamification depuis le fichier JSON."""
+    global _gamification_config, BADGES, LEVELS
+    
+    # Valeurs par défaut
+    default_config = {
+        "xp_per_success": 100,
+        "xp_per_failure": 10,
+        "xp_per_level": 1000,
+        "speed_bonus_threshold_seconds": 60,
+        "speed_bonus_multiplier": 1.5,
+        "badges": {
+            "first_success": {"id": "first_success", "name": "Premier Succès", "icon": "🎯", "xp": 100, "rarity": "common"},
+            "streak_3": {"id": "streak_3", "name": "En Feu", "icon": "🔥", "xp": 150, "rarity": "common"},
+            "streak_10": {"id": "streak_10", "name": "Inarrêtable", "icon": "⚡", "xp": 500, "rarity": "rare"},
+            "century": {"id": "century", "name": "Centurion", "icon": "💯", "xp": 1000, "rarity": "rare"},
+            "perfectionist": {"id": "perfectionist", "name": "Perfectionniste", "icon": "🏆", "xp": 2000, "rarity": "epic"},
+            "speed_demon": {"id": "speed_demon", "name": "Speed Demon", "icon": "🚀", "xp": 300, "rarity": "uncommon"},
+            "legendary": {"id": "legendary", "name": "Légendaire", "icon": "👑", "xp": 10000, "rarity": "legendary"}
+        },
+        "levels": [
+            {"level": 1, "name": "Débutant", "xp_required": 0},
+            {"level": 2, "name": "Apprenti", "xp_required": 100},
+            {"level": 3, "name": "Expert", "xp_required": 1000},
+            {"level": 5, "name": "Maître", "xp_required": 5000},
+            {"level": 10, "name": "Légende", "xp_required": 15000}
+        ],
+        "badge_thresholds": {
+            "streak_3": 3,
+            "streak_10": 10,
+            "century": 100,
+            "legendary": 1000
+        }
     }
-}
-
-# Niveaux
-LEVELS = [
-    {"level": 1, "name": "Débutant", "xp_required": 0},
-    {"level": 2, "name": "Apprenti", "xp_required": 100},
-    {"level": 3, "name": "Initié", "xp_required": 300},
-    {"level": 4, "name": "Confirmé", "xp_required": 600},
-    {"level": 5, "name": "Expert", "xp_required": 1000},
-    {"level": 6, "name": "Maître", "xp_required": 2000},
-    {"level": 7, "name": "Grand Maître", "xp_required": 4000},
-    {"level": 8, "name": "Champion", "xp_required": 7000},
-    {"level": 9, "name": "Légende", "xp_required": 10000},
-    {"level": 10, "name": "Mythique", "xp_required": 15000}
-]
+    
+    _gamification_config = default_config.copy()
+    
+    if _CONFIG_PATH.exists():
+        try:
+            with open(_CONFIG_PATH, "r", encoding="utf-8") as f:
+                loaded = json.load(f)
+                # Fusion profonde
+                for key, value in loaded.items():
+                    if isinstance(value, dict) and key in _gamification_config:
+                        _gamification_config[key].update(value)
+                    else:
+                        _gamification_config[key] = value
+        except Exception as e:
+            import logging
+            logging.getLogger("addon-gamification").warning(f"Erreur chargement config: {e}")
+    
+    # Mettre à jour les variables globales
+    BADGES = _gamification_config.get("badges", {})
+    LEVELS = _gamification_config.get("levels", [])
 
 # État du joueur
 _player_data: Dict[str, Any] = {
@@ -141,13 +114,18 @@ _player_data: Dict[str, Any] = {
 def _load_data():
     """Charge les données de gamification."""
     global _player_data
+    
+    # D'abord charger la configuration
+    _load_gamification_config()
+    
     if _GAMIFICATION_PATH.exists():
         try:
             with open(_GAMIFICATION_PATH, "r", encoding="utf-8") as f:
                 loaded = json.load(f)
                 _player_data.update(loaded)
-        except Exception:
-            pass
+        except Exception as e:
+            import logging
+            logging.getLogger("addon-gamification").warning(f"Erreur chargement données: {e}")
 
 
 def _save_data():
@@ -339,39 +317,102 @@ def get_badges() -> Dict[str, Any]:
 
 def get_leaderboard(period: str = "all") -> Dict[str, Any]:
     """
-    Retourne le leaderboard (simulé pour single-player).
-    En production, ceci lirait depuis une base de données multi-utilisateurs.
+    Retourne le leaderboard basé sur les vraies données des profils.
+    Calcule le score de chaque profil à partir de l'historique des runs.
     """
     _load_data()
     
-    # Simuler d'autres joueurs
-    fake_players = [
-        {"name": "SpeedMaster", "xp": 15000, "level": 10, "badges": 8},
-        {"name": "CheckoutKing", "xp": 12000, "level": 9, "badges": 7},
-        {"name": "ProGamer", "xp": 8000, "level": 8, "badges": 6},
-        {"name": "NightHawk", "xp": 5000, "level": 6, "badges": 5},
-    ]
+    # Charger les métriques de monitoring pour avoir l'historique des runs
+    metrics_file = _DATA_DIR / "addon_monitoring_metrics.json"
+    runs = []
+    if metrics_file.exists():
+        try:
+            with open(metrics_file, "r", encoding="utf-8") as f:
+                metrics = json.load(f)
+                runs = metrics.get("runs", [])
+        except Exception:
+            pass
     
-    # Ajouter le joueur actuel
-    current_player = {
-        "name": "Vous",
-        "xp": _player_data.get("xp", 0),
-        "level": _player_data.get("level", 1),
-        "badges": len(_player_data.get("badges", [])),
-        "is_current_user": True
-    }
+    # Calculer les scores par profil
+    profile_scores = {}
+    for run in runs:
+        profile_name = run.get("profile", "unknown")
+        if profile_name not in profile_scores:
+            profile_scores[profile_name] = {
+                "name": profile_name,
+                "success_count": 0,
+                "failure_count": 0,
+                "total_runs": 0,
+                "xp": 0,
+            }
+        
+        profile_scores[profile_name]["total_runs"] += 1
+        
+        status = run.get("status", "")
+        if status == "success":
+            profile_scores[profile_name]["success_count"] += 1
+            # XP: 100 par succès + bonus vitesse
+            duration = run.get("duration_seconds", 60)
+            speed_bonus = max(0, 50 - int(duration / 2))  # Bonus si rapide
+            profile_scores[profile_name]["xp"] += 100 + speed_bonus
+        else:
+            profile_scores[profile_name]["failure_count"] += 1
+            # XP: 10 par tentative (même échouée)
+            profile_scores[profile_name]["xp"] += 10
     
-    all_players = fake_players + [current_player]
-    all_players.sort(key=lambda x: x["xp"], reverse=True)
+    # Convertir en liste de joueurs
+    players = []
+    for profile_name, data in profile_scores.items():
+        xp = data["xp"]
+        level = 1 + int(xp / 1000)  # 1000 XP par niveau
+        
+        # Calculer les badges gagnés (basé sur succès et streaks)
+        badges_count = 0
+        if data["success_count"] >= 1:
+            badges_count += 1  # Premier succès
+        if data["success_count"] >= 10:
+            badges_count += 1  # 10 succès
+        if data["success_count"] >= 50:
+            badges_count += 1  # 50 succès
+        if data["total_runs"] >= 100:
+            badges_count += 1  # 100 runs
+        
+        players.append({
+            "name": profile_name,
+            "xp": xp,
+            "level": level,
+            "badges": badges_count,
+            "success_count": data["success_count"],
+            "total_runs": data["total_runs"],
+            "success_rate": round(data["success_count"] / max(data["total_runs"], 1) * 100, 1),
+            "is_current_user": profile_name == _player_data.get("current_profile", "")
+        })
+    
+    # Si aucun profil trouvé, ajouter l'utilisateur actuel
+    if not players:
+        players.append({
+            "name": "Vous",
+            "xp": _player_data.get("xp", 0),
+            "level": _player_data.get("level", 1),
+            "badges": len(_player_data.get("badges", [])),
+            "success_count": 0,
+            "total_runs": 0,
+            "success_rate": 0,
+            "is_current_user": True
+        })
+    
+    # Trier par XP décroissant
+    players.sort(key=lambda x: x["xp"], reverse=True)
     
     # Ajouter les rangs
-    for i, player in enumerate(all_players):
+    for i, player in enumerate(players):
         player["rank"] = i + 1
     
     return {
         "period": period,
-        "leaderboard": all_players,
-        "your_rank": next((p["rank"] for p in all_players if p.get("is_current_user")), None)
+        "leaderboard": players,
+        "total_players": len(players),
+        "your_rank": next((p["rank"] for p in players if p.get("is_current_user")), len(players))
     }
 
 

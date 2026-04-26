@@ -1,0 +1,27 @@
+{
+  "timestamp": "2026-02-26T13:45:37.776Z",
+  "action_mode": "execute",
+  "auto_mode": true,
+  "detected_stack": [
+    "Python"
+  ],
+  "skills_count": 41,
+  "matched_skills": [
+    "utils-oneshot",
+    "python-best-practices"
+  ],
+  "newly_installed": [],
+  "needs_inline_fallback": [],
+  "uncovered_remaining": [],
+  "stale_skills": [],
+  "plugins": [
+    "claude-plugins-official"
+  ],
+  "assertions": {
+    "A1": "PASS",
+    "A2": "PASS",
+    "A3": "PASS",
+    "A4": "PASS"
+  },
+  "b3_search_attempted": true
+}

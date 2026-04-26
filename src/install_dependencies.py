@@ -36,6 +36,7 @@ PIP_PACKAGES = [
     ("pytesseract", "pytesseract"),
     ("PIL", "Pillow"),
     ("requests", "requests"),
+    ("flask", "flask"),
 ]
 
 

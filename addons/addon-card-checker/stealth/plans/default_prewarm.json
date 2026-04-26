@@ -1,0 +1,46 @@
+{
+  "name": "default_prewarm",
+  "version": "1.0.0",
+  "description": "Plan de prewarm standard - visite homepage et browse naturel",
+  "prewarm_steps": [
+    {
+      "action": "visit",
+      "url": "{{homepage_url}}",
+      "wait_min_ms": 2000,
+      "wait_max_ms": 4000,
+      "description": "Visite de la page d'accueil"
+    },
+    {
+      "action": "mouse_random",
+      "count": 4,
+      "description": "Mouvements souris naturels"
+    },
+    {
+      "action": "scroll",
+      "count": 3,
+      "description": "Scroll exploratoire"
+    },
+    {
+      "action": "wait",
+      "min_ms": 1000,
+      "max_ms": 2500,
+      "description": "Pause lecture"
+    },
+    {
+      "action": "browse",
+      "description": "Navigation simulée"
+    },
+    {
+      "action": "wait",
+      "min_ms": 500,
+      "max_ms": 1500,
+      "description": "Pause finale avant checkout"
+    }
+  ],
+  "variables": {
+    "homepage_url": {
+      "description": "URL de la page d'accueil du site",
+      "required": true
+    }
+  }
+}

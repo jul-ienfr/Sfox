@@ -63,14 +63,34 @@ def _try_ai(func_name: str, *args, **kwargs):
         return None
 
 
+# ========== BROWSER USE (graceful degradation) ==========
+def _try_browser_use(func_name: str, *args, **kwargs):
+    """Try Browser Use, return None if unavailable. Never blocks recording."""
+    try:
+        from addons_loader import addons_loader
+        bu = addons_loader.get_addon("browser-use")
+        if not bu or not bu.get("module"):
+            return None
+        module = bu["module"]
+        if hasattr(module, "_is_available") and not module._is_available():
+            return None
+        func = getattr(module, func_name, None)
+        if not func:
+            return None
+        return func(*args, **kwargs)
+    except Exception:
+        return None
+
+
 # ========== CONFIGURATION ==========
 RECORDINGS_DIR = BASE_DIR / "recordings"
 LIEN_FILE = BASE_DIR / "lien.txt"
 URLS_FILE = DATA_DIR / "urls.txt"
 
-# Chemins vers les navigateurs Chromium
+# Chemins vers les navigateurs locaux (Navigateur/)
 CHROMIUM_STANDARD_PATH = BASE_DIR / "Navigateur" / "Chromium" / "chrome.exe"  # Chromium standard (capture fiable)
-CHROMIUM_FINGERPRINT_PATH = BASE_DIR / "Navigateur" / "fingerprint-chromium_142.0.7444.175-1.1_windows_x64" / "chrome.exe"  # fingerprint-chromium (anti-détection)
+CHROMIUM_FINGERPRINT_PATH = BASE_DIR / "Navigateur" / "fingerprint-chromium" / "chrome.exe"  # fingerprint-chromium (anti-détection)
+CAMOUFOX_LOCAL_PATH = BASE_DIR / "Navigateur" / "Camoufox" / "camoufox.exe"  # Camoufox anti-détection (Firefox)
 
 # Alias pour compatibilité (utilisé par l'ancien code)
 CHROMIUM_PATH = CHROMIUM_FINGERPRINT_PATH
@@ -1411,6 +1431,10 @@ class SiteRecorder:
             # Camoufox bloque le redimensionnement après lancement,
             # donc on doit passer la taille via le paramètre window=
             camoufox_kw["window"] = (geo_w, geo_h)
+
+        # ===== Binaire local (Navigateur/Camoufox/) =====
+        if CAMOUFOX_LOCAL_PATH.exists():
+            camoufox_kw["executable_path"] = str(CAMOUFOX_LOCAL_PATH)
 
         # ===== Lancement =====
         self._camoufox = Camoufox(**{k: v for k, v in camoufox_kw.items() if v is not None})
@@ -2766,7 +2790,19 @@ def main():
                         choices=["camoufox", "chromium", "chromium-fp", "nodriver"],
                         help="Type de navigateur")
     parser.add_argument("--device-key", type=str, default=None, help="Clé device du profil")
+    parser.add_argument("--auto-explore", action="store_true", default=False,
+                        help="Utilise Browser Use pour générer un draft de config automatiquement")
     args = parser.parse_args()
+
+    # Auto-explore via Browser Use (optionnel)
+    if getattr(args, "auto_explore", False):
+        result = _try_browser_use("browser_use_explore_site", args.url or "")
+        if result and not result.get("error"):
+            print(f"  [Browser Use] Draft généré : {len(result.get('steps', []))} steps")
+            print("  [Browser Use] Ouvre le recorder en mode correction...")
+        elif result and result.get("error"):
+            print(f"  [Browser Use] Non disponible : {result['error']}")
+            print("  [Browser Use] Démarrage en mode enregistrement manuel...")
 
     # Mode non-interactif : arguments CLI fournis (lancé depuis le dashboard)
     if args.url and args.browser:

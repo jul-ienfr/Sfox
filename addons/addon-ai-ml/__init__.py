@@ -14,6 +14,7 @@ Note: Utilise des modèles simples sans dépendances lourdes (sklearn optionnel)
 """
 
 import json
+import logging
 import math
 import random
 from pathlib import Path
@@ -21,11 +22,19 @@ from datetime import datetime, timedelta
 from typing import Dict, Any, List, Optional, Tuple
 from collections import defaultdict
 
-_ADDON_DIR = Path(__file__).resolve().parent
+# Utilisation des utilitaires communs
+from addons.common import get_addon_paths, load_config, save_config, setup_logger
+
+_paths = get_addon_paths(__file__)
+_ADDON_DIR = _paths["addon_dir"]
+_BASE_DIR = _paths["base_dir"]
+_DATA_DIR = _paths["data_dir"]
+_logger = setup_logger("addon-ai-ml")
 _BASE_DIR = _ADDON_DIR.parent.parent
 _DATA_DIR = _BASE_DIR / "data"
 _METRICS_PATH = _DATA_DIR / "addon_monitoring_metrics.json"
 _MODEL_PATH = _DATA_DIR / "ai_ml_model.json"
+_logger = logging.getLogger("addon-ai-ml")
 
 # État du modèle
 _model_state: Dict[str, Any] = {
@@ -43,8 +52,8 @@ def _load_metrics() -> Dict:
         try:
             with open(_METRICS_PATH, "r", encoding="utf-8") as f:
                 return json.load(f)
-        except Exception:
-            pass
+        except Exception as e:
+            _logger.warning(f"[ai-ml] Erreur chargement métriques: {e}")
     return {"runs": [], "success_count": 0, "failure_count": 0}
 
 
@@ -55,8 +64,9 @@ def _load_model() -> Dict:
         try:
             with open(_MODEL_PATH, "r", encoding="utf-8") as f:
                 _model_state = json.load(f)
-        except Exception:
-            pass
+                _logger.debug(f"[ai-ml] Modèle chargé (trained={_model_state.get('trained')})")
+        except Exception as e:
+            _logger.warning(f"[ai-ml] Erreur chargement modèle: {e}")
     return _model_state
 
 

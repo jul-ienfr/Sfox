@@ -71,7 +71,7 @@ def get_base_url(url: str) -> str:
     try:
         parsed = urlparse(url)
         return f"{parsed.scheme}://{parsed.netloc}"
-    except:
+    except Exception:
         return url
 
 

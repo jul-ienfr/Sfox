@@ -10,11 +10,16 @@ import os
 from pathlib import Path
 from typing import Optional, Dict, Any, List
 
-_ADDON_DIR = Path(__file__).resolve().parent
-_BASE_DIR = _ADDON_DIR.parent.parent
-_DATA_DIR = _BASE_DIR / "data"
+# Utilisation des utilitaires communs
+from addons.common import get_addon_paths, load_json_file, save_json_file, setup_logger
+
+_paths = get_addon_paths(__file__)
+_ADDON_DIR = _paths["addon_dir"]
+_BASE_DIR = _paths["base_dir"]
+_DATA_DIR = _paths["data_dir"]
 _CONFIGS_DIR = _BASE_DIR / "site_configs"
 _ADDONS_DIR = _BASE_DIR / "addons"
+_logger = setup_logger("addon-json-editor")
 
 # Dossiers autorisés pour l'édition
 _ALLOWED_DIRS = {

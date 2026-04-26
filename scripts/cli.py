@@ -10,6 +10,7 @@ Sous-commandes :
   checkout    Lancer le checkout (menu interactif)
   backup      Sauvegarde site_configs/ (et optionnellement data/, profiles/)
   diff        Comparer deux site_config (addon-diff)
+  diff-session Comparer une session d'enregistrement vs un site_config (couverture)
   merge       Fusionner base + override (addon-diff) ; --out pour écrire le résultat
   lint        Lint d'une config site (addon-lint)
   validate    Valider les sélecteurs d'une config (option --live pour navigateur)
@@ -100,6 +101,20 @@ def cmd_diff(parser: argparse.ArgumentParser, args: argparse.Namespace) -> int:
     a = [p.old, p.new]
     if p.json:
         a.append("--json")
+    return _run("diff_config_v1.py", a)
+
+
+def cmd_diff_session(parser: argparse.ArgumentParser, args: argparse.Namespace) -> int:
+    parser.add_argument("--session", "-s", required=True, help="Fichier session JSON (output du recorder)")
+    parser.add_argument("--config", "-c", required=True, help="Fichier site_config JSON")
+    parser.add_argument("--suggest", action="store_true", help="Proposer des sélecteurs pour les événements non couverts")
+    parser.add_argument("--json", action="store_true", help="Sortie JSON")
+    p = parser.parse_args(args.unknown)
+    a = ["--session", p.session, "--config", p.config]
+    if p.suggest:
+        a.append("--suggest")
+    if p.json:
+        a.append("--json")
     return _run("diff_config.py", a)
 
 
@@ -161,9 +176,9 @@ def cmd_export(parser: argparse.ArgumentParser, args: argparse.Namespace) -> int
 def main():
     ap = argparse.ArgumentParser(
         prog="python scripts/cli.py",
-        description="CLI unifié : record, generate, checkout, backup, diff, merge, lint, validate, verify-env, export",
+        description="CLI unifié : record, generate, checkout, backup, diff, diff-session, merge, lint, validate, verify-env, export",
     )
-    choices = ["record", "generate", "checkout", "backup", "diff", "merge", "lint", "validate", "verify-env", "export"]
+    choices = ["record", "generate", "checkout", "backup", "diff", "diff-session", "merge", "lint", "validate", "verify-env", "export"]
     ap.add_argument("subcommand", choices=choices, help="Sous-commande")
     ap.add_argument("unknown", nargs=argparse.REMAINDER, default=[], help=argparse.SUPPRESS)
     args, _ = ap.parse_known_args()
@@ -180,6 +195,8 @@ def main():
         return cmd_backup(parser, args)
     if args.subcommand == "diff":
         return cmd_diff(parser, args)
+    if args.subcommand == "diff-session":
+        return cmd_diff_session(parser, args)
     if args.subcommand == "merge":
         return cmd_merge(parser, args)
     if args.subcommand == "lint":

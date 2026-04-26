@@ -8,17 +8,29 @@ import json
 from pathlib import Path
 from typing import Dict, Any, List
 
-_ADDON_DIR = Path(__file__).resolve().parent
-_BASE_DIR = _ADDON_DIR.parent.parent
-_THEMES_DIR = _BASE_DIR / "data" / "themes"
-_PREFS_FILE = _BASE_DIR / "data" / "theme_preferences.json"
+# Utilisation des utilitaires communs
+from addons.common import get_addon_paths, load_json_file, save_json_file, setup_logger
+
+_paths = get_addon_paths(__file__)
+_ADDON_DIR = _paths["addon_dir"]
+_BASE_DIR = _paths["base_dir"]
+_DATA_DIR = _paths["data_dir"]
+_THEMES_DIR = _DATA_DIR / "themes"
+_PREFS_FILE = _DATA_DIR / "theme_preferences.json"
+_logger = setup_logger("addon-themes")
 
 
 # Thèmes prédéfinis
 PREDEFINED_THEMES = {
+    "auto": {
+        "id": "auto",
+        "name": "🌗 Auto (Système)",
+        "description": "Suit les préférences système (clair/sombre)",
+        "colors": {}  # Géré par CSS @media prefers-color-scheme
+    },
     "light": {
         "id": "light",
-        "name": "Light Mode",
+        "name": "☀️ Light Mode",
         "description": "Clean and bright interface",
         "colors": {
             "primary": "#2563eb",
@@ -36,7 +48,7 @@ PREDEFINED_THEMES = {
     },
     "dark": {
         "id": "dark",
-        "name": "Dark Mode",
+        "name": "🌙 Dark Mode",
         "description": "Dark and comfortable interface",
         "colors": {
             "primary": "#3b82f6",
@@ -324,6 +336,81 @@ def api_get_accessibility_options() -> Dict[str, Any]:
     }
 
 
+def generate_css_variables(theme_id: str = None) -> str:
+    """
+    Génère les variables CSS pour un thème.
+    
+    Args:
+        theme_id: ID du thème (utilise les préférences si None)
+    
+    Returns:
+        String CSS avec les variables
+    """
+    if not theme_id:
+        prefs = api_get_preferences()
+        theme_id = prefs.get("theme", "dark")
+    
+    theme_result = api_get_theme(theme_id)
+    if "error" in theme_result:
+        theme_result = api_get_theme("dark")  # Fallback
+    
+    theme = theme_result.get("theme", {})
+    colors = theme.get("colors", {})
+    
+    css_vars = [":root {"]
+    for name, value in colors.items():
+        css_vars.append(f"  --color-{name}: {value};")
+    css_vars.append("}")
+    
+    return "\n".join(css_vars)
+
+
+def export_theme(theme_id: str) -> Dict[str, Any]:
+    """
+    Exporte un thème au format JSON.
+    
+    Args:
+        theme_id: ID du thème
+    
+    Returns:
+        Dict avec le contenu du thème
+    """
+    result = api_get_theme(theme_id)
+    if "error" in result:
+        return result
+    
+    return {
+        "success": True,
+        "content": json.dumps(result.get("theme", {}), indent=2, ensure_ascii=False),
+        "filename": f"theme_{theme_id}.json"
+    }
+
+
+def import_theme(theme_data: Dict) -> Dict[str, Any]:
+    """
+    Importe un thème depuis des données JSON.
+    
+    Args:
+        theme_data: Données du thème
+    
+    Returns:
+        Dict avec success ou error
+    """
+    theme_id = theme_data.get("id")
+    name = theme_data.get("name")
+    colors = theme_data.get("colors")
+    
+    if not theme_id or not name or not colors:
+        return {"error": "Invalid theme data: missing id, name, or colors"}
+    
+    return api_create_custom_theme(theme_id, name, colors)
+
+
+def register(register_hook):
+    """Enregistrement add-on (pas de hooks requis)."""
+    _THEMES_DIR.mkdir(parents=True, exist_ok=True)
+
+
 __all__ = [
     "api_get_themes",
     "api_get_theme",
@@ -333,5 +420,9 @@ __all__ = [
     "api_save_preferences",
     "api_get_font_sizes",
     "api_get_accessibility_options",
+    "generate_css_variables",
+    "export_theme",
+    "import_theme",
+    "register",
     "PREDEFINED_THEMES"
 ]

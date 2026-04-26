@@ -242,6 +242,31 @@ class TestAddonI18n(unittest.TestCase):
         self.assertIn("API", mod.get_message("api_url_info", locale="en"))
 
 
+_TEST_JWT_SECRET = "swiftfox-test-secret-for-unit-tests"
+
+# Set a fixed JWT_SECRET so all addon-security imports share the same key
+os.environ.setdefault("JWT_SECRET", _TEST_JWT_SECRET)
+
+
+def _get_test_auth_token():
+    """Generate a valid JWT token for test purposes."""
+    try:
+        sec_mod = _load_addon("addon-security", "addon_security")
+        if sec_mod and hasattr(sec_mod, "_create_jwt_token"):
+            return sec_mod._create_jwt_token(user_id=0, username="test", role="admin")
+    except Exception:
+        pass
+    return None
+
+
+def _auth_urlopen(url, token=None, method="GET", timeout=2):
+    """Open URL with optional Bearer auth header."""
+    req = urllib.request.Request(url, method=method)
+    if token:
+        req.add_header("Authorization", f"Bearer {token}")
+    return urllib.request.urlopen(req, timeout=timeout)
+
+
 class TestAddonDashboard(unittest.TestCase):
     def test_dashboard_module_has_run_server_and_register(self):
         mod = _load_addon("addon-dashboard", "addon_dashboard")
@@ -281,8 +306,9 @@ class TestAddonDashboard(unittest.TestCase):
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         try:
-            with urllib.request.urlopen(
-                f"http://127.0.0.1:{port}/api/status", timeout=2
+            token = _get_test_auth_token()
+            with _auth_urlopen(
+                f"http://127.0.0.1:{port}/api/status", token=token
             ) as resp:
                 self.assertEqual(resp.status, 200)
                 self.assertIn("application/json", resp.headers.get("Content-Type", ""))
@@ -305,8 +331,9 @@ class TestAddonDashboard(unittest.TestCase):
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         try:
-            with urllib.request.urlopen(
-                f"http://127.0.0.1:{port}/api/export/csv", timeout=2
+            token = _get_test_auth_token()
+            with _auth_urlopen(
+                f"http://127.0.0.1:{port}/api/export/csv", token=token
             ) as resp:
                 self.assertEqual(resp.status, 200)
                 self.assertIn("text/csv", resp.headers.get("Content-Type", ""))
@@ -327,8 +354,9 @@ class TestAddonDashboard(unittest.TestCase):
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         try:
-            with urllib.request.urlopen(
-                f"http://127.0.0.1:{port}/api/export/json", timeout=2
+            token = _get_test_auth_token()
+            with _auth_urlopen(
+                f"http://127.0.0.1:{port}/api/export/json", token=token
             ) as resp:
                 self.assertEqual(resp.status, 200)
                 self.assertIn("application/json", resp.headers.get("Content-Type", ""))
@@ -354,8 +382,8 @@ class TestAddonDashboard(unittest.TestCase):
                 self.assertEqual(resp.status, 200)
                 self.assertIn("text/html", resp.headers.get("Content-Type", ""))
                 body = resp.read().decode("utf-8")
-                # Dashboard v2: nouvelle structure
-                self.assertIn("Camoufox Dashboard", body)
+                # Dashboard v2: nouvelle structure (rebrand SwiftFox)
+                self.assertIn("SwiftFox", body)
                 self.assertIn("analytics", body)
                 self.assertIn("checkout", body)
                 self.assertIn("tab-content", body)
@@ -393,9 +421,11 @@ class TestAddonDashboard(unittest.TestCase):
                 f"http://127.0.0.1:{port}/api/status",
                 method="OPTIONS",
             )
+            req.add_header("Origin", "http://localhost:8080")
             with urllib.request.urlopen(req, timeout=2) as resp:
                 self.assertEqual(resp.status, 204)
-                self.assertEqual(resp.headers.get("Access-Control-Allow-Origin"), "*")
+                origin = resp.headers.get("Access-Control-Allow-Origin")
+                self.assertIn("localhost", origin)
                 self.assertIn("GET", (resp.headers.get("Access-Control-Allow-Methods") or ""))
         finally:
             server.shutdown()
@@ -429,16 +459,17 @@ class TestAddonDashboard(unittest.TestCase):
                 thread = threading.Thread(target=server.serve_forever, daemon=True)
                 thread.start()
                 try:
-                    with urllib.request.urlopen(
-                        f"http://127.0.0.1:{port}/api/status?status=success", timeout=2
+                    token = _get_test_auth_token()
+                    with _auth_urlopen(
+                        f"http://127.0.0.1:{port}/api/status?status=success", token=token
                     ) as resp:
                         data = json.loads(resp.read().decode("utf-8"))
                     self.assertEqual(len(data["runs"]), 1)
                     self.assertEqual(data["runs"][0]["status"], "success")
                     self.assertEqual(data["success_count"], 1)
                     self.assertEqual(data["failure_count"], 0)
-                    with urllib.request.urlopen(
-                        f"http://127.0.0.1:{port}/api/status?profile=P1", timeout=2
+                    with _auth_urlopen(
+                        f"http://127.0.0.1:{port}/api/status?profile=P1", token=token
                     ) as resp:
                         data2 = json.loads(resp.read().decode("utf-8"))
                     self.assertEqual(len(data2["runs"]), 2)
@@ -479,8 +510,9 @@ class TestAddonDashboard(unittest.TestCase):
                 thread = threading.Thread(target=server.serve_forever, daemon=True)
                 thread.start()
                 try:
-                    with urllib.request.urlopen(
-                        f"http://127.0.0.1:{port}/api/export/csv?status=success", timeout=2
+                    token = _get_test_auth_token()
+                    with _auth_urlopen(
+                        f"http://127.0.0.1:{port}/api/export/csv?status=success", token=token
                     ) as resp:
                         body = resp.read().decode("utf-8-sig")
                     lines = [l for l in body.strip().split("\n") if l]
@@ -526,8 +558,9 @@ class TestAddonDashboard(unittest.TestCase):
                 thread = threading.Thread(target=server.serve_forever, daemon=True)
                 thread.start()
                 try:
-                    with urllib.request.urlopen(
-                        f"http://127.0.0.1:{port}/api/export/json?status=success", timeout=2
+                    token = _get_test_auth_token()
+                    with _auth_urlopen(
+                        f"http://127.0.0.1:{port}/api/export/json?status=success", token=token
                     ) as resp:
                         data = json.loads(resp.read().decode("utf-8"))
                     self.assertIn("runs", data)
@@ -665,8 +698,8 @@ class TestAddonTelemetry(unittest.TestCase):
         mod._CONFIG_PATH = ROOT / "data" / "nonexistent_telemetry_12345.json"
         self.assertFalse(mod._CONFIG_PATH.exists())
         mod._load_config()
-        self.assertIsInstance(mod._enabled, bool)
-        self.assertIsInstance(mod._endpoint_url, str)
+        self.assertIsInstance(mod._config["enabled"], bool)
+        self.assertIsInstance(mod._config["endpoint_url"], str)
         if orig is not None:
             mod._CONFIG_PATH = orig
 
@@ -751,7 +784,9 @@ class TestAddonQueue(unittest.TestCase):
             mod._QUEUE_PATH = Path(path)
             mod.push("test_profile", ["https://example.com/product"])
             result = mod.pop_next()
-            self.assertEqual(result, ("test_profile", ["https://example.com/product"]))
+            self.assertIsNotNone(result)
+            self.assertEqual(result[0], "test_profile")
+            self.assertEqual(result[1], ["https://example.com/product"])
         finally:
             if os.path.exists(path):
                 os.unlink(path)

@@ -1,23 +1,37 @@
 /**
  * Audit Logs & Compliance Section - Dashboard Integration
  * Journalisation et conformité des actions
+ * 
+ * Hérite de SectionBase pour les fonctionnalités communes
  */
 
-export class AuditSection {
+class AuditSection extends SectionBase {
     constructor(container) {
-        this.container = container;
+        super(container, 'audit', {
+            autoRefresh: false
+        });
         this.config = {};
         this.logs = [];
         this.stats = {};
         this.currentPage = 1;
+        this.totalPages = 1;
     }
 
     async init() {
         await this.render();
-        await this.loadConfig();
-        await this.loadLogs();
-        await this.loadStats();
+        await this.loadData();
         this.setupEventListeners();
+    }
+
+    /**
+     * Charge toutes les données
+     */
+    async loadData() {
+        await Promise.all([
+            this.loadConfig(),
+            this.loadLogs(),
+            this.loadStats()
+        ]);
     }
 
     async render() {
@@ -291,8 +305,7 @@ export class AuditSection {
 
     async loadConfig() {
         try {
-            const response = await fetch('/api/audit/config');
-            const data = await response.json();
+            const data = await this.apiGet('/api/audit/config');
             this.config = data.config || {};
             this.populateForm();
             this.updateAuditStatus();
@@ -303,7 +316,9 @@ export class AuditSection {
     }
 
     populateForm() {
-        const form = document.getElementById('audit-form');
+        const form = this.$('#audit-form');
+        if (!form) return;
+        
         Object.keys(this.config).forEach(key => {
             const field = form.elements[key];
             if (field) {
@@ -317,21 +332,20 @@ export class AuditSection {
     }
 
     updateAuditStatus() {
-        const status = document.getElementById('audit-status');
+        const status = this.$('#audit-status');
         if (status) {
             status.textContent = this.config.active ? 'Activé' : 'Désactivé';
         }
     }
 
     toggleRemoteLogging() {
-        const enabled = document.querySelector('[name="enable_remote_logging"]')?.checked;
-        this.container.querySelector('.remote-logging-group')?.classList.toggle('hidden', !enabled);
+        const enabled = this.$('[name="enable_remote_logging"]')?.checked;
+        this.$('.remote-logging-group')?.classList.toggle('hidden', !enabled);
     }
 
     async loadStats() {
         try {
-            const response = await fetch('/api/audit/stats');
-            const data = await response.json();
+            const data = await this.apiGet('/api/audit/stats');
             this.stats = data;
             this.updateStats();
         } catch (error) {
@@ -340,17 +354,28 @@ export class AuditSection {
     }
 
     updateStats() {
-        document.getElementById('total-logs').textContent = this.stats.total_logs || 0;
-        document.getElementById('warnings-24h').textContent = this.stats.warnings_24h || 0;
-        document.getElementById('errors-24h').textContent = this.stats.errors_24h || 0;
-        document.getElementById('compliance-score').textContent = (this.stats.compliance_score || 0) + '%';
+        const totalLogs = this.$('#total-logs');
+        const warnings24h = this.$('#warnings-24h');
+        const errors24h = this.$('#errors-24h');
+        const complianceScore = this.$('#compliance-score');
+        
+        if (totalLogs) totalLogs.textContent = this.stats.total_logs || 0;
+        if (warnings24h) warnings24h.textContent = this.stats.warnings_24h || 0;
+        if (errors24h) errors24h.textContent = this.stats.errors_24h || 0;
+        if (complianceScore) complianceScore.textContent = (this.stats.compliance_score || 0) + '%';
 
         // Data management stats
-        document.getElementById('logs-size').textContent = 
-            this.formatBytes(this.stats.logs_size || 0);
-        document.getElementById('logs-files').textContent = this.stats.logs_files || 0;
-        document.getElementById('oldest-log').textContent = 
-            this.stats.oldest_log ? new Date(this.stats.oldest_log).toLocaleDateString('fr-FR') : 'N/A';
+        const logsSize = this.$('#logs-size');
+        const logsFiles = this.$('#logs-files');
+        const oldestLog = this.$('#oldest-log');
+        
+        if (logsSize) logsSize.textContent = this.formatBytes(this.stats.logs_size || 0);
+        if (logsFiles) logsFiles.textContent = this.stats.logs_files || 0;
+        if (oldestLog) {
+            oldestLog.textContent = this.stats.oldest_log 
+                ? this.formatDate(this.stats.oldest_log, { hour: undefined, minute: undefined }) 
+                : 'N/A';
+        }
     }
 
     formatBytes(bytes) {
@@ -363,11 +388,11 @@ export class AuditSection {
 
     async loadLogs(page = 1) {
         try {
-            const level = document.getElementById('level-filter')?.value || '';
-            const category = document.getElementById('category-filter')?.value || '';
-            const search = document.getElementById('logs-search')?.value || '';
-            const dateFrom = document.getElementById('date-from')?.value || '';
-            const dateTo = document.getElementById('date-to')?.value || '';
+            const level = this.$('#level-filter')?.value || '';
+            const category = this.$('#category-filter')?.value || '';
+            const search = this.$('#logs-search')?.value || '';
+            const dateFrom = this.$('#date-from')?.value || '';
+            const dateTo = this.$('#date-to')?.value || '';
 
             const params = new URLSearchParams({
                 page,
@@ -378,8 +403,7 @@ export class AuditSection {
                 date_to: dateTo
             });
 
-            const response = await fetch(`/api/audit/logs?${params}`);
-            const data = await response.json();
+            const data = await this.apiGet(`/api/audit/logs?${params}`);
             this.logs = data.logs || [];
             this.renderLogs();
             this.updatePagination(data.page || 1, data.total_pages || 1);
@@ -389,7 +413,8 @@ export class AuditSection {
     }
 
     renderLogs() {
-        const list = document.getElementById('logs-list');
+        const list = this.$('#logs-list');
+        if (!list) return;
 
         if (this.logs.length === 0) {
             list.innerHTML = '<div class="empty-state">Aucun log trouvé</div>';
@@ -401,12 +426,12 @@ export class AuditSection {
                 <div class="log-icon">${this.getLogIcon(log.level)}</div>
                 <div class="log-content">
                     <div class="log-header">
-                        <span class="log-level ${log.level}">${log.level.toUpperCase()}</span>
-                        <span class="log-category">${log.category}</span>
-                        <span class="log-timestamp">${new Date(log.timestamp).toLocaleString('fr-FR')}</span>
+                        <span class="log-level ${log.level}">${this.escapeHtml(log.level.toUpperCase())}</span>
+                        <span class="log-category">${this.escapeHtml(log.category)}</span>
+                        <span class="log-timestamp">${this.formatDate(log.timestamp)}</span>
                     </div>
-                    <div class="log-message">${log.message}</div>
-                    ${log.user ? `<div class="log-user">Utilisateur: ${log.user}</div>` : ''}
+                    <div class="log-message">${this.escapeHtml(log.message)}</div>
+                    ${log.user ? `<div class="log-user">Utilisateur: ${this.escapeHtml(log.user)}</div>` : ''}
                 </div>
                 <div class="log-actions">
                     <button class="btn-secondary btn-sm" data-action="view-log">👁️ Détails</button>
@@ -427,9 +452,13 @@ export class AuditSection {
     }
 
     updatePagination(page, totalPages) {
-        document.getElementById('page-info').textContent = `Page ${page} / ${totalPages}`;
-        document.getElementById('logs-prev').disabled = page <= 1;
-        document.getElementById('logs-next').disabled = page >= totalPages;
+        const pageInfo = this.$('#page-info');
+        const prevBtn = this.$('#logs-prev');
+        const nextBtn = this.$('#logs-next');
+        
+        if (pageInfo) pageInfo.textContent = `Page ${page} / ${totalPages}`;
+        if (prevBtn) prevBtn.disabled = page <= 1;
+        if (nextBtn) nextBtn.disabled = page >= totalPages;
         
         this.currentPage = page;
         this.totalPages = totalPages;
@@ -437,79 +466,85 @@ export class AuditSection {
 
     setupEventListeners() {
         // Toggle audit
-        document.getElementById('toggle-audit')?.addEventListener('click', () => {
+        this.$('#toggle-audit')?.addEventListener('click', () => {
             this.toggleAudit();
         });
 
         // Save config
-        document.getElementById('audit-form')?.addEventListener('submit', (e) => {
+        this.$('#audit-form')?.addEventListener('submit', (e) => {
             e.preventDefault();
             this.saveConfig();
         });
 
         // Remote logging toggle
-        document.querySelector('[name="enable_remote_logging"]')?.addEventListener('change', () => {
+        this.$('[name="enable_remote_logging"]')?.addEventListener('change', () => {
             this.toggleRemoteLogging();
         });
 
         // Apply filters
-        document.getElementById('apply-filters')?.addEventListener('click', () => {
+        this.$('#apply-filters')?.addEventListener('click', () => {
             this.loadLogs(1);
         });
 
         // Clear filters
-        document.getElementById('clear-filters')?.addEventListener('click', () => {
-            document.getElementById('level-filter').value = '';
-            document.getElementById('category-filter').value = '';
-            document.getElementById('logs-search').value = '';
-            document.getElementById('date-from').value = '';
-            document.getElementById('date-to').value = '';
+        this.$('#clear-filters')?.addEventListener('click', () => {
+            const levelFilter = this.$('#level-filter');
+            const categoryFilter = this.$('#category-filter');
+            const logsSearch = this.$('#logs-search');
+            const dateFrom = this.$('#date-from');
+            const dateTo = this.$('#date-to');
+            
+            if (levelFilter) levelFilter.value = '';
+            if (categoryFilter) categoryFilter.value = '';
+            if (logsSearch) logsSearch.value = '';
+            if (dateFrom) dateFrom.value = '';
+            if (dateTo) dateTo.value = '';
+            
             this.loadLogs(1);
         });
 
         // Pagination
-        document.getElementById('logs-prev')?.addEventListener('click', () => {
+        this.$('#logs-prev')?.addEventListener('click', () => {
             if (this.currentPage > 1) this.loadLogs(this.currentPage - 1);
         });
 
-        document.getElementById('logs-next')?.addEventListener('click', () => {
+        this.$('#logs-next')?.addEventListener('click', () => {
             if (this.currentPage < this.totalPages) this.loadLogs(this.currentPage + 1);
         });
 
         // Export logs
-        document.getElementById('export-logs')?.addEventListener('click', () => {
+        this.$('#export-logs')?.addEventListener('click', () => {
             this.exportLogs();
         });
 
         // Compliance check
-        document.getElementById('run-compliance-check')?.addEventListener('click', () => {
+        this.$('#run-compliance-check')?.addEventListener('click', () => {
             this.runComplianceCheck();
         });
 
         // Data management
-        document.getElementById('archive-old-logs')?.addEventListener('click', () => {
+        this.$('#archive-old-logs')?.addEventListener('click', () => {
             this.archiveOldLogs();
         });
 
-        document.getElementById('cleanup-logs')?.addEventListener('click', () => {
+        this.$('#cleanup-logs')?.addEventListener('click', () => {
             this.cleanupLogs();
         });
 
-        document.getElementById('purge-logs')?.addEventListener('click', () => {
+        this.$('#purge-logs')?.addEventListener('click', () => {
             this.purgeLogs();
         });
 
         // Close modal
-        document.getElementById('close-log-modal')?.addEventListener('click', () => {
+        this.$('#close-log-modal')?.addEventListener('click', () => {
             this.hideLogModal();
         });
 
-        // View log details
-        this.container.addEventListener('click', (e) => {
-            const action = e.target.closest('[data-action="view-log"]');
-            if (action) {
-                const item = action.closest('[data-log-id]');
-                const logId = item?.dataset.logId;
+        // View log details - using delegate from SectionBase
+        this.delegate('click', '[data-action="view-log"]', (e, target) => {
+            const item = target.closest('[data-log-id]');
+            const logId = item?.dataset.logId;
+            if (logId) {
                 this.viewLogDetails(logId);
             }
         });
@@ -519,101 +554,84 @@ export class AuditSection {
         const isActive = this.config.active;
 
         try {
-            const response = await fetch('/api/audit/toggle', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ active: !isActive })
-            });
-
-            if (response.ok) {
-                this.config.active = !isActive;
-                this.updateAuditStatus();
-                this.showToast(`Audit ${isActive ? 'désactivé' : 'activé'}`, 'success');
-            }
+            await this.apiPost('/api/audit/toggle', { active: !isActive });
+            this.config.active = !isActive;
+            this.updateAuditStatus();
+            this.showSuccess(`Audit ${isActive ? 'désactivé' : 'activé'}`);
         } catch (error) {
             console.error('Erreur toggle audit:', error);
         }
     }
 
     async saveConfig() {
-        const form = document.getElementById('audit-form');
-        const formData = new FormData(form);
-        const config = Object.fromEntries(formData);
-
-        // Handle checkboxes
-        ['log_api_calls', 'log_user_actions', 'log_config_changes', 'log_security_events', 
-         'enable_encryption', 'enable_remote_logging'].forEach(key => {
-            config[key] = form.elements[key].checked;
-        });
+        const form = this.$('#audit-form');
+        if (!form) return;
+        
+        const config = this.getFormData(form);
 
         try {
-            const response = await fetch('/api/audit/config', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(config)
-            });
-
-            if (response.ok) {
-                this.config = config;
-                this.showToast('Configuration sauvegardée', 'success');
-            }
+            await this.apiPost('/api/audit/config', config);
+            this.config = config;
+            this.showSuccess('Configuration sauvegardée');
         } catch (error) {
             console.error('Erreur sauvegarde config:', error);
-            this.showToast('Erreur sauvegarde', 'error');
+            this.showToastError('Erreur sauvegarde');
         }
     }
 
-    async viewLogDetails(logId) {
+    viewLogDetails(logId) {
         const log = this.logs.find(l => l.id === logId);
         if (!log) return;
 
-        const modal = document.getElementById('log-detail-modal');
-        const content = document.getElementById('log-detail-content');
+        const modal = this.$('#log-detail-modal');
+        const content = this.$('#log-detail-content');
+
+        if (!content) return;
 
         content.innerHTML = `
             <div class="log-detail-section">
                 <div class="detail-row">
                     <span class="detail-label">Niveau:</span>
-                    <span class="detail-value ${log.level}">${log.level.toUpperCase()}</span>
+                    <span class="detail-value ${log.level}">${this.escapeHtml(log.level.toUpperCase())}</span>
                 </div>
                 <div class="detail-row">
                     <span class="detail-label">Catégorie:</span>
-                    <span class="detail-value">${log.category}</span>
+                    <span class="detail-value">${this.escapeHtml(log.category)}</span>
                 </div>
                 <div class="detail-row">
                     <span class="detail-label">Timestamp:</span>
-                    <span class="detail-value">${new Date(log.timestamp).toLocaleString('fr-FR')}</span>
+                    <span class="detail-value">${this.formatDate(log.timestamp)}</span>
                 </div>
                 ${log.user ? `
                 <div class="detail-row">
                     <span class="detail-label">Utilisateur:</span>
-                    <span class="detail-value">${log.user}</span>
+                    <span class="detail-value">${this.escapeHtml(log.user)}</span>
                 </div>
                 ` : ''}
                 <div class="detail-row">
                     <span class="detail-label">Message:</span>
-                    <span class="detail-value">${log.message}</span>
+                    <span class="detail-value">${this.escapeHtml(log.message)}</span>
                 </div>
                 ${log.data ? `
                 <div class="detail-row full">
                     <span class="detail-label">Données:</span>
-                    <pre class="detail-data">${JSON.stringify(log.data, null, 2)}</pre>
+                    <pre class="detail-data">${this.escapeHtml(JSON.stringify(log.data, null, 2))}</pre>
                 </div>
                 ` : ''}
                 ${log.stack_trace ? `
                 <div class="detail-row full">
                     <span class="detail-label">Stack Trace:</span>
-                    <pre class="detail-stack">${log.stack_trace}</pre>
+                    <pre class="detail-stack">${this.escapeHtml(log.stack_trace)}</pre>
                 </div>
                 ` : ''}
             </div>
         `;
 
-        modal.classList.remove('hidden');
+        modal?.classList.remove('hidden');
     }
 
     hideLogModal() {
-        document.getElementById('log-detail-modal').classList.add('hidden');
+        this.$('#log-detail-modal')?.classList.add('hidden');
     }
 
     async exportLogs() {
@@ -628,22 +646,18 @@ export class AuditSection {
             a.click();
             window.URL.revokeObjectURL(url);
 
-            this.showToast('Export terminé', 'success');
+            this.showSuccess('Export terminé');
         } catch (error) {
             console.error('Erreur export:', error);
-            this.showToast('Erreur export', 'error');
+            this.showToastError('Erreur export');
         }
     }
 
     async runComplianceCheck() {
         try {
-            const response = await fetch('/api/audit/compliance-check', { method: 'POST' });
-            const data = await response.json();
-            
-            if (response.ok) {
-                this.showToast(`Score de conformité: ${data.score}%`, 'success');
-                await this.loadStats();
-            }
+            const data = await this.apiPost('/api/audit/compliance-check', {});
+            this.showSuccess(`Score de conformité: ${data.score}%`);
+            await this.loadStats();
         } catch (error) {
             console.error('Erreur compliance check:', error);
         }
@@ -653,11 +667,9 @@ export class AuditSection {
         if (!confirm('Archiver les logs plus anciens que la période de rétention ?')) return;
 
         try {
-            const response = await fetch('/api/audit/archive', { method: 'POST' });
-            if (response.ok) {
-                await this.loadStats();
-                this.showToast('Logs archivés', 'success');
-            }
+            await this.apiPost('/api/audit/archive', {});
+            await this.loadStats();
+            this.showSuccess('Logs archivés');
         } catch (error) {
             console.error('Erreur archivage:', error);
         }
@@ -667,12 +679,10 @@ export class AuditSection {
         if (!confirm('Nettoyer les logs obsolètes ?')) return;
 
         try {
-            const response = await fetch('/api/audit/cleanup', { method: 'POST' });
-            if (response.ok) {
-                await this.loadStats();
-                await this.loadLogs(1);
-                this.showToast('Nettoyage effectué', 'success');
-            }
+            await this.apiPost('/api/audit/cleanup', {});
+            await this.loadStats();
+            await this.loadLogs(1);
+            this.showSuccess('Nettoyage effectué');
         } catch (error) {
             console.error('Erreur nettoyage:', error);
         }
@@ -682,19 +692,13 @@ export class AuditSection {
         if (!confirm('⚠️ ATTENTION: Supprimer TOUS les logs ? Cette action est irréversible.')) return;
 
         try {
-            const response = await fetch('/api/audit/purge', { method: 'POST' });
-            if (response.ok) {
-                await this.loadStats();
-                await this.loadLogs(1);
-                this.showToast('Logs purgés', 'success');
-            }
+            await this.apiPost('/api/audit/purge', {});
+            await this.loadStats();
+            await this.loadLogs(1);
+            this.showSuccess('Logs purgés');
         } catch (error) {
             console.error('Erreur purge:', error);
         }
-    }
-
-    showToast(message, type = 'info') {
-        console.log(`[${type}] ${message}`);
     }
 }
 

@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Threat Intelligence - SwiftFox</title>
+    <link rel="stylesheet" href="/static/css/main.css">
+    <link rel="stylesheet" href="/static/css/improvements.css">
+</head>
+<body>
+    <div class="improvements-page">
+        <div class="page-header">
+            <div class="header-left">
+                <a href="/dashboard/improvements" class="back-btn">← Retour</a>
+                <div class="header-title">
+                    <h1>🛡️ Threat Intelligence</h1>
+                    <p>Détection et analyse des menaces de sécurité</p>
+                </div>
+            </div>
+            <div class="header-right">
+                <div class="threat-level" id="threat-level">
+                    <span class="threat-icon">🟢</span>
+                    <span class="threat-text">Niveau: Faible</span>
+                </div>
+                <button class="btn btn-secondary" id="scan-btn">🔍 Scanner</button>
+                <button class="btn btn-primary" id="refresh-btn">🔄 Actualiser</button>
+            </div>
+        </div>
+
+        <!-- Threat Overview -->
+        <div class="threat-overview">
+            <div class="threat-card critical">
+                <div class="threat-icon">🔴</div>
+                <div class="threat-content">
+                    <div class="threat-value" id="critical-threats">--</div>
+                    <div class="threat-label">Critiques</div>
+                </div>
+            </div>
+            <div class="threat-card warning">
+                <div class="threat-icon">🟠</div>
+                <div class="threat-content">
+                    <div class="threat-value" id="warning-threats">--</div>
+                    <div class="threat-label">Avertissements</div>
+                </div>
+            </div>
+            <div class="threat-card info">
+                <div class="threat-icon">🟡</div>
+                <div class="threat-content">
+                    <div class="threat-value" id="info-threats">--</div>
+                    <div class="threat-label">Informations</div>
+                </div>
+            </div>
+            <div class="threat-card">
+                <div class="threat-icon">📊</div>
+                <div class="threat-content">
+                    <div class="threat-value" id="threat-score">--</div>
+                    <div class="threat-label">Score Global</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Active Threats -->
+        <div class="content-panel">
+            <div class="panel-header">
+                <h2>🚨 Alertes Actives</h2>
+                <div class="panel-actions">
+                    <select id="filter-severity" class="form-control-sm">
+                        <option value="all">Toutes</option>
+                        <option value="critical">Critiques</option>
+                        <option value="warning">Avertissements</option>
+                        <option value="info">Informations</option>
+                    </select>
+                </div>
+            </div>
+            <div class="panel-body">
+                <div class="threats-list" id="threats-list">
+                    <!-- Populated via JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Threat Timeline -->
+        <div class="content-panel">
+            <div class="panel-header">
+                <h2>Timeline des Menaces</h2>
+            </div>
+            <div class="panel-body">
+                <div class="threat-timeline" id="threat-timeline">
+                    <!-- Populated via JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Blocked Entities -->
+        <div class="content-panel">
+            <div class="panel-header">
+                <h2>Entités Bloquées</h2>
+            </div>
+            <div class="panel-body">
+                <table class="data-table" id="blocked-entities-table">
+                    <thead>
+                        <tr>
+                            <th>Type</th>
+                            <th>Entité</th>
+                            <th>Raison</th>
+                            <th>Score</th>
+                            <th>Date</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Populated via JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/websocket-client.js"></script>
+    <script src="/static/js/threat-intel.js"></script>
+</body>
+</html>

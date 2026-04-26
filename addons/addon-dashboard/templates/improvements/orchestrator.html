@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Orchestrator - SwiftFox</title>
+    <link rel="stylesheet" href="/static/css/main.css">
+    <link rel="stylesheet" href="/static/css/improvements.css">
+</head>
+<body>
+    <div class="improvements-page">
+        <div class="page-header">
+            <div class="header-left">
+                <a href="/dashboard/improvements" class="back-btn">← Retour</a>
+                <div class="header-title">
+                    <h1>🎯 Test Orchestrator</h1>
+                    <p>Orchestration avancée des campagnes de tests</p>
+                </div>
+            </div>
+            <div class="header-right">
+                <button class="btn btn-secondary" id="refresh-btn">🔄 Actualiser</button>
+                <button class="btn btn-primary" id="new-campaign-btn">➕ Nouvelle Campagne</button>
+            </div>
+        </div>
+
+        <!-- Campaign Stats -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-icon">🎯</div>
+                <div class="stat-content">
+                    <div class="stat-value" id="total-campaigns">--</div>
+                    <div class="stat-label">Campagnes Total</div>
+                </div>
+            </div>
+            <div class="stat-card active">
+                <div class="stat-icon">▶️</div>
+                <div class="stat-content">
+                    <div class="stat-value" id="running-campaigns">--</div>
+                    <div class="stat-label">En cours</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">✅</div>
+                <div class="stat-content">
+                    <div class="stat-value" id="success-rate">--</div>
+                    <div class="stat-label">Taux de succès</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">📊</div>
+                <div class="stat-content">
+                    <div class="stat-value" id="total-tests">--</div>
+                    <div class="stat-label">Tests exécutés</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Active Campaigns -->
+        <div class="content-panel">
+            <div class="panel-header">
+                <h2>Campagnes Actives</h2>
+            </div>
+            <div class="panel-body">
+                <div class="campaigns-list" id="active-campaigns-list">
+                    <!-- Populated via JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Campaign History -->
+        <div class="content-panel">
+            <div class="panel-header">
+                <h2>Historique des Campagnes</h2>
+                <input type="text" id="search-campaigns" placeholder="Rechercher..." class="search-input">
+            </div>
+            <div class="panel-body">
+                <table class="data-table" id="campaigns-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Nom</th>
+                            <th>Statut</th>
+                            <th>Tests</th>
+                            <th>Succès</th>
+                            <th>Échecs</th>
+                            <th>Démarré</th>
+                            <th>Durée</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Populated via JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- New Campaign Modal -->
+    <div id="new-campaign-modal" class="modal">
+        <div class="modal-content large">
+            <div class="modal-header">
+                <h2>Créer une Nouvelle Campagne</h2>
+                <button class="modal-close">×</button>
+            </div>
+            <div class="modal-body">
+                <form id="new-campaign-form">
+                    <div class="form-group">
+                        <label>Nom de la campagne *</label>
+                        <input type="text" id="campaign-name" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Sites cibles *</label>
+                        <select id="campaign-sites" class="form-control" multiple required>
+                            <!-- Populated via JS -->
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Cartes à tester</label>
+                        <textarea id="campaign-cards" class="form-control" rows="5" placeholder="Une carte par ligne ou sélectionner depuis la base"></textarea>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Parallélisme</label>
+                            <input type="number" id="campaign-parallel" class="form-control" value="5" min="1" max="20">
+                        </div>
+                        <div class="form-group">
+                            <label>Délai entre tests (ms)</label>
+                            <input type="number" id="campaign-delay" class="form-control" value="1000" min="0">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>
+                            <input type="checkbox" id="campaign-ml">
+                            Utiliser ML Predictor
+                        </label>
+                    </div>
+                    <div class="modal-actions">
+                        <button type="button" class="btn btn-secondary" id="cancel-campaign">Annuler</button>
+                        <button type="submit" class="btn btn-primary">🚀 Lancer</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/websocket-client.js"></script>
+    <script src="/static/js/orchestrator.js"></script>
+</body>
+</html>

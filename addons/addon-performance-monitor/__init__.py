@@ -10,6 +10,15 @@ import time
 from datetime import datetime
 from typing import Dict, Any, List
 
+# Utilisation des utilitaires communs
+from addons.common import get_addon_paths, setup_logger
+
+_paths = get_addon_paths(__file__)
+_ADDON_DIR = _paths["addon_dir"]
+_BASE_DIR = _paths["base_dir"]
+_DATA_DIR = _paths["data_dir"]
+_logger = setup_logger("addon-performance-monitor")
+
 # Configuration de l'addon
 ADDON_NAME = "addon-performance-monitor"
 ADDON_VERSION = "1.0.0"

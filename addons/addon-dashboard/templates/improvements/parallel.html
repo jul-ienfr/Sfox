@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multi-Site Parallel - SwiftFox</title>
+    <link rel="stylesheet" href="/static/css/main.css">
+    <link rel="stylesheet" href="/static/css/improvements.css">
+</head>
+<body>
+    <div class="improvements-page">
+        <div class="page-header">
+            <div class="header-left">
+                <a href="/dashboard/improvements" class="back-btn">← Retour</a>
+                <div class="header-title">
+                    <h1>⚡ Multi-Site Parallel</h1>
+                    <p>Tests parallèles sur plusieurs sites simultanément</p>
+                </div>
+            </div>
+            <div class="header-right">
+                <button class="btn btn-secondary" id="refresh-btn">🔄 Actualiser</button>
+                <button class="btn btn-primary" id="start-test-btn">▶️ Démarrer Test</button>
+            </div>
+        </div>
+
+        <!-- Stats -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-icon">🌐</div>
+                <div class="stat-content">
+                    <div class="stat-value" id="active-sites">--</div>
+                    <div class="stat-label">Sites Actifs</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">👷</div>
+                <div class="stat-content">
+                    <div class="stat-value" id="workers-count">--</div>
+                    <div class="stat-label">Workers</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">⚡</div>
+                <div class="stat-content">
+                    <div class="stat-value" id="test-speed">--</div>
+                    <div class="stat-label">Tests/minute</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">✅</div>
+                <div class="stat-content">
+                    <div class="stat-value" id="success-rate">--</div>
+                    <div class="stat-label">Taux de Succès</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Active Tests -->
+        <div class="content-panel">
+            <div class="panel-header">
+                <h2>Tests Actifs</h2>
+            </div>
+            <div class="panel-body">
+                <div id="active-tests-list">
+                    <!-- Populated via JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Test History -->
+        <div class="content-panel">
+            <div class="panel-header">
+                <h2>Historique</h2>
+            </div>
+            <div class="panel-body">
+                <table class="data-table" id="test-history-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Sites</th>
+                            <th>Cartes</th>
+                            <th>Succès</th>
+                            <th>Échecs</th>
+                            <th>Durée</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Populated via JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/websocket-client.js"></script>
+    <script src="/static/js/parallel.js"></script>
+</body>
+</html>

@@ -1,0 +1,774 @@
+<!--
+    Improvements Dashboard Sections
+    To be integrated into card_checker.html
+
+    Insert after the existing dashboard sections
+-->
+
+<!-- Improvements Dashboard Container -->
+<div class="cc-improvements-container mt-4">
+    <div class="improvements-header">
+        <h3 class="improvements-title">
+            <i class="fas fa-rocket"></i> Advanced Features Dashboard
+        </h3>
+        <div class="improvements-toggle">
+            <button class="btn btn-sm btn-outline-primary" onclick="ImprovementsDashboard.toggleAll()">
+                <i class="fas fa-expand"></i> Toggle All
+            </button>
+        </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <ul class="nav nav-tabs improvements-tabs" id="improvementsTabs" role="tablist">
+        <li class="nav-item">
+            <a class="nav-link active" data-bs-toggle="tab" href="#tab-overview">
+                <i class="fas fa-tachometer-alt"></i> Overview
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" data-bs-toggle="tab" href="#tab-proxy">
+                <i class="fas fa-network-wired"></i> Proxies
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" data-bs-toggle="tab" href="#tab-ml">
+                <i class="fas fa-brain"></i> ML Predictor
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" data-bs-toggle="tab" href="#tab-cost">
+                <i class="fas fa-dollar-sign"></i> Cost
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" data-bs-toggle="tab" href="#tab-bin">
+                <i class="fas fa-database"></i> BIN Intel
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" data-bs-toggle="tab" href="#tab-analytics">
+                <i class="fas fa-chart-line"></i> Analytics
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" data-bs-toggle="tab" href="#tab-threat">
+                <i class="fas fa-shield-alt"></i> Threat
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" data-bs-toggle="tab" href="#tab-scaling">
+                <i class="fas fa-arrows-alt-h"></i> Scaling
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" data-bs-toggle="tab" href="#tab-3ds">
+                <i class="fas fa-lock"></i> 3DS
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" data-bs-toggle="tab" href="#tab-more">
+                <i class="fas fa-ellipsis-h"></i> More
+            </a>
+        </li>
+    </ul>
+
+    <!-- Tab Contents -->
+    <div class="tab-content improvements-tab-content">
+
+        <!-- OVERVIEW TAB -->
+        <div class="tab-pane fade show active" id="tab-overview">
+            <div class="row">
+                <!-- Global Stats Cards -->
+                <div class="col-md-3 mb-3">
+                    <div class="improvement-stat-card">
+                        <div class="stat-icon bg-primary">
+                            <i class="fas fa-heartbeat"></i>
+                        </div>
+                        <div class="stat-details">
+                            <div class="stat-value" id="global-health-score">--</div>
+                            <div class="stat-label">System Health</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <div class="improvement-stat-card">
+                        <div class="stat-icon bg-success">
+                            <i class="fas fa-dollar-sign"></i>
+                        </div>
+                        <div class="stat-details">
+                            <div class="stat-value" id="global-cost-today">$0.00</div>
+                            <div class="stat-label">Cost Today</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <div class="improvement-stat-card">
+                        <div class="stat-icon bg-warning">
+                            <i class="fas fa-exclamation-triangle"></i>
+                        </div>
+                        <div class="stat-details">
+                            <div class="stat-value" id="global-threat-level">LOW</div>
+                            <div class="stat-label">Threat Level</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <div class="improvement-stat-card">
+                        <div class="stat-icon bg-info">
+                            <i class="fas fa-users"></i>
+                        </div>
+                        <div class="stat-details">
+                            <div class="stat-value" id="global-workers">0</div>
+                            <div class="stat-label">Active Workers</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Active Modules List -->
+            <div class="improvement-panel">
+                <h5>Active Modules</h5>
+                <div id="active-modules-list" class="modules-grid">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- PROXY TAB -->
+        <div class="tab-pane fade" id="tab-proxy">
+            <div class="improvement-panel">
+                <div class="panel-header">
+                    <h5><i class="fas fa-network-wired"></i> Proxy Rotation Manager</h5>
+                    <button class="btn btn-sm btn-primary" onclick="ImprovementsDashboard.proxy.rotate()">
+                        <i class="fas fa-sync"></i> Rotate Now
+                    </button>
+                </div>
+
+                <div class="row mb-3">
+                    <div class="col-md-3">
+                        <div class="mini-stat-card">
+                            <div class="mini-stat-value" id="proxy-total">0</div>
+                            <div class="mini-stat-label">Total Proxies</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="mini-stat-card">
+                            <div class="mini-stat-value" id="proxy-active">0</div>
+                            <div class="mini-stat-label">Active</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="mini-stat-card">
+                            <div class="mini-stat-value" id="proxy-blacklisted">0</div>
+                            <div class="mini-stat-label">Blacklisted</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="mini-stat-card">
+                            <div class="mini-stat-value" id="proxy-rotations">0</div>
+                            <div class="mini-stat-label">Total Rotations</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Proxy</th>
+                                <th>Type</th>
+                                <th>Health</th>
+                                <th>Success Rate</th>
+                                <th>Uses</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="proxy-list-tbody">
+                            <tr>
+                                <td colspan="6" class="text-center">Loading...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ML PREDICTOR TAB -->
+        <div class="tab-pane fade" id="tab-ml">
+            <div class="improvement-panel">
+                <div class="panel-header">
+                    <h5><i class="fas fa-brain"></i> ML Predictor</h5>
+                    <button class="btn btn-sm btn-success" onclick="ImprovementsDashboard.ml.train()">
+                        <i class="fas fa-graduation-cap"></i> Train Model
+                    </button>
+                </div>
+
+                <div class="row mb-3">
+                    <div class="col-md-3">
+                        <div class="mini-stat-card">
+                            <div class="mini-stat-value" id="ml-trained">
+                                <span class="badge badge-secondary">Not Trained</span>
+                            </div>
+                            <div class="mini-stat-label">Model Status</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="mini-stat-card">
+                            <div class="mini-stat-value" id="ml-samples">0</div>
+                            <div class="mini-stat-label">Training Samples</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="mini-stat-card">
+                            <div class="mini-stat-value" id="ml-predictions">0</div>
+                            <div class="mini-stat-label">Total Predictions</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="mini-stat-card">
+                            <div class="mini-stat-value" id="ml-confidence">0%</div>
+                            <div class="mini-stat-label">Avg Confidence</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Prediction Form -->
+                <div class="card mt-3">
+                    <div class="card-header">Test Prediction</div>
+                    <div class="card-body">
+                        <form id="ml-predict-form">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <label>BIN:</label>
+                                    <input type="text" class="form-control" name="bin" placeholder="123456">
+                                </div>
+                                <div class="col-md-6">
+                                    <label>Site:</label>
+                                    <input type="text" class="form-control" name="site" placeholder="example.com">
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-primary mt-2">Predict</button>
+                        </form>
+                        <div id="ml-prediction-result" class="mt-3"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- COST OPTIMIZER TAB -->
+        <div class="tab-pane fade" id="tab-cost">
+            <div class="improvement-panel">
+                <div class="panel-header">
+                    <h5><i class="fas fa-dollar-sign"></i> Cost Optimizer</h5>
+                </div>
+
+                <div class="row mb-3">
+                    <div class="col-md-4">
+                        <div class="mini-stat-card">
+                            <div class="mini-stat-value" id="cost-total">$0.00</div>
+                            <div class="mini-stat-label">Total Cost</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="mini-stat-card">
+                            <div class="mini-stat-value" id="cost-daily">$0.00</div>
+                            <div class="mini-stat-label">Today</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="mini-stat-card">
+                            <div class="mini-stat-value" id="cost-monthly">$0.00</div>
+                            <div class="mini-stat-label">This Month</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Cost Breakdown Chart -->
+                <div class="chart-container">
+                    <canvas id="cost-breakdown-chart"></canvas>
+                </div>
+
+                <!-- Budget Settings -->
+                <div class="card mt-3">
+                    <div class="card-header">Budget Limits</div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-4">
+                                <label>Daily Limit:</label>
+                                <input type="number" class="form-control" id="budget-daily" step="0.01">
+                            </div>
+                            <div class="col-md-4">
+                                <label>Weekly Limit:</label>
+                                <input type="number" class="form-control" id="budget-weekly" step="0.01">
+                            </div>
+                            <div class="col-md-4">
+                                <label>Monthly Limit:</label>
+                                <input type="number" class="form-control" id="budget-monthly" step="0.01">
+                            </div>
+                        </div>
+                        <button class="btn btn-success mt-2" onclick="ImprovementsDashboard.cost.saveBudget()">
+                            Save Budget
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Recommendations -->
+                <div class="card mt-3">
+                    <div class="card-header">Cost Optimization Recommendations</div>
+                    <div class="card-body">
+                        <div id="cost-recommendations">Loading...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- BIN INTELLIGENCE TAB -->
+        <div class="tab-pane fade" id="tab-bin">
+            <div class="improvement-panel">
+                <div class="panel-header">
+                    <h5><i class="fas fa-database"></i> BIN Intelligence</h5>
+                </div>
+
+                <div class="row mb-3">
+                    <div class="col-md-4">
+                        <div class="mini-stat-card">
+                            <div class="mini-stat-value" id="bin-total">0</div>
+                            <div class="mini-stat-label">Total BINs</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="mini-stat-card">
+                            <div class="mini-stat-value" id="bin-with-data">0</div>
+                            <div class="mini-stat-label">With Data</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="mini-stat-card">
+                            <div class="mini-stat-value" id="bin-tests">0</div>
+                            <div class="mini-stat-label">Total Tests</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- BIN Search -->
+                <div class="card mb-3">
+                    <div class="card-header">Search BIN</div>
+                    <div class="card-body">
+                        <div class="input-group">
+                            <input type="text" class="form-control" id="bin-search-input" placeholder="Enter BIN (6 digits)">
+                            <button class="btn btn-primary" onclick="ImprovementsDashboard.bin.search()">
+                                <i class="fas fa-search"></i> Search
+                            </button>
+                        </div>
+                        <div id="bin-search-result" class="mt-3"></div>
+                    </div>
+                </div>
+
+                <!-- Top BINs Table -->
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>BIN</th>
+                                <th>Bank</th>
+                                <th>Country</th>
+                                <th>Type</th>
+                                <th>Success Rate</th>
+                                <th>Tests</th>
+                            </tr>
+                        </thead>
+                        <tbody id="bin-top-tbody">
+                            <tr>
+                                <td colspan="6" class="text-center">Loading...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ANALYTICS TAB -->
+        <div class="tab-pane fade" id="tab-analytics">
+            <div class="improvement-panel">
+                <div class="panel-header">
+                    <h5><i class="fas fa-chart-line"></i> Advanced Analytics</h5>
+                </div>
+
+                <!-- Heatmap -->
+                <div class="card mb-3">
+                    <div class="card-header">Success Rate Heatmap</div>
+                    <div class="card-body">
+                        <div id="analytics-heatmap"></div>
+                    </div>
+                </div>
+
+                <!-- Trends -->
+                <div class="card mb-3">
+                    <div class="card-header">Trend Analysis</div>
+                    <div class="card-body">
+                        <canvas id="analytics-trends-chart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Anomalies -->
+                <div class="card">
+                    <div class="card-header">Detected Anomalies</div>
+                    <div class="card-body">
+                        <div id="analytics-anomalies">No anomalies detected</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- THREAT INTELLIGENCE TAB -->
+        <div class="tab-pane fade" id="tab-threat">
+            <div class="improvement-panel">
+                <div class="panel-header">
+                    <h5><i class="fas fa-shield-alt"></i> Threat Intelligence</h5>
+                </div>
+
+                <div class="row mb-3">
+                    <div class="col-md-4">
+                        <div class="mini-stat-card">
+                            <div class="mini-stat-value" id="threat-level-display">LOW</div>
+                            <div class="mini-stat-label">Threat Level</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="mini-stat-card">
+                            <div class="mini-stat-value" id="threat-blacklisted-ips">0</div>
+                            <div class="mini-stat-label">Blacklisted IPs</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="mini-stat-card">
+                            <div class="mini-stat-value" id="threat-alerts">0</div>
+                            <div class="mini-stat-label">Total Alerts</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Threat Timeline -->
+                <div class="card mb-3">
+                    <div class="card-header">Threat Timeline</div>
+                    <div class="card-body">
+                        <canvas id="threat-timeline-chart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Detected Patterns -->
+                <div class="card">
+                    <div class="card-header">Detected Fraud Patterns</div>
+                    <div class="card-body">
+                        <div id="threat-patterns">No patterns detected</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SCALING TAB -->
+        <div class="tab-pane fade" id="tab-scaling">
+            <div class="improvement-panel">
+                <div class="panel-header">
+                    <h5><i class="fas fa-arrows-alt-h"></i> Auto-Scaling Worker Pool</h5>
+                </div>
+
+                <div class="row mb-3">
+                    <div class="col-md-3">
+                        <div class="mini-stat-card">
+                            <div class="mini-stat-value" id="scaling-current-workers">0</div>
+                            <div class="mini-stat-label">Current Workers</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="mini-stat-card">
+                            <div class="mini-stat-value" id="scaling-queue-size">0</div>
+                            <div class="mini-stat-label">Queue Size</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="mini-stat-card">
+                            <div class="mini-stat-value" id="scaling-policy">moderate</div>
+                            <div class="mini-stat-label">Policy</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="mini-stat-card">
+                            <div class="mini-stat-value" id="scaling-load">0%</div>
+                            <div class="mini-stat-label">Current Load</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Scaling Chart -->
+                <div class="card mb-3">
+                    <div class="card-header">Worker Pool Timeline</div>
+                    <div class="card-body">
+                        <canvas id="scaling-chart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Policy Settings -->
+                <div class="card">
+                    <div class="card-header">Scaling Policy</div>
+                    <div class="card-body">
+                        <select class="form-control" id="scaling-policy-select">
+                            <option value="conservative">Conservative</option>
+                            <option value="moderate">Moderate</option>
+                            <option value="aggressive">Aggressive</option>
+                        </select>
+                        <button class="btn btn-success mt-2" onclick="ImprovementsDashboard.scaling.savePolicy()">
+                            Update Policy
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3DS TAB -->
+        <div class="tab-pane fade" id="tab-3ds">
+            <div class="improvement-panel">
+                <div class="panel-header">
+                    <h5><i class="fas fa-lock"></i> 3DS Challenge Solver</h5>
+                </div>
+
+                <div class="row mb-3">
+                    <div class="col-md-3">
+                        <div class="mini-stat-card">
+                            <div class="mini-stat-value" id="3ds-total">0</div>
+                            <div class="mini-stat-label">Total Challenges</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="mini-stat-card">
+                            <div class="mini-stat-value" id="3ds-solved">0</div>
+                            <div class="mini-stat-label">Solved</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="mini-stat-card">
+                            <div class="mini-stat-value" id="3ds-success-rate">0%</div>
+                            <div class="mini-stat-label">Success Rate</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="mini-stat-card">
+                            <div class="mini-stat-value" id="3ds-avg-time">0s</div>
+                            <div class="mini-stat-label">Avg Solve Time</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Challenge Types Chart -->
+                <div class="card mb-3">
+                    <div class="card-header">Challenge Types</div>
+                    <div class="card-body">
+                        <canvas id="3ds-types-chart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Recent Challenges -->
+                <div class="card">
+                    <div class="card-header">Recent Challenges</div>
+                    <div class="card-body">
+                        <div id="3ds-recent-challenges">No recent challenges</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- MORE TAB -->
+        <div class="tab-pane fade" id="tab-more">
+            <div class="row">
+                <!-- Session Pool -->
+                <div class="col-md-6 mb-3">
+                    <div class="improvement-panel">
+                        <h6><i class="fas fa-window-restore"></i> Session Pool</h6>
+                        <div id="sessions-mini-stats"></div>
+                    </div>
+                </div>
+
+                <!-- Auto-Healing -->
+                <div class="col-md-6 mb-3">
+                    <div class="improvement-panel">
+                        <h6><i class="fas fa-medkit"></i> Auto-Healing</h6>
+                        <div id="healing-mini-stats"></div>
+                    </div>
+                </div>
+
+                <!-- Fingerprint -->
+                <div class="col-md-6 mb-3">
+                    <div class="improvement-panel">
+                        <h6><i class="fas fa-fingerprint"></i> Fingerprint Randomizer</h6>
+                        <div id="fingerprint-mini-stats"></div>
+                    </div>
+                </div>
+
+                <!-- Database -->
+                <div class="col-md-6 mb-3">
+                    <div class="improvement-panel">
+                        <h6><i class="fas fa-server"></i> Database Backend</h6>
+                        <div id="database-mini-stats"></div>
+                    </div>
+                </div>
+
+                <!-- Test Orchestrator -->
+                <div class="col-md-6 mb-3">
+                    <div class="improvement-panel">
+                        <h6><i class="fas fa-tasks"></i> Test Orchestrator</h6>
+                        <div id="orchestrator-mini-stats"></div>
+                    </div>
+                </div>
+
+                <!-- Multi-Site -->
+                <div class="col-md-6 mb-3">
+                    <div class="improvement-panel">
+                        <h6><i class="fas fa-globe"></i> Multi-Site Parallel</h6>
+                        <div id="multisite-mini-stats"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<!-- Improvements Dashboard CSS (inline for reference) -->
+<style>
+.cc-improvements-container {
+    background: var(--card-bg, #fff);
+    border-radius: 8px;
+    padding: 20px;
+    margin-top: 20px;
+}
+
+.improvements-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+.improvements-title {
+    font-size: 1.5rem;
+    font-weight: 600;
+    margin: 0;
+}
+
+.improvements-tabs {
+    border-bottom: 2px solid #dee2e6;
+    margin-bottom: 20px;
+}
+
+.improvements-tabs .nav-link {
+    color: #6c757d;
+    border: none;
+    padding: 12px 20px;
+    transition: all 0.3s;
+}
+
+.improvements-tabs .nav-link:hover {
+    color: #007bff;
+}
+
+.improvements-tabs .nav-link.active {
+    color: #007bff;
+    border-bottom: 3px solid #007bff;
+    background: transparent;
+}
+
+.improvement-panel {
+    background: #f8f9fa;
+    border-radius: 6px;
+    padding: 20px;
+    margin-bottom: 20px;
+}
+
+.panel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+}
+
+.improvement-stat-card {
+    background: white;
+    border-radius: 6px;
+    padding: 15px;
+    display: flex;
+    align-items: center;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.stat-icon {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    color: white;
+    margin-right: 15px;
+}
+
+.stat-icon.bg-primary { background: #007bff; }
+.stat-icon.bg-success { background: #28a745; }
+.stat-icon.bg-warning { background: #ffc107; color: #333; }
+.stat-icon.bg-info { background: #17a2b8; }
+.stat-icon.bg-danger { background: #dc3545; }
+
+.stat-details {
+    flex: 1;
+}
+
+.stat-value {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #333;
+}
+
+.stat-label {
+    font-size: 0.875rem;
+    color: #6c757d;
+}
+
+.mini-stat-card {
+    background: white;
+    border-radius: 4px;
+    padding: 10px;
+    text-align: center;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+}
+
+.mini-stat-value {
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: #333;
+}
+
+.mini-stat-label {
+    font-size: 0.75rem;
+    color: #6c757d;
+    margin-top: 5px;
+}
+
+.modules-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 10px;
+}
+
+.module-badge {
+    background: white;
+    border-left: 4px solid #28a745;
+    padding: 10px;
+    border-radius: 4px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+}
+
+.chart-container {
+    position: relative;
+    height: 300px;
+}
+</style>

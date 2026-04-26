@@ -1,0 +1,10 @@
+{
+    "name": "addon-ml-predictor",
+    "version": "1.0.0",
+    "description": "Generic ML prediction framework with multiple model types and auto-training",
+    "author": "Swiftfox Team",
+    "dependencies": [],
+    "optional_dependencies": [
+        "scikit-learn>=1.0.0"
+    ]
+}
