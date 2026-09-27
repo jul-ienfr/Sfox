@@ -13,11 +13,9 @@ Couvre :
 """
 
 import json
-import os
 import sys
-import uuid
 from pathlib import Path
-from unittest.mock import patch, MagicMock
+from unittest.mock import patch
 import pytest
 
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent

@@ -20,38 +20,36 @@ import tempfile  # OPTIMISATION: Import au niveau module
 import urllib.request  # OPTIMISATION: Import au niveau module
 import urllib.error  # OPTIMISATION: Import au niveau module
 from pathlib import Path
-from typing import Dict, Any, Optional, Set, List, Tuple
+from typing import Dict, Any, Optional, Set, List, Tuple, TYPE_CHECKING
 from urllib.parse import urlparse
 from core.exceptions import (
     CheckoutError, SelectorNotFound, ElementNotVisible, CheckoutTimeoutError,
     IframeNotFoundError
 )
-from checkout.resilience import is_stale_error, SubmitGuard
-from checkout.error_handler import ErrorHandler, ErrorAction, CheckoutErrorContext
-from checkout.field_safety import (
-    validate_before_injection, clear_field_before_injection,
-    is_field_required, is_honeypot, is_element_clickable, try_close_overlay,
-)
+from checkout.resilience import SubmitGuard
+from checkout.error_handler import ErrorHandler, CheckoutErrorContext
 from checkout.session_utils import verify_price_before_payment, select_shipping_method
 from checkout.advanced import (
-    handle_address_autocomplete, is_autocomplete_field,
-    detect_psp_iframe_layout, fill_psp_card_fields,
+    detect_psp_iframe_layout,
 )
 from checkout.platform_handlers import select_payment_method as _select_payment_method
 from checkout.robustness import (
     retry_with_backoff, check_page_alive, check_antibot_challenge,
-    wait_for_antibot_resolution, wait_for_element_stable,
+    wait_for_antibot_resolution,
 )
 from checkout.network import find_element_parallel
 from checkout.robustness import check_recaptcha_v3_rejection
-from checkout.country_rules import normalize_phone_for_country, detect_selected_country
+from checkout.country_rules import detect_selected_country
 from checkout.resilience_ext import dismiss_cookie_consent
-from checkout.shadow_dom import find_in_shadow_dom, has_shadow_dom
+from checkout.shadow_dom import find_in_shadow_dom
 from checkout.prefetch import start_prefetch, check_prefetch_results
 from checkout.otp_handler import detect_otp_page, wait_for_otp_supervised, inject_otp_code
 from checkout.payment_tokens import check_payment_token_validity, refresh_payment_session
 import logging as _stdlib_logging
 _engine_logger = _stdlib_logging.getLogger("injection_engine")
+
+if TYPE_CHECKING:
+    from checkout_runner import ProfileManager
 
 # #39 - Double-submit prevention : garde global pour le bouton paiement
 _submit_guard = SubmitGuard(cooldown_seconds=30)
@@ -636,8 +634,8 @@ except ImportError:
     exit(1)
 
 # Nettoyage des imports doublons
-from checkout_runner import Colors, Logger, resolve_template, clean_digits, AppConfig, load_json
-from human_typing import get_typo_char
+from core import SITE_CONFIGS_DIR
+from checkout_runner import Logger, AppConfig, load_json
 from checkout_phases import (
     get_phases_order,
     get_phase_steps,
@@ -760,12 +758,12 @@ def _is_challenge_page(page: Page, challenge_config: Dict[str, Any]) -> bool:
     for sel in trigger_selectors:
         try:
             # OPTIMISATION: Vérification rapide avec evaluate au lieu de is_visible
-            is_visible = page.evaluate(f"""(selector) => {{
+            is_visible = page.evaluate("""(selector) => {
                 const el = document.querySelector(selector);
                 if (!el) return false;
                 const rect = el.getBoundingClientRect();
                 return rect.width > 0 && rect.height > 0 && el.offsetParent !== null;
-            }}""", sel)
+            }""", sel)
             if is_visible:
                 return True
         except Exception:
@@ -930,12 +928,12 @@ def _try_solve_captcha_tesseract(page: Page, logger: Logger, challenge_config: D
     img_selector = challenge_config.get("tesseract_image_selector") or "img[src*='captcha'], img[id*='captcha'], .captcha img, #captcha-image"
     try:
         # OPTIMISATION: Vérification rapide avec evaluate
-        is_visible = page.evaluate(f"""(selector) => {{
+        is_visible = page.evaluate("""(selector) => {
             const el = document.querySelector(selector);
             if (!el) return false;
             const rect = el.getBoundingClientRect();
             return rect.width > 0 && rect.height > 0;
-        }}""", img_selector)
+        }""", img_selector)
         if not is_visible:
             return False
     except Exception:
@@ -1283,7 +1281,7 @@ def smart_reload_if_needed(page: Page, critical_selectors: list, logger, max_rel
         
         # Aucun élément trouvé
         if reload_attempt < max_reloads:
-            logger.write("..", f"Éléments critiques absents, actualisation de la page...", "YELLOW")
+            logger.write("..", "Éléments critiques absents, actualisation de la page...", "YELLOW")
             try:
                 # Reload avec domcontentloaded (plus rapide, comportement humain F5)
                 page.reload(wait_until="domcontentloaded")
@@ -1418,12 +1416,8 @@ def find_element(page: Page, selector: str, nth: Optional[int] = None, merged_co
 from checkout.iframe_handler import (
     _extract_iframe_selector,
     fill_iframe_input,
-    _check_iframe_field_status,
 )
 from checkout.click_handler import (
-    scroll_element_into_view,
-    _native_tap_with_offset_and_variable_timing,
-    _humanized_mouse_move_then_click,
     _click_or_tap,
     human_click,
     is_checkbox_checked,
@@ -1435,14 +1429,12 @@ from checkout.dropdown_handler import (
 )
 from checkout.field_filler import (
     _identity_country_code,
-    _phone_national_for_paypal,
     get_or_create_site_password,
     get_field_value,
     secure_fill_input,
     _apply_field_transforms,
     compare_values,
     _get_current_field_value,
-    _detect_field_error_message,
     check_for_errors,
     verify_and_retry_phase,
 )
@@ -1623,7 +1615,7 @@ def wait_for_phase_elements_ready(page: Page, steps: List[str], selectors: Dict[
                         input_loc = frame.locator("input").first
                         input_loc.wait_for(state="visible", timeout=phase_element_wait)
                         if _check_phase_elements_exist(page, steps, selectors, checkboxes, min_visible=min_visible, check_visibility=True):
-                            logger.write("OK", f"Éléments de paiement prêts", "GREEN")
+                            logger.write("OK", "Éléments de paiement prêts", "GREEN")
                             return True
                     except (ElementNotVisible, CheckoutTimeoutError):
                         pass  # Input pas encore prêt, on réessaie
@@ -1695,7 +1687,7 @@ def handle_logic_step(page: Page, config: Dict[str, Any], ident: Dict[str, Any],
                     page_val_found = all_amounts[0].replace(",", "").split(".")[0]
                     logger.write("DBG", f"  Fallback premier $ sur la page: ${all_amounts[0]} -> entier='{page_val_found}'", "GREEN")
                 else:
-                    logger.write("DBG", f"  Aucun montant $ trouvé dans le texte de la page", "YELLOW")
+                    logger.write("DBG", "  Aucun montant $ trouvé dans le texte de la page", "YELLOW")
         except Exception as e:
             logger.write("WARN", f"page_value_differs inner_text erreur: {e}", "YELLOW")
         if page_val_found is not None:
@@ -1703,7 +1695,7 @@ def handle_logic_step(page: Page, config: Dict[str, Any], ident: Dict[str, Any],
             logger.write("INFO", f"page_value_differs: page='{page_val_found}' vs {setting_key}='{setting_val}' -> {'CHANGE (montant different)' if should_run else 'SKIP (montant identique)'}", "CYAN" if not should_run else "YELLOW")
         else:
             should_run = True
-            logger.write("WARN", f"page_value_differs: impossible de lire le montant sur la page, on modifie par precaution", "YELLOW")
+            logger.write("WARN", "page_value_differs: impossible de lire le montant sur la page, on modifie par precaution", "YELLOW")
     if should_run:
         active_rules.add(step_name)
         chk_data = config.get("checkboxes", {}).get(step_name)
@@ -1754,7 +1746,7 @@ def _wait_for_final_page(page: Page, config: Dict[str, Any], logger: Logger, mer
         for sel in confirmation_selectors:
             try:
                 page.wait_for_selector(sel, state="visible", timeout=confirmation_timeout_ms // max(1, len(confirmation_selectors)))
-                logger.write("OK", f"Page de confirmation visible", "GREEN")
+                logger.write("OK", "Page de confirmation visible", "GREEN")
                 found = True
                 break
             except (SelectorNotFound, ElementNotVisible, CheckoutTimeoutError):
@@ -1878,7 +1870,7 @@ def run_injection(page: Page, pm: 'ProfileManager', config: Dict[str, Any], logg
             # Livraison à domicile
             if "home_delivery" in config.get("shipping_methods", {}):
                 config["settings"]["shipping_method_preference"] = "home_delivery"
-                logger.write("INFO", f"Livraison profil : Domicile", "CYAN")
+                logger.write("INFO", "Livraison profil : Domicile", "CYAN")
         elif liv_type == "point_relais":
             # Nouvelle structure : transporteur, strategy, preferred_points, fallback_to_first
             transporteur = livraison_profil.get("transporteur", "").lower()
@@ -1915,7 +1907,7 @@ def run_injection(page: Page, pm: 'ProfileManager', config: Dict[str, Any], logg
                         # Toujours prendre le premier disponible
                         strategy_config["strategy"] = "first_available"
                         strategy_config["preferred_names"] = []
-                        logger.write("INFO", f"Point relais : premier disponible", "CYAN")
+                        logger.write("INFO", "Point relais : premier disponible", "CYAN")
                     else:
                         # preferred_list : liste de points préférés avec fallback
                         strategy_config["strategy"] = "prefer_list"
@@ -1924,7 +1916,7 @@ def run_injection(page: Page, pm: 'ProfileManager', config: Dict[str, Any], logg
                         if preferred_points:
                             logger.write("INFO", f"Points relais préférés : {preferred_points}", "CYAN")
                         if fallback_to_first:
-                            logger.write("INFO", f"Fallback : premier disponible si aucun préféré trouvé", "CYAN")
+                            logger.write("INFO", "Fallback : premier disponible si aucun préféré trouvé", "CYAN")
 
     sel = config.get("selectors", {})
 
@@ -2047,12 +2039,12 @@ def run_injection(page: Page, pm: 'ProfileManager', config: Dict[str, Any], logg
             for click_sel in ([click_before] if isinstance(click_before, str) else click_before):
                 try:
                     # OPTIMISATION: Vérification existence et visibilité en une seule évaluation
-                    is_visible = page.evaluate(f"""(selector) => {{
+                    is_visible = page.evaluate("""(selector) => {
                         const el = document.querySelector(selector);
                         if (!el) return false;
                         const rect = el.getBoundingClientRect();
                         return rect.width > 0 && rect.height > 0 && el.offsetParent !== null;
-                    }}""", click_sel)
+                    }""", click_sel)
                     if not is_visible:
                         continue
                     loc = page.locator(click_sel).first
@@ -2226,7 +2218,7 @@ def run_injection(page: Page, pm: 'ProfileManager', config: Dict[str, Any], logg
                             wait_selector = pre_purchase_wait_config.get("wait_for_selector")
                             timeout = pre_purchase_wait_config.get("timeout_seconds", 3600)
                             if wait_selector:
-                                logger.write("WAIT", f"Attente de la disponibilité du produit", "YELLOW")
+                                logger.write("WAIT", "Attente de la disponibilité du produit", "YELLOW")
                                 try:
                                     element_to_wait_for = page.locator(wait_selector).first
                                     element_to_wait_for.wait_for(state="visible", timeout=timeout * 1000)
@@ -2403,7 +2395,7 @@ def run_injection(page: Page, pm: 'ProfileManager', config: Dict[str, Any], logg
                     wait_selector = pre_purchase_wait_config.get("wait_for_selector")
                     timeout_wait = pre_purchase_wait_config.get("timeout_seconds", 3600)
                     if wait_selector:
-                        logger.write("WAIT", f"Attente de la disponibilité du produit", "YELLOW")
+                        logger.write("WAIT", "Attente de la disponibilité du produit", "YELLOW")
                         try:
                             element_to_wait_for = page.locator(wait_selector).first
                             element_to_wait_for.wait_for(state="visible", timeout=timeout_wait * 1000)
@@ -2809,7 +2801,7 @@ def run_injection(page: Page, pm: 'ProfileManager', config: Dict[str, Any], logg
                     logger.write("DBG", f"  ELEMENTS INTERESSANTS - amount/price/total/donation ({len(dom_dump['interesting'])}):", "CYAN")
                     for el in dom_dump["interesting"]:
                         logger.write("DBG", f"    <{el['tag']}> class={el['class']} text='{el['text']}' id={el['id']}", "CYAN")
-                logger.write("DBG", f"=== FIN PRE-FLIGHT DOM DUMP ===", "MAGENTA")
+                logger.write("DBG", "=== FIN PRE-FLIGHT DOM DUMP ===", "MAGENTA")
             except Exception as e:
                 logger.write("WARN", f"Pre-Flight DOM dump erreur: {e}", "YELLOW")
 
@@ -3135,7 +3127,7 @@ def run_injection(page: Page, pm: 'ProfileManager', config: Dict[str, Any], logg
                                 if current_point:
                                     logger.write("OK", f"Point relais déjà sélectionné : {current_point}", "GREEN")
                                 else:
-                                    logger.write("OK", f"Point relais déjà configuré", "GREEN")
+                                    logger.write("OK", "Point relais déjà configuré", "GREEN")
                                 continue
                     except (SelectorNotFound, CheckoutError) as e:
                         logger.write("..", f"Vérification point relais: {e}", "YELLOW")

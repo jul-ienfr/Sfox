@@ -9,7 +9,6 @@ Valide :
 """
 
 import asyncio
-import json
 import sys
 from pathlib import Path
 
@@ -177,7 +176,6 @@ class TestAsyncCoordination:
     @pytest.mark.asyncio
     async def test_run_sync_in_executor(self):
         """run_in_executor doit exécuter du code sync sans bloquer la loop."""
-        import time
 
         def blocking_work(n):
             return n * n

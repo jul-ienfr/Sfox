@@ -15,7 +15,6 @@ import json
 import logging
 import types
 from pathlib import Path
-from unittest.mock import MagicMock, patch
 import pytest
 
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent

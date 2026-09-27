@@ -1,6 +1,6 @@
 """Tests for injection_engine.py - pure functions and constants."""
 import unittest
-from unittest.mock import MagicMock, patch, PropertyMock
+from unittest.mock import MagicMock
 import sys
 import os
 import threading
@@ -165,7 +165,7 @@ class TestThreadSafety(unittest.TestCase):
     def test_proxy_lock_exists(self):
         """Verify proxy rotation has thread lock."""
         try:
-            from addons import __init__ as _  # noqa: ensure addons is loadable
+            pass  # noqa: ensure addons is loadable
         except Exception:
             pass
         try:

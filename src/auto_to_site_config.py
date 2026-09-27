@@ -2740,7 +2740,7 @@ def write_report_files(report: Dict[str, Any], site_name: str) -> Tuple[Path, Pa
         f"\nGénéré le {report.get('generated_at', '')}",
         f"\n## Phases ({report.get('phases_count', 0)})",
         "\n" + "\n".join(f"- {p}" for p in report.get("phases_detected", [])),
-        f"\n## Sélecteurs par phase",
+        "\n## Sélecteurs par phase",
     ]
     for phase, steps in report.get("selectors_by_phase", {}).items():
         lines.append(f"\n### {phase}\n" + "\n".join(f"- {s}" for s in steps))
@@ -2806,7 +2806,7 @@ def save_site_config(config: Dict, site_name: str, overwrite: bool = False, pres
     
     if output_path.exists() and not overwrite:
         print(f"\n  {Colors.YELLOW}[!] {filename} existe déjà.{Colors.RESET}")
-        print(f"  Écraser ? [o/N] : ", end="")
+        print("  Écraser ? [o/N] : ", end="")
         try:
             if input().strip().lower() != 'o':
                 timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -2841,7 +2841,7 @@ def run_migration(dry_run: bool = False) -> int:
         except (json.JSONDecodeError, OSError) as e:
             print(f"  {Colors.YELLOW}[skip] {path.name}: {e}{Colors.RESET}")
             continue
-        except (TypeError, UnicodeDecodeError) as e:
+        except (TypeError, UnicodeDecodeError):
             print(f"  {Colors.YELLOW}[skip] {path.name}: erreur inattendue{Colors.RESET}")
             continue
         migrated = migrate_site_config_to_defaults(dict(config), defaults)

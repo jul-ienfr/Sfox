@@ -12,8 +12,8 @@ Il centralise:
 """
 
 import datetime
-import traceback
-from typing import Any, Callable, Dict, List, Optional, Tuple
+import os
+from typing import Any, Callable, Dict, List, Optional
 from enum import Enum
 from dataclasses import dataclass, field
 
@@ -31,6 +31,12 @@ try:
 except ImportError:
     def emit_hook(*args, **kwargs):
         pass
+
+from jev_advice import (
+    build_error_state_text,
+    build_jev_error_route_payload,
+    is_jev_enabled,
+)
 
 
 class ErrorAction(Enum):
@@ -187,9 +193,105 @@ class ErrorHandler:
         
         # Logger l'erreur selon le niveau
         self._log_error(ctx, action)
-        
+
+        # Second avis JEV (opt-in, advisory) : corrige l'action seulement si
+        # l'opérateur a activé le suivi ET que la confiance est suffisante.
+        action = self._maybe_apply_jev_advice(ctx, error_type, action)
+
         return action
-    
+
+    def _maybe_apply_jev_advice(
+        self,
+        ctx: CheckoutErrorContext,
+        error_type: str,
+        baseline_action: ErrorAction,
+    ) -> ErrorAction:
+        """
+        Second avis JEV (opt-in, advisory, fail-open).
+
+        - OFF par défaut (``SFOX_JEV=1`` ou ``config['jev']['enabled']``).
+        - Baseline toujours souveraine : en échec JEV on garde la baseline.
+        - ``follow: false`` (défaut) → avis enregistré dans
+          ``ctx.context_data['jev_advice']``, action inchangée.
+        - ``follow: true`` + ``confidence >= threshold`` → l'avis corrige
+          l'action (opt-in explicite opérateur).
+
+        Args:
+            ctx: Contexte d'erreur enrichi (muté : jev_advice).
+            error_type: Type classifié de l'erreur.
+            baseline_action: Action déterministe (souveraine).
+
+        Returns:
+            Action effective (baseline sauf opt-in follow confiant).
+        """
+        if not is_jev_enabled(self.config):
+            return baseline_action
+
+        jev_config = self.config.get("jev", {})
+        max_attempts = ctx.max_attempts or 3
+        state = build_error_state_text(
+            error_type=error_type,
+            phase=ctx.phase,
+            step=ctx.step,
+            error_text=str(ctx.error),
+            attempts=ctx.attempts,
+            max_attempts=max_attempts,
+        )
+        try:
+            payload = build_jev_error_route_payload(state)
+        except Exception as exc:  # fail-open : jamais de crash JEV
+            if self.logger:
+                self.logger.write("WARN", f"JEV indisponible (fail-open): {exc}", "YELLOW")
+            return baseline_action
+
+        advice = {
+            "baseline": baseline_action.value,
+            "status": payload.get("status"),
+            "route": payload.get("route", {}),
+            "usage": payload.get("usage", {}),
+            "cost": payload.get("cost", 0),
+            "error": payload.get("error"),
+        }
+        ctx.context_data["jev_advice"] = advice
+        if self.logger:
+            route = advice["route"]
+            self.logger.write(
+                "INFO",
+                f"JEV avis: baseline={advice['baseline']} "
+                f"route={route.get('choice')} conf={route.get('confidence')}",
+                "CYAN",
+            )
+
+        if payload.get("status") != "ok":
+            return baseline_action
+        if not jev_config.get("follow", False):
+            return baseline_action
+
+        route = payload.get("route", {})
+        choice = route.get("choice")
+        try:
+            confidence = float(route.get("confidence") or 0.0)
+        except (TypeError, ValueError):
+            return baseline_action
+        threshold = float(os.environ.get("SFOX_JEV_THRESHOLD", jev_config.get("threshold", 0.8)))
+        if confidence < threshold:
+            return baseline_action
+        try:
+            corrected = ErrorAction(choice)
+        except ValueError:
+            return baseline_action
+        if corrected is baseline_action:
+            return baseline_action
+        advice["followed"] = True
+        if self.logger:
+            self.logger.write(
+                "WARN",
+                f"JEV corrige l'action: {baseline_action.value} -> {corrected.value} "
+                f"(conf={confidence:.2f} >= {threshold:.2f})",
+                "YELLOW",
+            )
+        return corrected
+
     def _classify_error(self, error: Exception | str) -> str:
         """
         Classifie une erreur pour déterminer son type.

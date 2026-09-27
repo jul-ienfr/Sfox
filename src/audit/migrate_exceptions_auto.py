@@ -8,7 +8,6 @@ Phase 2: Migrer progressivement les except Exception critiques.
 
 import sys
 from pathlib import Path
-import fileinput
 
 # Fix encodage console Windows
 if sys.platform == 'win32':
@@ -103,7 +102,7 @@ def apply_phase1_migration(source_dir: Path, dry_run: bool = True) -> dict:
             else:
                 stats["skipped"] += 1
     
-    print(f"\n" + "=" * 80)
+    print("\n" + "=" * 80)
     print(f"Fichiers analysés: {stats['total']}")
     print(f"Imports ajoutés: {stats['modified']}")
     print(f"Déjà présents: {stats['skipped']}")

@@ -11,8 +11,8 @@ import json
 import sys
 from pathlib import Path
 from datetime import datetime
-from dataclasses import dataclass, field
-from typing import List, Dict, Any, Optional, Set
+from dataclasses import dataclass
+from typing import List, Dict, Any, Set
 from collections import defaultdict, Counter
 
 # Fix encodage console Windows
@@ -91,7 +91,7 @@ class StaticAnalyzer:
                 fix="Corriger la syntaxe Python"
             ))
             return []
-        except Exception as e:
+        except Exception:
             return []
     
     def _generate_report(self) -> Dict[str, Any]:

@@ -22,15 +22,13 @@ import datetime
 import threading
 from pathlib import Path
 from typing import Dict, Any, List, Optional
-from urllib.parse import urlparse
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from core import Colors, display_profiles, print_header, print_separator, resize_console
-from core import BASE_DIR, DATA_DIR, SITE_CONFIGS_DIR, PROFILES_DIR
+from core import DATA_DIR, SITE_CONFIGS_DIR
 from core.exceptions import (
-    ConfigurationError, CheckoutError, NetworkError,
-    SelectorNotFound, CheckoutTimeoutError
+    ConfigurationError, CheckoutError
 )
 
 from recording_engine import EventCapture, KeyboardListener, PageHealthCheck, DialogHandler, FrameInjector
@@ -1417,7 +1415,7 @@ def load_urls_from_file() -> List[str]:
     if not urls_file.exists():
         return []
     lines = urls_file.read_text(encoding="utf-8").strip().splitlines()
-    return [l.strip() for l in lines if l.strip() and not l.strip().startswith("#")]
+    return [line.strip() for line in lines if line.strip() and not line.strip().startswith("#")]
 
 
 # ========== HYBRID SESSION ==========
@@ -2129,7 +2127,7 @@ def _make_step_success_callback(session: HybridSession):
         elif result == "edit":
             # Permettre de modifier le selecteur
             try:
-                new_sel = input(f"  Nouveau selecteur (vide=garder) : ").strip()
+                new_sel = input("  Nouveau selecteur (vide=garder) : ").strip()
                 if new_sel:
                     logger.write("STEP", f"Selecteur modifie : {new_sel[:60]}", "GREEN")
                     # L'edition sera prise en compte au prochain run via cross-session
@@ -2395,8 +2393,7 @@ def main():
     import argparse
 
     from checkout_runner import (
-        AppConfig, ProfileManager, load_country_codes,
-        execute_profile, load_urls_from_file as cr_load_urls,
+        AppConfig, ProfileManager, execute_profile, load_urls_from_file as cr_load_urls,
         load_last_run, load_site_config as cr_load_site_config,
         parse_url_line, save_last_run
     )
@@ -2734,7 +2731,7 @@ Exemples d'utilisation :
             n_remove = len(pending.steps_to_remove)
             print(f"\n  {Colors.YELLOW}Session en cours trouvee (id: {pending.session_id}){Colors.RESET}")
             print(f"  {Colors.YELLOW}  {n_items} element(s) appris, {n_remove} step(s) a supprimer{Colors.RESET}")
-            rep = input(f"  Reprendre cette session ? [O/n] : ").strip().lower()
+            rep = input("  Reprendre cette session ? [O/n] : ").strip().lower()
             if rep != "n":
                 _active_session = pending
                 print(f"  {Colors.GREEN}Session {pending.session_id} reprise.{Colors.RESET}")
@@ -2782,7 +2779,7 @@ Exemples d'utilisation :
             for i, u in enumerate(remaining_urls, 1):
                 print(f"    [{i}] {u[:60]}")
             try:
-                rep = input(f"  Continuer sur ces URLs ? [O/n] : ").strip().lower()
+                rep = input("  Continuer sur ces URLs ? [O/n] : ").strip().lower()
             except (EOFError, KeyboardInterrupt):
                 rep = "n"
             should_continue = rep != "n"
@@ -2885,7 +2882,7 @@ Exemples d'utilisation :
         # Option "Tout accepter" (#13)
         print(f"  {Colors.CYAN}[A] Tout accepter  [I] Item par item  [N] Tout refuser{Colors.RESET}")
         try:
-            batch_choice = input(f"  Choix : ").strip().upper()
+            batch_choice = input("  Choix : ").strip().upper()
         except (EOFError, KeyboardInterrupt):
             batch_choice = "I"
         
@@ -2932,7 +2929,7 @@ Exemples d'utilisation :
                     print(f"      {Colors.CYAN}{info}{Colors.RESET}")
                     print(f"      {Colors.YELLOW}[O] Accepter  [N] Refuser  [E] Editer  [T] Tester  [V] Voir DOM{Colors.RESET}")
                     try:
-                        rep = input(f"      Choix [O] : ").strip().upper()
+                        rep = input("      Choix [O] : ").strip().upper()
                     except (EOFError, KeyboardInterrupt):
                         rep = "O"
                     
@@ -2979,7 +2976,7 @@ Exemples d'utilisation :
                             print(f"      Alts    : {', '.join(str(a)[:40] for a in sel_alts[:5])}")
                         print(f"      {Colors.CYAN}--------------------{Colors.RESET}")
                         try:
-                            rep2 = input(f"      Choix [O] : ").strip().upper()
+                            rep2 = input("      Choix [O] : ").strip().upper()
                         except (EOFError, KeyboardInterrupt):
                             rep2 = "O"
                         if rep2 != "N":
@@ -3016,7 +3013,7 @@ Exemples d'utilisation :
         _print_section(f"ETAPES MARQUEES POUR SUPPRESSION ({len(session.steps_to_remove)})", "RED")
         for s in session.steps_to_remove:
             print(f"     - {s}")
-        rep_input = input(f"\n  Supprimer ces etapes du site_config ? [O/n] : ").strip().lower()
+        rep_input = input("\n  Supprimer ces etapes du site_config ? [O/n] : ").strip().lower()
         if rep_input != "n":
             bak = _backup_config(site_domain)
             if bak:

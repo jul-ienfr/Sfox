@@ -6,10 +6,9 @@ Prefetch & Frame Cache Module (P4 items #18, #19)
 - #19 : Cache de localisation iframe pour eviter les recherches repetitives
 """
 
-import time
 import threading
 import logging
-from typing import Dict, Any, Optional, List
+from typing import Dict, Optional, List
 
 _logger = logging.getLogger("checkout.prefetch")
 

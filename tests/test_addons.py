@@ -515,7 +515,7 @@ class TestAddonDashboard(unittest.TestCase):
                         f"http://127.0.0.1:{port}/api/export/csv?status=success", token=token
                     ) as resp:
                         body = resp.read().decode("utf-8-sig")
-                    lines = [l for l in body.strip().split("\n") if l]
+                    lines = [line for line in body.strip().split("\n") if line]
                     self.assertGreaterEqual(len(lines), 1)
                     self.assertIn("profile", lines[0])
                     self.assertIn("status", lines[0])

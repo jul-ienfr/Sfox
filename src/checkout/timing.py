@@ -10,7 +10,7 @@ Gestion des delais et budgets temps :
 import time
 import random
 import logging
-from typing import Dict, Any, Optional
+from typing import Dict
 
 _logger = logging.getLogger("checkout.timing")
 

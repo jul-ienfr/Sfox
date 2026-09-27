@@ -16,7 +16,6 @@ import re
 import sys
 from pathlib import Path
 from typing import Dict, Any, Optional, List, Tuple
-from dataclasses import dataclass, field as dataclass_field
 
 # Ajouter src au path
 sys.path.insert(0, str(Path(__file__).parent))
@@ -24,7 +23,6 @@ sys.path.insert(0, str(Path(__file__).parent))
 from field_patterns import (
     AUTOCOMPLETE_MAP,
     FIELD_MAPPING_PATTERNS,
-    INTERACTION_MAP,
     BUTTON_PATTERNS,
     PAYMENT_IFRAME_PATTERNS,
     PAYMENT_IFRAME_FIELD_MAP,

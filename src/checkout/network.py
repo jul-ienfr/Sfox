@@ -11,7 +11,7 @@ Gestion reseau pour le checkout :
 import time
 import logging
 import concurrent.futures
-from typing import Optional, Dict, Any, Set
+from typing import Optional, Set
 from urllib.parse import urlparse
 
 _logger = logging.getLogger("checkout.network")

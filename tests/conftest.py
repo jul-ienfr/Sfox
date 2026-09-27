@@ -1,7 +1,5 @@
 """Shared fixtures for Swiftfox test suite."""
-import os
 import sys
-import json
 import http.server
 import threading
 import pytest

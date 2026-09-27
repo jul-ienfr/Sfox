@@ -9,7 +9,7 @@ import sys
 import ast
 import re
 from pathlib import Path
-from typing import List, Dict, Any, Tuple
+from typing import List, Dict, Any
 
 # Fix encodage console Windows
 if sys.platform == 'win32':
@@ -189,8 +189,8 @@ class QuickWinFixer:
                         'function': 'unknown',
                         'type': 'list_membership',
                         'severity': 'medium',
-                        'description': f"Test d'appartenance sur liste (O(n))",
-                        'fix': f"Convertir la liste en set pour O(1)",
+                        'description': "Test d'appartenance sur liste (O(n))",
+                        'fix': "Convertir la liste en set pour O(1)",
                         'code_before': f"if {var} in [{list_content}]",
                         'code_after': f"_ALLOWED_VALUES = {{{list_content}}}  # Au niveau module\nif {var} in _ALLOWED_VALUES",
                         'effort': 'quick'
@@ -346,13 +346,13 @@ class QuickWinFixer:
                 report.append(f"**Effort:** {fix['effort']}")
                 report.append(f"\n**Correction:** {fix['fix']}")
                 if 'code_before' in fix:
-                    report.append(f"\n```python")
-                    report.append(f"# AVANT")
+                    report.append("\n```python")
+                    report.append("# AVANT")
                     report.append(fix['code_before'])
                     if 'code_after' in fix:
-                        report.append(f"\n# APRÈS")
+                        report.append("\n# APRÈS")
                         report.append(fix['code_after'])
-                    report.append(f"```")
+                    report.append("```")
         
         return "\n".join(report)
 

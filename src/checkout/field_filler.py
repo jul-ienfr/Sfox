@@ -7,19 +7,18 @@ Extrait depuis injection_engine.py pour modularisation.
 Fonctions principales: secure_fill_input, get_field_value, verify_and_retry_phase.
 """
 
-import re
 import time
 import random
 import secrets
 import string
 import logging
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple, TYPE_CHECKING
 
 from core.exceptions import (
-    CheckoutError, SelectorNotFound, ElementNotVisible, CheckoutTimeoutError,
+    CheckoutError, ElementNotVisible, CheckoutTimeoutError,
 )
 from checkout.resilience import is_stale_error
-from checkout.error_handler import ErrorHandler, ErrorAction
+from checkout.error_handler import ErrorAction
 from checkout.field_safety import (
     validate_before_injection, clear_field_before_injection,
     is_field_required, is_honeypot,
@@ -28,6 +27,9 @@ from checkout.advanced import handle_address_autocomplete, is_autocomplete_field
 from checkout.country_rules import normalize_phone_for_country
 
 _logger = logging.getLogger("checkout.field_filler")
+
+if TYPE_CHECKING:
+    from checkout_runner import ProfileManager
 
 try:
     from playwright.sync_api import Page, Locator
@@ -455,8 +457,7 @@ def secure_fill_input(page: Page, s_data: Dict[str, Any], value: Any, field_name
     from injection_engine import (
         _effective_selectors, find_element, element_exists_fast,
         _wait_for_selector_before, _check_pause, _click_or_tap,
-        scroll_element_into_view, _selector_healing_log, _wait_after_selector,
-        get_typo_char,
+        scroll_element_into_view, _selector_healing_log, get_typo_char,
     )
 
     max_field_retries = config.get("execution_settings", {}).get("max_field_retries", 3)

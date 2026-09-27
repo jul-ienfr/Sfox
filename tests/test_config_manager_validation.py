@@ -10,13 +10,11 @@ Couvre :
 - get_site_config : validation loguée au premier chargement uniquement
 """
 
-import importlib
 import json
 import logging
 import sys
 from pathlib import Path
 from typing import Any, Dict
-from unittest.mock import patch
 import pytest
 
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent

@@ -12,13 +12,10 @@ Utilise importlib.util pour charger le module malgré le tiret dans le nom du do
 """
 
 import importlib.util
-import json
 import sys
-import threading
 import time
 from pathlib import Path
 from types import ModuleType
-from unittest.mock import MagicMock, patch
 
 import pytest
 

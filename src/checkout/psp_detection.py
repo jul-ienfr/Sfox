@@ -6,9 +6,8 @@ Detection unifiee des Payment Service Providers et gestion 3DS.
 """
 
 import time
-import random
 import logging
-from typing import Optional, Tuple, Dict, Any, List
+from typing import Optional, Tuple, List
 
 _logger = logging.getLogger("checkout.psp")
 

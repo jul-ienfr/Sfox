@@ -13,7 +13,7 @@ Fonctions de securite et validation pour les champs de checkout :
 import re
 import time
 import logging
-from typing import Optional, Tuple, Dict, Any
+from typing import Tuple, Dict, Any
 
 _logger = logging.getLogger("checkout.field_safety")
 

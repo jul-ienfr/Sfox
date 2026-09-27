@@ -13,7 +13,7 @@ Verifications pre/post checkout et detection panier vide :
 import re
 import time
 import logging
-from typing import Optional, Dict, Any, List, Tuple
+from typing import Optional, Dict, Any
 
 _logger = logging.getLogger("checkout.validation")
 

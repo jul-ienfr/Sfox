@@ -10,7 +10,6 @@ from pathlib import Path
 from typing import Any, Dict, List
 
 from core.exceptions import (
-    CheckoutError,
     CheckoutTimeoutError,
     DropdownError,
     ElementNotVisible,

@@ -13,7 +13,6 @@ import json
 import sys
 from datetime import datetime
 from pathlib import Path
-from typing import List, Dict, Any
 
 
 def get_base_dir():
@@ -92,7 +91,7 @@ def generate_playwright_code(auto_data: dict) -> str:
         '#!/usr/bin/env python3',
         '# -*- coding: utf-8 -*-',
         '"""',
-        f'Test Playwright généré automatiquement',
+        'Test Playwright généré automatiquement',
         f'Source: {auto_data.get("source_session", "unknown")}',
         f'Généré le: {datetime.now().strftime("%Y-%m-%d %H:%M:%S")}',
         '"""',
@@ -117,7 +116,7 @@ def generate_playwright_code(auto_data: dict) -> str:
             url = escape_string(step.get("url", ""))
             code_lines.append(f'    # Étape {step_id}: Navigation')
             code_lines.append(f'    await page.goto("{url}")')
-            code_lines.append(f'    await page.wait_for_load_state("domcontentloaded")')
+            code_lines.append('    await page.wait_for_load_state("domcontentloaded")')
             code_lines.append('')
             
         elif action == "click":
@@ -126,7 +125,7 @@ def generate_playwright_code(auto_data: dict) -> str:
             alternatives = step.get("selector_alternatives", [])
             wait_ms = step.get("wait_after_ms", 500)
             
-            comment = f'Clic'
+            comment = 'Clic'
             if text:
                 comment += f': "{text[:40]}"'
             code_lines.append(f'    # Étape {step_id}: {comment}')
@@ -148,7 +147,7 @@ def generate_playwright_code(auto_data: dict) -> str:
             alternatives = step.get("selector_alternatives", [])
             wait_ms = step.get("wait_after_ms", 500)
             
-            comment = f'Tap (mobile)'
+            comment = 'Tap (mobile)'
             if text:
                 comment += f': "{text[:40]}"'
             code_lines.append(f'    # Étape {step_id}: {comment}')
@@ -167,7 +166,7 @@ def generate_playwright_code(auto_data: dict) -> str:
             value = escape_string(step.get("value", ""))
             label = step.get("field_label", "")
             
-            comment = f'Saisie'
+            comment = 'Saisie'
             if label:
                 comment += f' ({label[:30]})'
             code_lines.append(f'    # Étape {step_id}: {comment}')
@@ -187,15 +186,15 @@ def generate_playwright_code(auto_data: dict) -> str:
     # Contexte avec ou sans touch selon le type de device
     if is_touch:
         code_lines.append(f'        # Device: {device_type} (touch enabled)')
-        code_lines.append(f'        context = await browser.new_context(')
+        code_lines.append('        context = await browser.new_context(')
         code_lines.append(f'            viewport={{"width": {viewport.get("width", 1920)}, "height": {viewport.get("height", 1080)}}},')
-        code_lines.append(f'            has_touch=True,')
-        code_lines.append(f'            is_mobile=True')
-        code_lines.append(f'        )')
+        code_lines.append('            has_touch=True,')
+        code_lines.append('            is_mobile=True')
+        code_lines.append('        )')
     else:
-        code_lines.append(f'        context = await browser.new_context(')
+        code_lines.append('        context = await browser.new_context(')
         code_lines.append(f'            viewport={{"width": {viewport.get("width", 1920)}, "height": {viewport.get("height", 1080)}}}')
-        code_lines.append(f'        )')
+        code_lines.append('        )')
     
     code_lines.extend([
         '        page = await context.new_page()',

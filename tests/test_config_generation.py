@@ -6,7 +6,6 @@ Tests de base pour validation de configuration et génération.
 """
 
 import unittest
-import json
 from pathlib import Path
 import sys
 

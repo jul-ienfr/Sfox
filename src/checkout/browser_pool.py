@@ -6,7 +6,6 @@ Browser Pool & Fallback Module (P4 items #15, #59)
 - #59 : Pool de navigateurs reutilisables pour le mode batch
 """
 
-import time
 import logging
 import threading
 from typing import Dict, Any, Optional, List

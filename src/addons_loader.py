@@ -509,6 +509,6 @@ if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO)
     
     loader = initialize_addons()
-    print(f"✅ Chargement terminé")
+    print("✅ Chargement terminé")
     print(f"Hooks: {hooks_manager.list_hooks()}")
     print(f"Add-ons: {loader.list_loaded()}")

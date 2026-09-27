@@ -19,7 +19,7 @@ import json
 import sys
 from datetime import datetime
 from pathlib import Path
-from typing import List, Dict, Any, Optional
+from typing import List
 from urllib.parse import urlparse
 
 
@@ -330,13 +330,13 @@ def display_summary(auto_data: dict):
     fill_count = sum(1 for s in steps if s["action"] == "fill")
     
     print(f"\n   {_msg('session_summary_title', 'Résumé de la conversion :')}")
-    print(f"   ─────────────────────────")
+    print("   ─────────────────────────")
     print(f"   {_msg('session_summary_name', 'Nom'):<11} : {auto_data.get('name', 'N/A')}")
     print(f"   {_msg('session_summary_base_url', 'Base URL'):<11} : {auto_data.get('base_url', 'N/A')}")
     print(f"   {_msg('session_summary_nav', 'Navigations'):<11} : {goto_count}")
     print(f"   {_msg('session_summary_clicks', 'Clics'):<11} : {click_count}")
     print(f"   {_msg('session_summary_fills', 'Saisies'):<11} : {fill_count}")
-    print(f"   ─────────────────────────")
+    print("   ─────────────────────────")
     steps_label = _msg("session_summary_steps", "étapes")
     print(f"   {_msg('session_summary_total', 'Total'):<11} : {len(steps)} {steps_label}")
 

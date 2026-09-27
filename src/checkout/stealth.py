@@ -12,7 +12,6 @@ Ce module contient les fonctions liées au mode stealth:
 
 import random
 import time
-import sys
 from typing import Dict, Any
 from pathlib import Path
 

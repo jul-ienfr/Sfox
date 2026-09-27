@@ -13,8 +13,7 @@ import json
 import time
 import random
 import logging
-from pathlib import Path
-from typing import Dict, Any, Optional, List
+from typing import Dict, List
 
 _logger = logging.getLogger("checkout.resilience_ext")
 

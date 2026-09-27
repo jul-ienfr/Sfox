@@ -99,8 +99,8 @@ class BaseAgent(ABC):
         """Compte les différents types de lignes."""
         lines = content.split('\n')
         total = len(lines)
-        blank = sum(1 for l in lines if not l.strip())
-        comments = sum(1 for l in lines if l.strip().startswith('#'))
+        blank = sum(1 for line in lines if not line.strip())
+        comments = sum(1 for line in lines if line.strip().startswith('#'))
         docstrings = len(re.findall(r'""".*?"""', content, re.DOTALL))
         
         return {

@@ -16,12 +16,11 @@ Composants :
 - OverlayManager   : Injection/update/hide overlay JS
 """
 
-import json
 import sys
 import time
 import threading
 import logging
-from typing import Dict, Any, Callable, Optional, List, Set, Tuple
+from typing import Dict, Any, Callable, Optional, List, Set
 
 _logger = logging.getLogger("recording_engine")
 

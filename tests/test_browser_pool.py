@@ -15,8 +15,6 @@ Couvre :
 """
 
 import sys
-import types
-import threading
 from pathlib import Path
 from unittest.mock import MagicMock, PropertyMock
 import pytest
@@ -30,7 +28,6 @@ from checkout.browser_pool import (
     BrowserPool,
     get_next_browser_fallback,
     should_fallback_browser,
-    BROWSER_FALLBACK_ORDER,
 )
 
 

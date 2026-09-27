@@ -7,7 +7,7 @@ Agent d'audit Performance - Analyse les problèmes de performance.
 import ast
 import re
 from pathlib import Path
-from typing import List
+from typing import List, Optional
 from .base_agent import BaseAgent, Finding
 
 

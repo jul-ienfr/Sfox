@@ -7,7 +7,6 @@ Sauvegarde/restauration complete de l'etat du checkout pour reprise.
 
 import json
 import time
-import os
 import logging
 from pathlib import Path
 from typing import Dict, Any, Optional, List
@@ -124,22 +123,22 @@ class CheckoutSnapshot:
             # Restaurer localStorage
             ls_data = snapshot.get("local_storage", "{}")
             if ls_data and ls_data != "{}":
-                page.evaluate(f"""(data) => {{
+                page.evaluate("""(data) => {
                     const items = JSON.parse(data);
-                    for (const [key, value] of Object.entries(items)) {{
+                    for (const [key, value] of Object.entries(items)) {
                         localStorage.setItem(key, value);
-                    }}
-                }}""", ls_data)
+                    }
+                }""", ls_data)
 
             # Restaurer sessionStorage
             ss_data = snapshot.get("session_storage", "{}")
             if ss_data and ss_data != "{}":
-                page.evaluate(f"""(data) => {{
+                page.evaluate("""(data) => {
                     const items = JSON.parse(data);
-                    for (const [key, value] of Object.entries(items)) {{
+                    for (const [key, value] of Object.entries(items)) {
                         sessionStorage.setItem(key, value);
-                    }}
-                }}""", ss_data)
+                    }
+                }""", ss_data)
 
             if logger:
                 logger.write("SNAPSHOT", f"Restaure: phase {snapshot.get('phase_index', 0)}, {len(snapshot.get('completed_fields', []))} champs", "GREEN")

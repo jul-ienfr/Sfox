@@ -14,8 +14,6 @@ import sys
 import shutil
 import time
 import ctypes  # OPTIMISATION: Import au niveau module pour _enable_colors
-from pathlib import Path
-from datetime import datetime
 
 from core import Colors, UI_WIDTH, PROFILES_DIR, DATA_DIR, list_profile_names, list_profiles_for_display, display_profiles, print_separator, print_header as common_print_header, resize_console
 from fingerprint import generate_stable_fingerprint
@@ -1411,9 +1409,9 @@ def mode_real():
         if liv_type == "domicile":
             liv_display = "Domicile"
         elif liv_type == "chronopost":
-            liv_display = f"Chronopost"
+            liv_display = "Chronopost"
         elif liv_type == "colissimo":
-            liv_display = f"Colissimo"
+            liv_display = "Colissimo"
         else:
             liv_display = liv_type
         
@@ -1637,7 +1635,7 @@ def mode_test_cards_random():
     common_print_header("MODE TEST CARDS ALEATOIRE")
     print()
     print(f"  {Colors.YELLOW}Chaque profil contiendra Desktop + Mobile automatiquement{Colors.RESET}")
-    print(f"  Carte success, pays FR/TR, type Perso/Pro (au hasard).")
+    print("  Carte success, pays FR/TR, type Perso/Pro (au hasard).")
     print_separator()
 
     test_cards_db = load_test_cards()

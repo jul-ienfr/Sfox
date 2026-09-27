@@ -5,7 +5,6 @@ This module tests the automatic masking of sensitive data in logs
 to ensure card numbers, CVV codes, and other PII are never logged in clear text.
 """
 
-import sys
 import logging
 import importlib.util
 import pytest

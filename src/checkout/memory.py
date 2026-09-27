@@ -6,7 +6,6 @@ Gestion memoire inter-phases pour eviter les fuites.
 """
 
 import gc
-import os
 import sys
 import logging
 from typing import Optional

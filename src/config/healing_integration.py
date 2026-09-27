@@ -5,9 +5,9 @@
 import logging
 import threading
 from dataclasses import dataclass
-from typing import Any, Dict, Optional
+from typing import Any
 
-from config.failure_analyzer import FailureAnalyzer, FailureType
+from config.failure_analyzer import FailureAnalyzer
 from config.selector_healer import SelectorHealer, TimeoutAdjuster, PhaseReorderer
 
 _logger = logging.getLogger("config.healing_integration")

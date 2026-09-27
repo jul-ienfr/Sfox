@@ -10,7 +10,6 @@ Composants de fiabilite pour le checkout runner :
 """
 
 import time
-import random
 import logging
 
 _logger = logging.getLogger("checkout.resilience")

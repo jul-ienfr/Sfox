@@ -29,7 +29,7 @@ import time
 import logging
 import hashlib
 from pathlib import Path
-from typing import Dict, Any, Optional, List
+from typing import Dict, Optional, List
 from dataclasses import dataclass, field
 from datetime import datetime
 from urllib.parse import urlparse

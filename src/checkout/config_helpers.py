@@ -38,7 +38,7 @@ def get_timezone_for_profile(ident: dict) -> str:
 def get_public_ip_via_proxy(proxy_str: str, url: str, timeout: float = 10.0) -> Optional[str]:
     """Récupère l'IP publique vue via le proxy (pour cohérence WebRTC : pas de fuite d'IP réelle)."""
     try:
-        from urllib.request import Request, urlopen, ProxyHandler, build_opener
+        from urllib.request import Request, ProxyHandler, build_opener
         proxy_handler = ProxyHandler({"http": proxy_str, "https": proxy_str})
         opener = build_opener(proxy_handler)
         req = Request(url, headers={"User-Agent": "Mozilla/5.0"})

@@ -6,7 +6,7 @@ configurations du projet. Utilise Pydantic v2 pour une validation stricte
 avec gestion gracieuse des erreurs.
 """
 
-from typing import Dict, List, Optional, Any, Literal
+from typing import Dict, List, Optional, Any
 from pydantic import BaseModel, Field, field_validator, model_validator
 import logging
 

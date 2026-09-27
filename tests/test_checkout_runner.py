@@ -6,10 +6,8 @@ Couvre : validation config, gestion proxy, session timeout, navigation, cookies.
 """
 
 import sys
-import os
 import unittest
 from pathlib import Path
-from unittest.mock import MagicMock
 
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT / "src") not in sys.path:

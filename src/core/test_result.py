@@ -20,8 +20,8 @@ from core.exceptions import CheckoutError, ConfigurationError
 def test_ok_basic():
     """Test basique de Ok."""
     result = Ok(42)
-    assert result.is_ok() == True
-    assert result.is_err() == False
+    assert result.is_ok()
+    assert not result.is_err()
     assert result.unwrap() == 42
     assert result.unwrap_or(0) == 42
     print("[OK] test_ok_basic")
@@ -31,8 +31,8 @@ def test_err_basic():
     """Test basique de Err."""
     error = "Something went wrong"
     result = Err(error)
-    assert result.is_ok() == False
-    assert result.is_err() == True
+    assert not result.is_ok()
+    assert result.is_err()
     assert result.unwrap_err() == error
     assert result.unwrap_or(42) == 42
     print("[OK] test_err_basic")

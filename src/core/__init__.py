@@ -110,21 +110,49 @@ else:
     DATA_DIR = Path("data")
     SITE_CONFIGS_DIR = Path("site_configs")
     UI_CONFIG_FILE = Path("data/ui_config.json")
-    print_header = lambda *args, **kwargs: None
-    print_separator = lambda *args, **kwargs: None
-    resize_console = lambda *args, **kwargs: False
-    display_profiles = lambda *args, **kwargs: None
-    get_ui_width = lambda: 78
-    get_label = lambda *args, **kwargs: ""
-    get_entity_label = lambda x: "Perso"
-    get_device_label = lambda x: "PC"
-    _i18n = lambda k, d: d
+    def print_header(*args, **kwargs):
+        return None
+
+    def print_separator(*args, **kwargs):
+        return None
+
+    def resize_console(*args, **kwargs):
+        return False
+
+    def display_profiles(*args, **kwargs):
+        return None
+
+    def get_ui_width():
+        return 78
+
+    def get_label(*args, **kwargs):
+        return ""
+
+    def get_entity_label(x):
+        return "Perso"
+
+    def get_device_label(x):
+        return "PC"
+
+    def _i18n(k, d):
+        return d
+
     UI_WIDTH = 78
-    list_profiles_for_display = lambda: []
-    load_country_codes = lambda: {}
-    get_country_map_raw = lambda: {}
-    get_timezone_for_profile = lambda ident: "Europe/Paris"
-    list_profile_names = lambda: []
+
+    def list_profiles_for_display():
+        return []
+
+    def load_country_codes():
+        return {}
+
+    def get_country_map_raw():
+        return {}
+
+    def get_timezone_for_profile(ident):
+        return "Europe/Paris"
+
+    def list_profile_names():
+        return []
 
 __all__ = [
     # Cache intelligent

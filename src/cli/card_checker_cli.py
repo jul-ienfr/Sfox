@@ -19,13 +19,12 @@ Examples:
 """
 
 import os
-import sys
 import json
 import csv
 import click
 from pathlib import Path
-from datetime import datetime, timedelta
-from typing import Optional, Dict, Any, List
+from datetime import datetime
+from typing import Dict, Any, List
 import urllib.request
 import urllib.error
 import urllib.parse

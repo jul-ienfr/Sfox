@@ -7,7 +7,7 @@ Regles et formats specifiques par pays pour le checkout.
 
 import re
 import logging
-from typing import Dict, Any, Optional
+from typing import Dict, Any
 
 _logger = logging.getLogger("checkout.country_rules")
 

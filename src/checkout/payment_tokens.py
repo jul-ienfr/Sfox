@@ -7,7 +7,7 @@ Verification et refresh des tokens de session/paiement.
 
 import time
 import logging
-from typing import Dict, Any, Optional, List
+from typing import Dict, Any
 
 _logger = logging.getLogger("checkout.payment_tokens")
 

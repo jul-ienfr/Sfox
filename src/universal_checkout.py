@@ -11,7 +11,6 @@ Used as fallback by checkout_runner.py when load_site_config() returns None.
 
 import json
 import re
-import sys
 import time
 from datetime import datetime
 from pathlib import Path

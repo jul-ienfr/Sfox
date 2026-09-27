@@ -10,7 +10,7 @@ import logging
 from pathlib import Path
 from typing import Dict, Any, Optional, TYPE_CHECKING
 
-from src.core.cache import SmartCache, cache_stats as global_cache_stats
+from src.core.cache import SmartCache
 
 if TYPE_CHECKING:
     from src.core.schemas import UIConfigSchema

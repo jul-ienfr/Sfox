@@ -8,7 +8,6 @@ Used by:
 - universal_field_scanner.py (runtime field detection on unknown sites)
 """
 
-import re
 from typing import Dict, List
 
 # HTML autocomplete attribute -> standard field name (highest priority)

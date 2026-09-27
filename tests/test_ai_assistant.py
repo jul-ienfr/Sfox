@@ -9,7 +9,6 @@ Exécution:
 Ces tests fonctionnent SANS aucun SDK LLM installé (mocks).
 """
 
-import hashlib
 import json
 import os
 import sys
@@ -17,7 +16,7 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
-from unittest.mock import MagicMock, patch, PropertyMock
+from unittest.mock import MagicMock, patch
 
 # Ensure project root is in path
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent

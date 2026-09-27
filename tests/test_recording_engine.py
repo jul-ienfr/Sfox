@@ -299,7 +299,7 @@ class TestHybridSession:
         shutil.rmtree(self.tmpdir, ignore_errors=True)
 
     def _make_session(self):
-        from hybrid_checkout import HybridSession, HYBRID_SESSIONS_DIR
+        from hybrid_checkout import HybridSession
         # Rediriger vers tmpdir
         import hybrid_checkout
         self._orig_dir = hybrid_checkout.HYBRID_SESSIONS_DIR
@@ -549,7 +549,6 @@ class TestLearnModeCallbackConsoleCommands:
         session.reset_choice()
 
         # Simuler on_console avec [HYBRID_CMD]:S
-        from hybrid_checkout import learn_mode_callback
 
         # On ne peut pas appeler directement on_console (c'est local),
         # mais on peut tester que le mapping est correct
@@ -1008,7 +1007,6 @@ class TestSuggestCandidates:
 
         with patch.dict("sys.modules", {"universal_field_scanner": None}):
             # force ImportError by temporarily removing from path
-            import importlib
             result = _suggest_candidates(mock_page, "email", "shipping", logger)
         # Devrait retourner une liste (vide si import echoue)
         assert isinstance(result, list)
@@ -1120,7 +1118,7 @@ class TestScreenshotIntegration:
     def test_screenshot_manager_on_error(self):
         """Verifie on_error avec un mock page."""
         from checkout.session_utils import ScreenshotManager
-        import tempfile, os
+        import tempfile
         with tempfile.TemporaryDirectory() as tmpdir:
             mgr = ScreenshotManager(output_dir=tmpdir, site_name="test")
             page = MagicMock()
@@ -1142,7 +1140,7 @@ class TestHealingLogIntegration:
         assert data["healing_log"]["email"]["count"] == 3
 
     def test_healing_log_persists(self):
-        from hybrid_checkout import HybridSession, HYBRID_SESSIONS_DIR
+        from hybrid_checkout import HybridSession
         import tempfile
         with tempfile.TemporaryDirectory() as tmpdir:
             with patch.object(HybridSession, "save") as mock_save:
@@ -1224,7 +1222,6 @@ class TestAddonRecorderHybrid:
     def test_get_hybrid_status_no_sessions(self):
         sys.path.insert(0, str(ROOT / "addons" / "addon-recorder"))
         # Patch le repertoire pour qu'il n'existe pas
-        import importlib
         # Import the addon
         sys.path.insert(0, str(ROOT / "addons"))
         sys.path.insert(0, str(ROOT))
@@ -1234,7 +1231,6 @@ class TestAddonRecorderHybrid:
             pytest.skip("addons.common not available")
 
         # Test direct de la logique get_hybrid_status
-        from hybrid_checkout import HybridSession, HYBRID_SESSIONS_DIR
         # S'il n'y a pas de sessions, on devrait obtenir active=False
         status_data = {"active": False, "sessions": []}
         assert status_data["active"] is False
@@ -1316,7 +1312,7 @@ class TestCrossSessionLearning:
     """Tests de l'apprentissage cross-session (#11)."""
 
     def test_load_empty_history(self, tmp_path):
-        from hybrid_checkout import _load_learning_history, LEARNING_DIR
+        from hybrid_checkout import _load_learning_history
         import hybrid_checkout
         old_dir = hybrid_checkout.LEARNING_DIR
         hybrid_checkout.LEARNING_DIR = tmp_path / "learning"

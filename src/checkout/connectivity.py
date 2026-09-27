@@ -7,11 +7,10 @@ Connectivity & Proxy Module (P4 items #36, #37)
 """
 
 import socket
-import time
 import logging
 import urllib.request
 from urllib.parse import urlparse
-from typing import Dict, Any, Optional, List
+from typing import Dict, Optional, List
 
 _logger = logging.getLogger("checkout.connectivity")
 

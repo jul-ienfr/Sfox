@@ -6,7 +6,6 @@ Recherche d'elements dans les shadow roots pour les composants web.
 """
 
 import logging
-from typing import Optional
 
 _logger = logging.getLogger("checkout.shadow_dom")
 

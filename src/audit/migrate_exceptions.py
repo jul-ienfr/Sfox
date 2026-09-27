@@ -109,7 +109,7 @@ def generate_migration_report(source_dir: Path) -> str:
     py_files = list(source_dir.glob("*.py"))
     
     report = ["# RAPPORT DE MIGRATION DES EXCEPTIONS\n"]
-    report.append(f"**Date:** 6 février 2026\n")
+    report.append("**Date:** 6 février 2026\n")
     report.append(f"**Fichiers analysés:** {len(py_files)}\n")
     report.append("---\n\n")
     

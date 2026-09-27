@@ -4,7 +4,6 @@
 
 import re
 import logging
-from typing import Any, Dict
 
 _logger = logging.getLogger("config.variable_resolver")
 

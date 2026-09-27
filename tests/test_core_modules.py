@@ -5,11 +5,8 @@ Tests unitaires pour les modules core du projet.
 À lancer depuis la racine du projet : python -m unittest discover -s tests -p test_*.py
 """
 
-import json
 import sys
 import unittest
-import tempfile
-import shutil
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent

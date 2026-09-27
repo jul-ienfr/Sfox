@@ -13,7 +13,7 @@ import re
 import sys
 import time
 from pathlib import Path
-from typing import Dict, Any, Optional, List, Tuple
+from typing import Dict, Optional, List
 
 sys.path.insert(0, str(Path(__file__).parent))
 
@@ -21,7 +21,6 @@ sys.path.insert(0, str(Path(__file__).parent))
 # ========== FIELD VALUE RESOLUTION ==========
 # Importe depuis le module partage (elimine la duplication avec hybrid_checkout)
 from checkout.field_utils import resolve_field_value as _resolve_field_value
-from checkout.field_utils import FIELD_VALUE_MAP as _FIELD_VALUE_MAP
 
 
 def _find_advance_button(buttons: List[Dict]) -> Optional[Dict]:

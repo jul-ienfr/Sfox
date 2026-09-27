@@ -13,7 +13,6 @@ import datetime
 import sys
 import os
 import time
-import hashlib
 import gc  # OPTIMISATION: Pour libérer la mémoire après les phases longues
 import ctypes  # OPTIMISATION: Import au niveau module
 import traceback  # OPTIMISATION: Import au niveau module
@@ -1406,7 +1405,7 @@ def get_timezone_for_profile(ident: dict) -> str:
 def get_public_ip_via_proxy(proxy_str: str, url: str, timeout: float = 10.0) -> Optional[str]:
     """Récupère l'IP publique vue via le proxy (pour cohérence WebRTC : pas de fuite d'IP réelle)."""
     try:
-        from urllib.request import Request, urlopen, ProxyHandler, build_opener
+        from urllib.request import Request, ProxyHandler, build_opener
         proxy_handler = ProxyHandler({"http": proxy_str, "https": proxy_str})
         opener = build_opener(proxy_handler)
         req = Request(url, headers={"User-Agent": "Mozilla/5.0"})
@@ -2286,7 +2285,7 @@ def execute_profile(profile_name: str, urls: List[str], device_key: str = None, 
                         _v3 = detect_recaptcha_v3(page)
                         if _v3:
                             config["_recaptcha_v3"] = True
-                            logger.write("CAPTCHA", f"reCAPTCHA v3 detecte (score silencieux)", "CYAN")
+                            logger.write("CAPTCHA", "reCAPTCHA v3 detecte (score silencieux)", "CYAN")
                     except Exception:
                         pass
 
@@ -2664,6 +2663,7 @@ def run_fingerprint_test(profile_name: str, device_key: str = None) -> None:
 
     # OPTIMISATION: Utilisation du helper pour construire les kwargs
     camoufox_kw = _build_camoufox_kwargs(fingerprint, ident, proxy_str, camoufox_config, browser_cfg, profile_name)
+    headless = camoufox_kw.get("headless")
     if CAMOUFOX_LOCAL_PATH.exists():
         camoufox_kw["executable_path"] = str(CAMOUFOX_LOCAL_PATH)
 

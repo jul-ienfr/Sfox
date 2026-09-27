@@ -16,7 +16,7 @@ from core.exceptions import (
     CheckoutError, SelectorNotFound, ElementNotVisible,
     CheckoutTimeoutError, DropdownError,
 )
-from checkout.custom_select import is_custom_select, handle_custom_select
+from checkout.custom_select import handle_custom_select
 
 _logger = logging.getLogger("checkout.dropdown_handler")
 
@@ -51,7 +51,7 @@ def _get_dropdown_timeout(key: str, default: Any) -> Any:
 def handle_dropdown_paytr(page: Page, field_name: str, value: str, selector_config: Dict, logger: Logger, merged_config: Dict[str, Any]) -> bool:
     """Gestion spécifique des dropdowns PayTR (utilise la config JSON)."""
     # Imports locaux pour éviter la circularité
-    from injection_engine import _click_or_tap, _get_timeout, element_exists_fast
+    from injection_engine import _click_or_tap, _get_timeout
 
     try:
         dropdown_type = selector_config.get("dropdown_type")
@@ -111,12 +111,12 @@ def handle_dropdown_paytr(page: Page, field_name: str, value: str, selector_conf
         search_input = None
         for input_selector in search_input_selectors:
             try:
-                is_visible = page.evaluate(f"""(selector) => {{
+                is_visible = page.evaluate("""(selector) => {
                     const el = document.querySelector(selector);
                     if (!el) return false;
                     const rect = el.getBoundingClientRect();
                     return rect.width > 0 && rect.height > 0 && el.offsetParent !== null;
-                }}""", input_selector)
+                }""", input_selector)
                 if is_visible:
                     search_input = page.locator(input_selector).first
                     logger.write("..", f"Input trouvé : {input_selector}", "YELLOW")
@@ -273,7 +273,7 @@ def handle_dropdown_input(page: Page, s_data: Dict[str, Any], value: Any, field_
             option_selector = f'*:has-text("{value}")'
             if page.locator(option_selector).count() > 0:
                 _click_or_tap(page, page.locator(option_selector).last, merged_config, force=True)
-                logger.write("OK", f"Option cliquee", "GREEN")
+                logger.write("OK", "Option cliquee", "GREEN")
                 return True
 
             logger.write("WARN", "Option non trouvee apres type", "YELLOW")

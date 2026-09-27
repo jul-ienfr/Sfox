@@ -16,7 +16,7 @@ import sys
 import json
 import importlib.util
 from pathlib import Path
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
 import pytest
 
@@ -505,7 +505,6 @@ class TestCSRFContentType:
 
     def test_multipart_rejected_on_non_import_route(self, client):
         """multipart/form-data on a route other than /cards/import must be blocked."""
-        import io
 
         resp = client.post(
             "/api/card-checker/admin-action",
@@ -1154,7 +1153,6 @@ class TestEncryptionRoundTrip:
         mod = importlib.util.module_from_spec(spec)
 
         # Patch data directory for key/salt storage to use tmp_path
-        import types
         original_parent = Path(__file__).parent
 
         # We need to patch __file__ in the loaded module so key files go to tmp

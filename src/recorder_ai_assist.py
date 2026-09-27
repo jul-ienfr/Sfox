@@ -8,9 +8,7 @@ using the AI Assistant addon's LLM engine. Human validates/rejects each suggesti
 """
 
 import base64
-import json
 import logging
-import time
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
 

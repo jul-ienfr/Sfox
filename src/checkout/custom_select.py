@@ -8,7 +8,7 @@ Support pour Select2, Chosen, Tom Select, Selectize.
 import time
 import random
 import logging
-from typing import Optional, Dict, Any
+from typing import Optional
 
 _logger = logging.getLogger("checkout.custom_select")
 

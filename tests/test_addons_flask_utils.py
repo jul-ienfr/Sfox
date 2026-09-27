@@ -11,9 +11,7 @@ Ce module teste les fonctions et classes du module addons.common.flask_utils :
 - FlaskAddonMixin : mixin pour add-ons avec Flask
 """
 
-import json
 import unittest
-from unittest.mock import patch, MagicMock
 import sys
 from pathlib import Path
 

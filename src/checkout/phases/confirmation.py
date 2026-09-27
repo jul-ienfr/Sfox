@@ -16,8 +16,8 @@ NOTE: Les fonctions principales sont encore dans injection_engine.py.
 
 import datetime
 import re
-from typing import Any, Dict, List, Optional, Tuple
-from dataclasses import dataclass, field
+from typing import Any, Dict, List, Optional
+from dataclasses import dataclass
 
 try:
     from addons_loader import emit_hook

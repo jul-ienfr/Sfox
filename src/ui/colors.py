@@ -5,7 +5,7 @@ Gestion des couleurs ANSI pour l'affichage console.
 Extrait de core.py pour modularisation.
 """
 
-from typing import Any, Dict, Optional
+from typing import Any, Dict
 
 # Import du chargeur de configuration centralisé
 try:

@@ -22,7 +22,7 @@ Usage:
         error = result.unwrap_err()
 """
 
-from typing import TypeVar, Generic, Callable, Optional, Union, cast
+from typing import TypeVar, Generic, Callable, cast
 from abc import ABC, abstractmethod
 
 # Types génériques pour la valeur et l'erreur

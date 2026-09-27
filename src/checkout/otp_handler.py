@@ -6,10 +6,8 @@ Gestion des codes OTP (3DS, SMS, email).
 """
 
 import time
-import re
 import logging
 import threading
-from typing import Optional, Dict, Any
 
 _logger = logging.getLogger("checkout.otp_handler")
 

@@ -6,7 +6,6 @@ Camoufox Checkout System - Module fingerprint
 Ce module contient les fonctions de gestion des fingerprints navigateur.
 """
 
-from typing import Dict, Any
 
 
 def get_fingerprint_for_browser(fingerprint: dict, browser_type: str = "camoufox") -> dict:

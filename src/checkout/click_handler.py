@@ -10,7 +10,7 @@ Fonctions principales: human_click, click_or_tap, scroll_element_into_view.
 import time
 import random
 import logging
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Any, Dict, List, Optional
 
 from core.exceptions import (
     CheckoutError, SelectorNotFound, ElementNotVisible,
@@ -148,7 +148,7 @@ def human_click(page: Page, s_data: Dict[str, Any], logger: Logger, config: Dict
     """Clique sur un bouton avec recherche dynamique."""
     from injection_engine import (
         _effective_selectors, find_element,
-        _wait_for_selector_before, _get_timeout,
+        _wait_for_selector_before,
     )
 
     if not s_data:
@@ -246,7 +246,7 @@ def human_click(page: Page, s_data: Dict[str, Any], logger: Logger, config: Dict
                 time.sleep(0.3)
                 _clickable, _ = is_element_clickable(page, element)
             if not _clickable:
-                logger.write("WARN", f"Element toujours masque apres fermeture overlay", "YELLOW")
+                logger.write("WARN", "Element toujours masque apres fermeture overlay", "YELLOW")
 
         try:
             if not wait_for_element_stable(page, element, timeout_ms=2000):
@@ -345,7 +345,7 @@ def is_checkbox_checked(page: Page, selector: str, merged_config: Dict[str, Any]
 
 def handle_pickup_point_selection(page: Page, logger: Logger, strategy_config: Dict[str, Any], merged_config: Dict[str, Any] = None) -> bool:
     """Gère la sélection d'un point relais (page principale + iframes)."""
-    from injection_engine import _get_timeout, find_element
+    from injection_engine import _get_timeout
 
     if not strategy_config:
         logger.write("WARN", "Aucune stratégie de sélection de point relais définie.", "YELLOW")

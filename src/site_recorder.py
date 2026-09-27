@@ -37,7 +37,7 @@ from core import (
     Colors, PROFILES_DIR, BASE_DIR, DATA_DIR,
     print_header, print_separator, resize_console, display_profiles,
     ConfigurationError, NetworkError, PageLoadError, CheckoutError,
-    SelectorNotFound, ElementNotVisible, IframeNotFoundError, InjectionError
+    InjectionError
 )
 from core.exceptions import TimeoutError as CheckoutTimeoutError  # Alias pour éviter shadow du built-in
 
@@ -1078,7 +1078,7 @@ class SiteRecorder:
                         print(f"       {Colors.CYAN}[M4] Injection fallback (add_init_script absent){Colors.RESET}")
                     else:
                         print(f"       {Colors.CYAN}[M4] Script déjà présent (via add_init_script){Colors.RESET}")
-        except (InjectionError, NetworkError) as e2:
+        except (InjectionError, NetworkError):
             # Tentative d'injection en cas d'erreur de vérification
             try:
                 if self._is_page_alive():
@@ -1201,7 +1201,7 @@ class SiteRecorder:
         if fingerprint:
             print(f"     UA: {(fingerprint.get('userAgent') or '')[:50]}...")
         if proxy_str:
-            print(f"     Proxy: actif")
+            print("     Proxy: actif")
 
         return True
     
@@ -1352,7 +1352,7 @@ class SiteRecorder:
         if fingerprint:
             print(f"     Platform: {fingerprint.get('platform', 'N/A')}")
         if proxy_str:
-            print(f"     Proxy: actif")
+            print("     Proxy: actif")
 
         return True
     
@@ -1488,7 +1488,7 @@ class SiteRecorder:
         if camoufox_kw.get("webgl_config"):
             print(f"     WebGL: {camoufox_kw['webgl_config'][0][:30]}")
         if proxy_str:
-            print(f"     Proxy: actif (geoip=True)")
+            print("     Proxy: actif (geoip=True)")
         return True
 
     def _get_profile_proxy(self, ident: dict) -> Optional[str]:
@@ -1673,11 +1673,11 @@ class SiteRecorder:
         print(f"{Colors.GREEN}[OK] Nodriver (undetected-chromium) lancé{Colors.RESET}")
         print(f"     Fenêtre: {geo_w}x{geo_h} @ ({geo_x},{geo_y})")
         print(f"     Viewport: {vp_w}x{vp_h}")
-        print(f"     Anti-détection: webdriver masqué, plugins simulés")
+        print("     Anti-détection: webdriver masqué, plugins simulés")
         if fingerprint:
             print(f"     UA: {(fingerprint.get('userAgent') or '')[:50]}...")
         if proxy_str:
-            print(f"     Proxy: actif")
+            print("     Proxy: actif")
 
         return True
 
@@ -1875,7 +1875,8 @@ class SiteRecorder:
                     subprocess.run(["taskkill", "/F", "/PID", str(browser_pid)],
                                    capture_output=True, timeout=5)
                 else:
-                    import os as _os, signal
+                    import os as _os
+                    import signal
                     _os.kill(browser_pid, signal.SIGTERM)
             except Exception:
                 pass  # Deja termine
@@ -2383,8 +2384,8 @@ class SiteRecorder:
                     # Alerte CSP si trop d'échecs d'injection consécutifs (#46)
                     if self._injection_fail_count >= 5 and self._injection_fail_count != -999:
                         print(f"\n  {Colors.RED}{'='*60}")
-                        print(f"  [!] ALERTE: Script recorder bloqué (CSP probable)")
-                        print(f"      Les événements ne sont PAS capturés.")
+                        print("  [!] ALERTE: Script recorder bloqué (CSP probable)")
+                        print("      Les événements ne sont PAS capturés.")
                         print(f"  {Colors.YELLOW}  -> Utiliser Camoufox ou --disable-csp")
                         print(f"  {Colors.RED}{'='*60}\n{Colors.RESET}")
                         self._injection_fail_count = -999  # N'afficher qu'une fois

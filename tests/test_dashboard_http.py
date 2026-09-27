@@ -16,12 +16,9 @@ import importlib.util
 import io
 import json
 import sys
-import tempfile
-import threading
-from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 from types import ModuleType
-from unittest.mock import MagicMock, patch, PropertyMock
+from unittest.mock import MagicMock
 
 import pytest
 

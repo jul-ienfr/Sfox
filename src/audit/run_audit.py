@@ -9,7 +9,6 @@ import json
 import sys
 from pathlib import Path
 from datetime import datetime
-from concurrent.futures import ThreadPoolExecutor, as_completed
 
 # Fix encodage console Windows
 if sys.platform == 'win32':
@@ -260,7 +259,7 @@ def main():
             print(f"  [{group_name}] {len(files_content)} fichiers, {lines:,} lignes")
             print(f"    → {len(prompt):,} chars (~{len(prompt)//4:,} tokens)")
     
-    print(f"\n[3/5] Statistiques globales:")
+    print("\n[3/5] Statistiques globales:")
     print(f"  • Total fichiers analysés: {total_files}")
     print(f"  • Total lignes de code: {total_lines:,}")
     print(f"  • Nombre de groupes: {len(AUDIT_GROUPS)}")
